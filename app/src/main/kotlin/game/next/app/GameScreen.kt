@@ -1,0 +1,155 @@
+package game.next.app
+
+import android.content.Intent
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.*
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.*
+import kotlinx.coroutines.*
+import next.engine.*
+import kotlin.math.*
+
+fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
+
+private fun tip(k: Kind) = when (k) {
+    Kind.TWINS -> "Work backwards. Which door is last, and who has to stand still for it?"
+    Kind.TILT -> "Look for a wall that stops the ball next to its ring, then find a way to that wall."
+    Kind.SLIDE -> "What blocks the striped block? And what blocks that?"
+    Kind.PULSE -> "The order never matters, and pressing twice does nothing. Think in sets."
+    Kind.FLOW -> "Start in the corners and along the edges. Those pipes have few ways to fit."
+    Kind.PRISM -> "Follow the beam from the lamp. Only the mirrors it touches matter."
+    Kind.ECHO -> "Hum it, or trace the shape with your finger."
+    Kind.VAULT -> "Start with the clue with the most or the fewest matches. Zeros are gold."
+    Kind.BALANCE -> "Compare two scales that look alike. The difference tells you a lot."
+    Kind.SPOT -> "Pick one colour and compare only its marks. Then the next colour."
+}
+
+@Composable fun GameScreen(g: Game, save: Save, l: Level, duo: Boolean, daily: Boolean, auto: Boolean, back: () -> Unit, next: (Level) -> Unit) {
+    val r = l.kind.rules; val feel = LocalFeel.current; val world = l.kind.world; val ink = world.ink; val scope = rememberCoroutineScope(); val context = LocalContext.current
+    var s by rememberSaveable(l.id) { mutableStateOf(r.initial(l)) }
+    var hints by rememberSaveable(l.id) { mutableIntStateOf(0) }; var tipped by rememberSaveable(l.id) { mutableStateOf(false) }; var strikes by rememberSaveable(l.id) { mutableIntStateOf(0) }
+    var seconds by rememberSaveable(l.id) { mutableIntStateOf(0) }; var moves by rememberSaveable(l.id) { mutableIntStateOf(0) }
+    var stars by rememberSaveable(l.id) { mutableIntStateOf(0) }; var gain by rememberSaveable(l.id) { mutableIntStateOf(0) }
+    var hint by remember(l.id) { mutableStateOf<Move?>(null) }; var say by remember(l.id) { mutableStateOf(if (duo) l.kind.duo else l.kind.rule) }; var talking by remember(l.id) { mutableStateOf(true) }
+    var demo by remember(l.id) { mutableStateOf(false) }; var replay by remember(l.id) { mutableIntStateOf(0) }; var oops by remember(l.id) { mutableIntStateOf(0) }
+    val won = stars > 0; val active by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+
+    LaunchedEffect(l.id, won, active) { while (!won && active.isAtLeast(Lifecycle.State.RESUMED)) { delay(1000); seconds++ } }
+    LaunchedEffect(talking, say) { if (talking) { delay(9000); talking = false } }
+    LaunchedEffect(oops) { if (oops > 0) { delay(900); oops = 0 } }
+
+    fun act(m: Move): Boolean {
+        val n = r.apply(l, s, m) ?: return false
+        val bad = r.strikes(l, n) > r.strikes(l, s); val round = l.kind == Kind.SPOT && n[0] > s[0]
+        s = n; hint = null; if (demo) return true
+        moves++
+        if (bad) { strikes++; oops++; feel.play("no") }
+        else if (round) feel.play("open")
+        else when (l.kind) { Kind.ECHO -> {}; Kind.TILT -> feel.play("roll"); Kind.TWINS, Kind.SLIDE -> feel.play("move", .9f + .08f * (moves % 4)); else -> feel.play("tap", .92f + .05f * (moves % 5)) }
+        if (r.solved(l, n)) {
+            val q = Score.stars(hints, strikes); gain = g.win(l, q, seconds, duo, daily); talking = false; feel.play("win"); stars = q
+        }
+        return true
+    }
+    fun askHint() {
+        if (!tipped) { tipped = true; say = tip(l.kind) + " Next time I'll show you a move, for one star."; talking = true; return }
+        scope.launch {
+            val m = withContext(Dispatchers.Default) { r.next(l, s) }
+            if (m == null) { say = "This one is a dead end. Start over, it's free!"; talking = true } else { hint = m; hints++; say = "Try this one."; talking = true }
+        }
+    }
+    fun restart() { s = r.initial(l); hint = null; replay++; feel.play("move") }
+    fun solution() { demo = true; scope.launch {
+        s = r.initial(l); delay(700)
+        for (m in l.solution) { act(m); delay(if (l.solution.size > 30) 170 else 380) }
+        delay(700); demo = false
+    } }
+    if (auto) LaunchedEffect(l.id) { delay(1200); for (m in l.solution) { act(m); delay(60) } }
+    BackHandler { back() }
+
+    Box(Modifier.fillMaxSize().background(world)) {
+        // One giant cropped mark gives every world its own poster.
+        Canvas(Modifier.fillMaxSize()) { rotate(-14f) { hero(l.kind.ordinal % 2, world.shade(if (world == Kind.PULSE.world) .3f else .09f), Offset(size.width * .72f, size.height * .42f), size.width * 1.35f, blink = 1f) } }
+        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+            Row(Modifier.fillMaxWidth().padding(14.dp, 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                IconKey(Glyph.BACK, Paper, "Back", back)
+                Column(Modifier.weight(1f)) {
+                    Big(l.title, 17, ink, lines = 2)
+                    Small("${if (daily) "Daily  " else if (duo) "Duo  " else ""}${Levels[l.difficulty - 1]}  ${clock(seconds)}", ink.copy(.85f), size = 14, bold = true)
+                }
+                if (l.kind == Kind.ECHO && !duo) IconKey(Glyph.EYE, Paper, "Watch again", { replay++; s = intArrayOf(0, s[1]) }, on = !won)
+                IconKey(Glyph.RESET, Paper, "Start over", ::restart, on = !won)
+                IconKey(Glyph.HINT, Sun.let { if (world == it) Rose else it }, "Hint", ::askHint, on = !won)
+            }
+            Board(Play(l, s, live = !won || demo, duo = duo, hint = hint, won = won && !demo, replay = replay, onMove = { if (won || demo) false else act(it) }), Modifier.weight(1f).fillMaxWidth())
+            Row(Modifier.fillMaxWidth().height(116.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.Bottom) {
+                val o = save.outfit; val mood = if (oops > 0) Mood.OOPS else Mood.CALM
+                Hero(o.hero, Skins[o.color], Modifier.size(82.dp, 108.dp), if (talking) Offset(.8f, -.3f) else Offset(.2f, -1f), mood, o.hat, o.eyes, tappable = true)
+                Box(Modifier.weight(1f).padding(bottom = 26.dp)) {
+                    androidx.compose.animation.AnimatedVisibility(talking && !won, enter = scaleIn(spring(.6f, 500f), .6f, TransformOrigin(0f, 1f)) + fadeIn(), exit = fadeOut()) {
+                        Small(say, Ink, Modifier.clip(RoundedCornerShape(20.dp, 20.dp, 20.dp, 4.dp)).background(Paper).clickable { talking = false }.padding(15.dp, 11.dp), 15)
+                    }
+                }
+                if (duo) Hero(1 - o.hero, if (o.color == 1 - o.hero) Skins[o.hero] else Skins[1 - o.hero], Modifier.size(62.dp, 92.dp), Offset(-.6f, -.8f), mood, tappable = true)
+            }
+        }
+        AnimatedVisibility(won && !demo, enter = slideInVertically(spring(.72f, 260f)) { it } + fadeIn(), exit = slideOutVertically { it }) {
+            Result(l, save, stars, gain, seconds, hints, duo, daily, onAgain = { stars = 0; seconds = 0; hints = 0; strikes = 0; moves = 0; restart() }, onSolution = ::solution, onNext = { next(g.after(l)) }, onShare = {
+                val t = "NEXT?! ${if (daily) "Daily" else l.kind.title} \"${l.title}\"\n${"★".repeat(stars)}${"☆".repeat(3 - stars)}  ${clock(seconds)}${if (duo) "  as a duo" else ""}\n${if (hints == 0) "No hints. Can you do better?" else "Your turn!"}"
+                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null))
+            })
+        }
+    }
+}
+
+val Levels = listOf("Easy", "Normal", "Hard", "Expert", "Master")
+private val Cheers = listOf("Got there!", "Nice one!", "Brilliant!")
+
+@Composable private fun Result(l: Level, save: Save, stars: Int, gain: Int, seconds: Int, hints: Int, duo: Boolean, daily: Boolean, onAgain: () -> Unit, onSolution: () -> Unit, onNext: () -> Unit, onShare: () -> Unit) {
+    val feel = LocalFeel.current; val calm = LocalCalm.current; val fall = remember { Animatable(0f) }; val pops = List(3) { remember { Animatable(0f) } }; val count = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { if (!calm) launch { fall.animateTo(1f, tween(3200, easing = LinearEasing)) }
+        delay(450); for (i in 0 until stars) { feel.play("star", 1f + i * .12f); launch { pops[i].animateTo(1f, spring(.38f, 320f)) }; delay(260) }; count.animateTo(gain.toFloat(), tween(600)) }
+    val o = save.outfit
+    Box(Modifier.fillMaxSize().background(Sun)) {
+        Canvas(Modifier.fillMaxSize()) {
+            val c = Offset(size.width / 2, size.height * .3f)
+            for (i in 0..11) rotate(i * 30f + fall.value * 40f, c) { drawPath(Path().apply { moveTo(c.x, c.y); lineTo(c.x - size.width * .13f, c.y - size.height); lineTo(c.x + size.width * .13f, c.y - size.height); close() }, Color(0xFFFFD35C)) }
+        }
+        Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(22.dp), Arrangement.spacedBy(12.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Hero(o.hero, Skins[o.color], Modifier.size(132.dp, 178.dp), mood = Mood.HAPPY, hat = o.hat, eyes = o.eyes, tappable = true)
+                if (duo) Hero(1 - o.hero, if (o.color == 1 - o.hero) Skins[o.hero] else Skins[1 - o.hero], Modifier.size(132.dp, 178.dp), mood = Mood.HAPPY, tappable = true)
+            }
+            Big(if (duo) "Together!" else Cheers[stars - 1], 34, Ink, align = TextAlign.Center)
+            Canvas(Modifier.size(250.dp, 84.dp)) { for (i in 0..2) { val q = Offset(size.width * (.18f + .32f * i), size.height * if (i == 1) .45f else .58f); val z = size.height * .42f
+                shape(3, Ink.copy(.13f), q, z); val v = pops[i].value; if (v > 0f) rotate((1 - v) * -90f, q) { shape(3, Ruby.shade(.3f), q + Offset(0f, z * .13f), z * v); shape(3, Ruby, q, z * v) } } }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Chip("+${count.value.roundToInt()} XP"); Chip(clock(seconds)); if (hints > 0) Chip("$hints hint${if (hints > 1) "s" else ""}"); if (daily) Chip("Day ${max(1, save.streak)}")
+            }
+            Spacer(Modifier.height(4.dp))
+            KeyText("Next?!", Huh, onNext, Modifier.fillMaxWidth(), 24)
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+                IconKey(Glyph.SHARE, Aha, "Share", onShare, size = 58.dp); IconKey(Glyph.RESET, Paper, "Play again", onAgain, size = 58.dp)
+                Toy(Paper, onSolution, Modifier.weight(1f).height(64.dp), 6.dp) { Small("Show me a solution", Ink, size = 16, bold = true) }
+            }
+        }
+        if (!calm && fall.value < 1f) Canvas(Modifier.fillMaxSize()) { for (i in 0 until 60) {
+            val a = (i * 0.618f) % 1f; val v = 0.7f + (i * 37 % 60) / 60f; val t = fall.value; val x = size.width * (a + sin(t * 9 + i) * .04f); val y = size.height * (t * v * 1.5f - .25f - (i % 5) * .05f)
+            rotate(t * 900f * v + i * 40, Offset(x, y)) { shape(i % 6, listOf(Huh, Aha, Mint, Rose, Paper, Ruby)[i % 6], Offset(x, y), size.width * (.014f + (i % 4) * .004f)) } } }
+    }
+}
+@Composable fun Chip(t: String, c: Color = Ink) = Box(Modifier.clip(RoundedCornerShape(50)).background(c).padding(14.dp, 7.dp)) { Small(t, c.ink, size = 15, bold = true) }

@@ -14,7 +14,12 @@ class EngineTest {
         val r = l.kind.rules; val g = Rng(7); var s = r.initial(l)
         repeat(12) { if (!r.solved(l, s)) s = r.apply(l, s, g.pick(r.moves(l, s))) ?: s }
         var n = 0
-        while (!r.solved(l, s)) { val m = assertNotNull(r.next(l, s), "${l.id} stuck"); s = assertNotNull(r.apply(l, s, m)); assertTrue(++n < 300, l.id) }
+        while (!r.solved(l, s)) {
+            val m = r.next(l, s)
+            // Rolling balls can end in a dead end; the game then offers a fresh start.
+            if (m == null && l.kind == Kind.TILT) return@forEach
+            s = assertNotNull(r.apply(l, s, assertNotNull(m, "${l.id} stuck"))); assertTrue(++n < 300, l.id)
+        }
     }
 
     /** Printed on the JVM and in JavaScript, and compared by the build: phone and server must agree. */

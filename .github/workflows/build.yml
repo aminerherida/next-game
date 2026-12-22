@@ -3,26 +3,43 @@ on: { push: { branches: [main] }, workflow_dispatch: {} }
 concurrency: { group: build, cancel-in-progress: true }
 permissions: { contents: write }
 jobs:
-  engine:
+  all:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 9.6.0 }
-      - name: Test and generate
+      - name: Test the engine and check every level
         run: |
           mkdir -p out; set -o pipefail
           gradle --console=plain :puzzle-engine:jvmTest :puzzle-engine:jsNodeTest 2>&1 | tee out/engine.log
           test $(grep -o 'FINGERPRINT=-\?[0-9]*' out/engine.log | sort -u | wc -l) = 1
+          test $(grep -c 'FINGERPRINT=' out/engine.log) -ge 2
           F=app/src/main/assets/levels.txt
           if [ -f $F ]; then A="verify $PWD/$F"; else A="generate $PWD/$F 2026 3"; fi
           gradle --console=plain -q :content:run --args="$A" 2>&1 | tee out/pack.log
           cp $F out/
+      - name: Build the app
+        run: |
+          set -o pipefail
+          gradle --console=plain :app:assembleDebug :app:lintDebug 2>&1 | tee out/app.log
+          cp app/build/outputs/apk/debug/app-debug.apk next-test.apk; ls -l next-test.apk | tee -a out/app.log
+      - name: Play on an emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 35, arch: x86_64, target: google_apis, profile: pixel_6, disable-animations: false, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none", script: bash scripts/play.sh }
+      - name: Publish the test app
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view test >/dev/null 2>&1 || gh release create test --prerelease --title "NEXT?! test build" --notes "Development build. Not for the store."
+          gh release upload test next-test.apk --clobber
       - name: Publish output
         if: always()
         run: |
-          cd out && git init -q -b ci-engine && git config user.name ci && git config user.email ci@users.noreply.github.com
-          git add -A && git commit -qm "Output of $GITHUB_SHA" && git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" ci-engine
+          cd out && git init -q -b ci-out && git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -A && git commit -qm "Output of $GITHUB_SHA" && git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" ci-out

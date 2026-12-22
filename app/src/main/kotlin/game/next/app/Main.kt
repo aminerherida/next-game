@@ -1,0 +1,116 @@
+package game.next.app
+
+import android.app.Application
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.*
+import androidx.datastore.preferences.core.*
+import androidx.datastore.preferences.preferencesDataStore
+import androidx.lifecycle.*
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.*
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import next.engine.*
+import java.time.*
+
+private val Application.store by preferencesDataStore("next")
+
+data class Save(
+    val ready: Boolean = false, val stars: Map<String, Int> = emptyMap(), val best: Map<String, Int> = emptyMap(), val xp: Int = 0, val streak: Int = 0, val lastDaily: Long = -1,
+    val duoWins: Int = 0, val outfit: Outfit = Outfit(), val name: String = "", val met: Boolean = false, val sound: Boolean = true, val touch: Boolean = true, val calm: Boolean = false,
+) {
+    val total get() = stars.values.sum()
+    val rank get() = 1 + xp / 300
+}
+
+class Game(app: Application) : AndroidViewModel(app) {
+    val levels = app.assets.open("levels.txt").bufferedReader().readLines().filter { it.isNotBlank() }.map { Level.decode(it) }
+    val byId = levels.associateBy { it.id }
+    val feel = Feel(app)
+
+    private fun map(s: String?) = s.orEmpty().split(";").filter { it.contains("=") }.associate { it.substringBefore("=") to it.substringAfter("=").toInt() }
+    private fun text(m: Map<String, Int>) = m.entries.joinToString(";") { "${it.key}=${it.value}" }
+    private val sStars = stringPreferencesKey("stars"); private val sBest = stringPreferencesKey("best"); private val sLook = stringPreferencesKey("look"); private val sName = stringPreferencesKey("name")
+    private val iXp = intPreferencesKey("xp"); private val iStreak = intPreferencesKey("streak"); private val iDuo = intPreferencesKey("duo"); private val lDaily = longPreferencesKey("daily")
+    private val bMet = booleanPreferencesKey("met"); private val bQuiet = booleanPreferencesKey("quiet"); private val bNumb = booleanPreferencesKey("numb"); private val bCalm = booleanPreferencesKey("calm")
+
+    val save: StateFlow<Save> = app.store.data.map { p ->
+        val o = p[sLook].orEmpty().split(",").mapNotNull { it.toIntOrNull() }
+        Save(true, map(p[sStars]), map(p[sBest]), p[iXp] ?: 0, p[iStreak] ?: 0, p[lDaily] ?: -1, p[iDuo] ?: 0, if (o.size == 4) Outfit(o[0], o[1], o[2], o[3]) else Outfit(),
+            p[sName].orEmpty(), p[bMet] ?: false, !(p[bQuiet] ?: false), !(p[bNumb] ?: false), p[bCalm] ?: false).also { feel.sound = it.sound; feel.touch = it.touch }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, Save())
+
+    private fun edit(f: (MutablePreferences) -> Unit) { viewModelScope.launch { getApplication<Application>().store.edit(f) } }
+    fun dress(o: Outfit) = edit { it[sLook] = "${o.hero},${o.color},${o.hat},${o.eyes}" }
+    fun meet(name: String) = edit { it[bMet] = true; it[sName] = name.trim().take(14) }
+    fun options(sound: Boolean, touch: Boolean, calm: Boolean) = edit { it[bQuiet] = !sound; it[bNumb] = !touch; it[bCalm] = calm }
+    fun wipe() = edit { it.clear() }
+
+    /** The day changes at 00:00 UTC for everybody. The server will confirm it once accounts exist. */
+    val today: Long get() = LocalDate.now(ZoneOffset.UTC).toEpochDay()
+    fun daily(day: Long = today) = levels.filter { it.difficulty in 2..4 }.let { l -> l[Rng(day * 7919 + 17).int(l.size)] }
+
+    /** Saves a win and returns the points it added. Replaying a level only pays for the improvement. */
+    fun win(l: Level, stars: Int, seconds: Int, duo: Boolean, daily: Boolean): Int {
+        val s = save.value; val old = s.stars[l.id] ?: 0; val had = s.best[l.id]
+        val before = if (old == 0) 0 else Score.xp(l, old, had ?: 9999)
+        val after = Score.xp(l, maxOf(old, stars), minOf(had ?: 9999, seconds)); val first = daily && s.lastDaily != today
+        val gain = (after - before).coerceAtLeast(0) + if (first) 50 else 0
+        edit { p ->
+            p[sStars] = text(s.stars + (l.id to maxOf(old, stars))); p[sBest] = text(s.best + (l.id to minOf(had ?: 9999, seconds))); p[iXp] = s.xp + gain
+            if (duo) p[iDuo] = s.duoWins + 1
+            if (first) { p[iStreak] = if (s.lastDaily == today - 1) s.streak + 1 else 1; p[lDaily] = today }
+        }
+        return gain
+    }
+    /** The next unsolved level: same world and difficulty first, then harder, then anywhere. */
+    fun after(l: Level?): Level {
+        val done = save.value.stars; val open = levels.filter { it.id !in done && it.id != l?.id }
+        return open.firstOrNull { it.kind == l?.kind && it.difficulty >= l.difficulty } ?: open.minByOrNull { it.difficulty * 1000 + levels.indexOf(it) % 97 } ?: levels.first { it.id != l?.id }
+    }
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        // Test builds can open any screen directly, which lets the build machine photograph all of them.
+        val test = if (BuildConfig.DEBUG) intent.getStringExtra("route") else null
+        val auto = BuildConfig.DEBUG && intent.getBooleanExtra("auto", false)
+        setContent { App(test, auto) }
+    }
+}
+
+@Composable fun App(test: String?, auto: Boolean) {
+    val g: Game = viewModel(); val save by g.save.collectAsState(); val context = LocalContext.current
+    g.feel.haptic = LocalHapticFeedback.current
+    val still = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    if (!save.ready) return
+    CompositionLocalProvider(LocalFeel provides g.feel, LocalCalm provides (save.calm || still)) {
+        val nav = rememberNavController(); val start = remember { test ?: if (save.met) "home" else "hello" }
+        val go: (String) -> Unit = { nav.navigate(it) { launchSingleTop = true } }
+        val back: () -> Unit = { if (!nav.popBackStack()) nav.navigate("home") { popUpTo(0) } }
+        NavHost(nav, if (start in listOf("home", "hello", "me", "duo", "settings")) start else "home",
+            enterTransition = { scaleIn(spring(.75f, 380f), .86f) + fadeIn(tween(160)) }, exitTransition = { fadeOut(tween(140)) + scaleOut(tween(200), 1.08f) },
+            popEnterTransition = { scaleIn(spring(.8f, 380f), 1.08f) + fadeIn(tween(160)) }, popExitTransition = { scaleOut(tween(200), .86f) + fadeOut(tween(140)) }) {
+            composable("hello") { HelloScreen { g.meet(it); nav.navigate("home") { popUpTo("hello") { inclusive = true } } } }
+            composable("home") { HomeScreen(g, save, go) }
+            composable("world/{k}") { WorldScreen(g, save, Kind.valueOf(it.arguments!!.getString("k")!!), go, back) }
+            composable("me") { MeScreen(g, save, back) }
+            composable("duo") { DuoScreen(g, save, go, back) }
+            composable("settings") { SettingsScreen(g, save, back) }
+            composable("play/{id}/{mode}") {
+                val l = g.byId.getValue(it.arguments!!.getString("id")!!); val mode = it.arguments!!.getString("mode")!!
+                GameScreen(g, save, l, mode == "duo", mode == "daily", auto, back) { n -> nav.navigate("play/${n.id}/${if (mode == "daily") "solo" else mode}") { popUpTo("home") } }
+            }
+        }
+        LaunchedEffect(Unit) { if (test != null && "/" in test) nav.navigate(test) }
+    }
+}
