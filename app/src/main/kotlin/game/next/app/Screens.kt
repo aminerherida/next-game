@@ -88,6 +88,9 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
     }
 }
 
+/** The two big teamwork games come first. */
+val Worlds = listOf(Kind.TWINS, Kind.MAZE) + (Kind.entries - Kind.TWINS - Kind.MAZE)
+
 @Composable fun HomeScreen(g: Game, save: Save, go: (String) -> Unit) = Page(Sun) {
     var poke by remember { mutableIntStateOf(0) }; val next = remember(save.stars) { g.after(null) }; val daily = remember(g.today) { g.daily() }; val doneToday = save.lastDaily == g.today
     // The real boards arrive one by one, so the screen itself opens at once.
@@ -95,7 +98,7 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
     LaunchedEffect(Unit) { delay(250); while (boards < Kind.entries.size) { boards++; withFrameNanos {}; withFrameNanos {} }; poke++ }
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Small(if (save.name.isBlank()) tr("Hi!") else tr("Hi {0}", save.name), Ink, size = 18, bold = true)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { Stars1(save.total); IconKey(Glyph.GEAR, Paper, tr("Settings"), { go("settings") }, size = 46.dp) }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { Bulbs(save.bulbs); Stars1(save.total); IconKey(Glyph.GEAR, Paper, tr("Settings"), { go("settings") }, size = 46.dp) }
     }
     Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.Bottom) {
         Big("NEXT", 56, Ink, Modifier.padding(bottom = 10.dp), lines = 1)
@@ -131,9 +134,13 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
                 Small(tr("{0} XP to go", 300 - save.xp % 300), Ink, size = 14, bold = true) }
         }
     }
-    Big(tr("Fifteen ways to get stuck"), 22, Ink, Modifier.padding(top = 8.dp))
-    Kind.entries.chunked(2).forEach { row -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) { row.forEach { WorldTile(g, save, it, boards > it.ordinal, Modifier.weight(1f)) { go("world/${it.name}") } } } }
+    Big(tr("Sixteen ways to get stuck"), 22, Ink, Modifier.padding(top = 8.dp))
+    Worlds.chunked(2).forEach { row -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) { row.forEach { WorldTile(g, save, it, boards > Worlds.indexOf(it), Modifier.weight(1f)) { go("world/${it.name}") } } } }
     Spacer(Modifier.height(20.dp))
+}
+
+@Composable private fun Bulbs(n: Int) = Row(Modifier.clip(RoundedCornerShape(50)).background(Paper).padding(12.dp, 7.dp), verticalAlignment = Alignment.CenterVertically) {
+    Canvas(Modifier.size(18.dp)) { glyph(Glyph.HINT, Ink) }; Small(" $n", Ink, size = 16, bold = true)
 }
 
 @Composable private fun Stars1(n: Int) = Row(Modifier.clip(RoundedCornerShape(50)).background(Ink).padding(12.dp, 7.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -195,7 +202,7 @@ private val Boo = Level("boo", Kind.HIDE, 1, "", 7, 7, "010001001111101111111111
     Small(tr("One of you is orange, the other is blue. Each of you has something the other one needs."), Paper, size = 18)
     var n by rememberSaveable { mutableIntStateOf(0) }
     KeyText(tr("Surprise us"), Sun, { n++; val l = g.levels.filter { it.difficulty <= 2 && it.id !in save.stars }.ifEmpty { g.levels }; go("play/${l[Rng(System.nanoTime() + n).int(l.size)].id}/duo") }, Modifier.fillMaxWidth(), 22)
-    Kind.entries.forEach { k -> val l = g.levels.filter { it.kind == k }.let { a -> a.firstOrNull { it.id !in save.stars } ?: a[0] }; val c = if (k == Kind.FLOW) Color(0xFF14286F) else k.world
+    Worlds.forEach { k -> val l = g.levels.filter { it.kind == k }.let { a -> a.firstOrNull { it.id !in save.stars } ?: a[0] }; val c = if (k == Kind.FLOW) Color(0xFF14286F) else k.world
         Toy(c, { go("play/${l.id}/duo") }, Modifier.fillMaxWidth(), 7.dp, 24.dp, label = tr(k.title)) { Column(Modifier.fillMaxWidth().padding(18.dp, 14.dp)) { Big(tr(k.title), 17, c.ink); Small(tr(k.duo), c.ink, size = 15) } } }
     Small(tr("Playing from two phones needs our online rooms, which are not open yet."), Paper, size = 15)
     Spacer(Modifier.height(20.dp))

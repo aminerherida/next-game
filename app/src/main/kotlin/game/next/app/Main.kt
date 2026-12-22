@@ -24,7 +24,7 @@ private val Application.store by preferencesDataStore("next")
 
 data class Save(
     val ready: Boolean = false, val stars: Map<String, Int> = emptyMap(), val best: Map<String, Int> = emptyMap(), val xp: Int = 0, val streak: Int = 0, val lastDaily: Long = -1,
-    val duoWins: Int = 0, val outfit: Outfit = Outfit(), val name: String = "", val met: Boolean = false, val sound: Boolean = true, val touch: Boolean = true, val calm: Boolean = false, val lang: String = "",
+    val duoWins: Int = 0, val outfit: Outfit = Outfit(), val name: String = "", val met: Boolean = false, val sound: Boolean = true, val touch: Boolean = true, val calm: Boolean = false, val lang: String = "", val bulbs: Int = 5,
 ) {
     val total get() = stars.values.sum()
     val rank get() = 1 + xp / 300
@@ -39,16 +39,19 @@ class Game(app: Application) : AndroidViewModel(app) {
     private fun map(s: String?) = s.orEmpty().split(";").filter { it.contains("=") }.associate { it.substringBefore("=") to it.substringAfter("=").toInt() }
     private fun text(m: Map<String, Int>) = m.entries.joinToString(";") { "${it.key}=${it.value}" }
     private val sStars = stringPreferencesKey("stars"); private val sBest = stringPreferencesKey("best"); private val sLook = stringPreferencesKey("look"); private val sName = stringPreferencesKey("name"); private val sLang = stringPreferencesKey("lang")
-    private val iXp = intPreferencesKey("xp"); private val iStreak = intPreferencesKey("streak"); private val iDuo = intPreferencesKey("duo"); private val lDaily = longPreferencesKey("daily")
+    private val iXp = intPreferencesKey("xp"); private val iStreak = intPreferencesKey("streak"); private val iBulbs = intPreferencesKey("bulbs"); private val lBulbs = longPreferencesKey("bulbday"); private val iDuo = intPreferencesKey("duo"); private val lDaily = longPreferencesKey("daily")
     private val bMet = booleanPreferencesKey("met"); private val bQuiet = booleanPreferencesKey("quiet"); private val bNumb = booleanPreferencesKey("numb"); private val bCalm = booleanPreferencesKey("calm")
 
     val save: StateFlow<Save> = app.store.data.map { p ->
         val o = p[sLook].orEmpty().split(",").mapNotNull { it.toIntOrNull() }
         Save(true, map(p[sStars]), map(p[sBest]), p[iXp] ?: 0, p[iStreak] ?: 0, p[lDaily] ?: -1, p[iDuo] ?: 0, if (o.size == 4) Outfit(o[0], o[1], o[2], o[3]) else Outfit(),
-            p[sName].orEmpty(), p[bMet] ?: false, !(p[bQuiet] ?: false), !(p[bNumb] ?: false), p[bCalm] ?: false, p[sLang].orEmpty()).also { feel.sound = it.sound; feel.touch = it.touch; Lang.code = it.lang.ifEmpty { Lang.phone } }
+            p[sName].orEmpty(), p[bMet] ?: false, !(p[bQuiet] ?: false), !(p[bNumb] ?: false), p[bCalm] ?: false, p[sLang].orEmpty(), bulbs(p)).also { feel.sound = it.sound; feel.touch = it.touch; Lang.code = it.lang.ifEmpty { Lang.phone } }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, Save())
 
     private fun edit(f: (MutablePreferences) -> Unit) { viewModelScope.launch { getApplication<Application>().store.edit(f) } }
+    /** Five bulbs to start with, and at least three every new day, so nobody stays stuck for good. */
+    private fun bulbs(p: Preferences) = (p[iBulbs] ?: 5).let { if (p[lBulbs] == today) it else maxOf(it, 3) }
+    fun useBulb() = edit { val n = bulbs(it); it[iBulbs] = (n - 1).coerceAtLeast(0); it[lBulbs] = today }
     fun dress(o: Outfit) = edit { it[sLook] = "${o.hero},${o.color},${o.hat},${o.eyes}" }
     fun meet(name: String) = edit { it[bMet] = true; it[sName] = name.trim().take(14) }
     fun options(sound: Boolean, touch: Boolean, calm: Boolean) = edit { it[bQuiet] = !sound; it[bNumb] = !touch; it[bCalm] = calm }
@@ -67,6 +70,8 @@ class Game(app: Application) : AndroidViewModel(app) {
         val gain = (after - before).coerceAtLeast(0) + if (first) 50 else 0
         edit { p ->
             p[sStars] = text(s.stars + (l.id to maxOf(old, stars))); p[sBest] = text(s.best + (l.id to minOf(had ?: 9999, seconds))); p[iXp] = s.xp + gain
+            // One bulb for the daily challenge, one for each new level of the player.
+            val more = (if (first) 1 else 0) + (s.xp + gain) / 300 - s.xp / 300; if (more > 0) { p[iBulbs] = bulbs(p) + more; p[lBulbs] = today }
             if (duo) p[iDuo] = s.duoWins + 1
             if (first) { p[iStreak] = if (s.lastDaily == today - 1) s.streak + 1 else 1; p[lDaily] = today }
         }

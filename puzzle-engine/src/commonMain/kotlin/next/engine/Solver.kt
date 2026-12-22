@@ -56,15 +56,15 @@ object Verifier {
                 else if (p.map { r.role(l, Move(it)) }.toSet().size != 2) out.add("round $i: pair on one side")
             }
             Kind.HIDE -> if (!Hide.fair(l)) out.add("needs guessing")
-            Kind.TWINS, Kind.TILT, Kind.SLIDE, Kind.POUR, Kind.FIT, Kind.CLOCK, Kind.THREAD -> {
+            Kind.TWINS, Kind.TILT, Kind.SLIDE, Kind.POUR, Kind.FIT, Kind.CLOCK, Kind.THREAD, Kind.MAZE -> {
                 val roles = l.solution.map { r.role(l, it) }.toSet()
                 if (roles.size < 2) out.add("one player could do everything")
             }
             else -> {}
         }
-        if (l.kind == Kind.TWINS && Twins.alone(l)) out.add("the doors are useless")
+        if (l.kind.rules == Twins && Twins.alone(l)) out.add("the doors are useless")
         // Hints must lead to the end from the start.
-        if (l.kind != Kind.SLIDE && l.kind != Kind.TWINS && l.kind != Kind.TILT && Solver.follow(l) == null) out.add("hints do not finish")
+        if (l.kind != Kind.SLIDE && l.kind.rules != Twins && l.kind != Kind.TILT && Solver.follow(l) == null) out.add("hints do not finish")
         return out
     }
 }

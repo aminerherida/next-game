@@ -1,6 +1,6 @@
 package next.engine
 
-/** Fifteen mechanics. Integers only, so a phone and the server always compute the same result. */
+/** Sixteen mechanics. Integers only, so a phone and the server always compute the same result. */
 enum class Kind(val title: String, val rule: String, val duo: String) {
     TWINS("Side by Side", "Bring Huh and Aha home. A door stays open only while a friend stands on its plate.", "One of you is Huh, the other is Aha. Nobody gets home alone."),
     TILT("Tilt", "Tilt the tray. Every ball rolls until something stops it. Park each ball on its own ring.", "One tilts left and right. The other tilts up and down."),
@@ -16,7 +16,8 @@ enum class Kind(val title: String, val rule: String, val duo: String) {
     FIT("Fit", "Drag the pieces onto the board and leave no gap.", "Half of the pieces are yours. The other half are not."),
     CLOCK("Clockwork", "Tap a wheel to turn it. It drags along the wheels shown below it. Point every arrow up.", "Each of you turns your own wheels, and annoys the other one."),
     HIDE("Hide and Peek", "Numbers tell how many squares in a row are filled. Find who is hiding.", "Huh reads the rows. Aha reads the columns. Hold your cover to peek, then talk."),
-    THREAD("Thread", "Pull one thread through every square and meet the numbers in order.", "Huh steps on orange, Aha steps on blue. Left, right, left, right!");
+    THREAD("Thread", "Pull one thread through every square and meet the numbers in order.", "Huh steps on orange, Aha steps on blue. Left, right, left, right!"),
+    MAZE("Maze", "Get both of them out. A door shuts as soon as nobody stands on its plate, so plan who waits and who walks.", "One of you is Huh, the other is Aha. Look at the whole map and plan it out loud.");
 }
 
 /** Meaning of [a] and [b] depends on the kind; see [Rules]. */
@@ -30,6 +31,7 @@ data class Level(
         Kind.VAULT, Kind.BALANCE -> 40 + 35 * difficulty
         Kind.HIDE -> 25 * difficulty + w * h
         Kind.ECHO -> 10 + 5 * difficulty
+        Kind.MAZE -> 30 + 60 * difficulty + solution.size / 2
         else -> 15 + 15 * difficulty + solution.size
     }
 

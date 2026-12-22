@@ -18,7 +18,7 @@ interface Rules {
 }
 
 val Kind.rules: Rules get() = when (this) {
-    Kind.TWINS -> Twins; Kind.TILT -> Tilt; Kind.SLIDE -> Slide; Kind.PULSE -> Pulse; Kind.FLOW -> Flow
+    Kind.TWINS, Kind.MAZE -> Twins; Kind.TILT -> Tilt; Kind.SLIDE -> Slide; Kind.PULSE -> Pulse; Kind.FLOW -> Flow
     Kind.PRISM -> Prism; Kind.ECHO -> Echo; Kind.VAULT -> Vault; Kind.BALANCE -> Balance; Kind.SPOT -> Spot
     Kind.POUR -> Pour; Kind.FIT -> Fit; Kind.CLOCK -> Clock; Kind.HIDE -> Hide; Kind.THREAD -> Thread
 }
@@ -45,7 +45,8 @@ object Twins : Rules {
     }
     override fun solved(l: Level, s: IntArray) = l.grid[s[0]] == 2 && l.grid[s[1]] == 3
     /** True when both get home with every door shut: nobody needs the other one. */
-    fun alone(l: Level) = Solver.solve(l.copy(grid = l.grid.map { if (it >= 20) 1 else it })) != null
+    fun alone(l: Level) = Walk.solve(l, shut = true) != null
+    override fun next(l: Level, s: IntArray) = Walk.solve(l, s)?.moves?.firstOrNull()
     private val all = (0..1).flatMap { w -> (0..3).map { Move(w, it) } }
     override fun moves(l: Level, s: IntArray) = all
     override fun role(l: Level, m: Move) = m.a + 1

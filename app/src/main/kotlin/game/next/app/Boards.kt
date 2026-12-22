@@ -22,11 +22,11 @@ import kotlin.math.*
 /** What a board needs to draw itself and to talk back. */
 class Play(
     val l: Level, val s: IntArray, val live: Boolean, val duo: Boolean = false, val hint: Move? = null,
-    val won: Boolean = false, val replay: Int = 0, val onMove: (Move) -> Boolean = { false },
+    val won: Boolean = false, val trail: List<Move> = emptyList(), val replay: Int = 0, val onMove: (Move) -> Boolean = { false },
 )
 
 @Composable fun Board(p: Play, m: Modifier = Modifier) = when (p.l.kind) {
-    Kind.TWINS -> TwinsBoard(p, m)
+    Kind.TWINS, Kind.MAZE -> TwinsBoard(p, m)
     Kind.TILT -> TiltBoard(p, m)
     Kind.SLIDE -> SlideBoard(p, m)
     Kind.PULSE -> PulseBoard(p, m)
@@ -104,13 +104,15 @@ private fun DrawScope.brick(x: Float, y: Float, w: Float, h: Float, c: Color, r:
     drawRoundRect(Color.White.copy(.22f), Offset(x + r * .8f, y + lift * .8f), Size((w - r * 1.6f) * .6f, lift * .7f), CornerRadius(lift))
 }
 
-private val Gates = listOf(Ruby, Mint, Color(0xFF8A5BE8))
+private val Gates = listOf(Ruby, Mint, Color(0xFF8A5BE8), Rose, Sun)
+private val HedgeGates = listOf(Ruby, Color(0xFF1FA7C9), Color(0xFF8A5BE8), Rose, Sun)
 
 @Composable private fun TwinsBoard(p: Play, m: Modifier) = Grid(p.l.w, p.l.h, m) { cell ->
     val l = p.l; val s = p.s; val feel = LocalFeel.current; val b by beat()
     val c = with(LocalDensity.current) { cell.toPx() }
-    val open = List(3) { animateFloatAsState(if (Twins.open(l, s, it)) 1f else 0f, spring(.6f, 350f), label = "door").value }
-    val anyOpen = (0..2).filter { Twins.open(l, s, it) }
+    val maze = l.kind == Kind.MAZE; val gates = if (maze) HedgeGates else Gates; val wall = if (maze) Color(0xFF2C7A54) else Color(0xFF4A4172)
+    val open = List(5) { animateFloatAsState(if (Twins.open(l, s, it)) 1f else 0f, spring(.6f, 350f), label = "door").value }
+    val anyOpen = (0..4).filter { Twins.open(l, s, it) }
     LaunchedEffect(anyOpen) { if (anyOpen.isNotEmpty() && p.live) feel.play("open") }
     val pos = List(2) { animateOffsetAsState(Offset((s[it] % l.w).toFloat(), (s[it] / l.w).toFloat()), spring(.62f, 700f), label = "hero").value }
     val colors = listOf(Huh, Aha)
@@ -120,13 +122,16 @@ private val Gates = listOf(Ruby, Mint, Color(0xFF8A5BE8))
             val d = axis(acc)
             if (max(abs(acc.x), abs(acc.y)) < c * .55f) acc
             else if (p.onMove(Move(i, d))) acc - Offset(DX[d] * c, DY[d] * c)
+            // In a corridor the finger cuts the corners: try the other direction too.
+            else if (maze && min(abs(acc.x), abs(acc.y)) > c * .4f && axis(if (d % 2 == 1) Offset(0f, acc.y) else Offset(acc.x, 0f)).let { e -> p.onMove(Move(i, e)) })
+                (if (d % 2 == 1) Offset(acc.x, 0f) else Offset(0f, acc.y)).clampTo(c * .5f)
             else acc.clampTo(c * .5f)
         }) {
         for (i in l.grid.indices) {
             val x = i % l.w * c; val y = i / l.w * c; val o = Offset(x + c / 2, y + c / 2); val g = l.grid[i]
             if (g != 1) drawRoundRect(if ((i % l.w + i / l.w) % 2 == 0) Sand else Sand.shade(.05f), Offset(x + c * .03f, y + c * .03f), Size(c * .94f, c * .94f), CornerRadius(c * .18f))
             when {
-                g == 1 -> brick(x + c * .03f, y - c * .04f, c * .94f, c * .92f, Color(0xFF4A4172), c * .2f, c * .12f)
+                g == 1 -> brick(x + c * .03f, y - c * .04f, c * .94f, c * .92f, wall, c * .2f, c * .12f)
                 g == 2 || g == 3 -> {
                     val k = colors[g - 2]; val r = c * (.36f + .03f * b)
                     drawCircle(k.copy(.22f), r, o)
@@ -135,13 +140,13 @@ private val Gates = listOf(Ruby, Mint, Color(0xFF8A5BE8))
                 }
                 g in 10..19 -> {
                     val on = s[0] == i || s[1] == i
-                    brick(x + c * .16f, y + if (on) c * .19f else c * .11f, c * .68f, c * .64f, Gates[g - 10], c * .16f, if (on) c * .03f else c * .11f)
+                    brick(x + c * .16f, y + if (on) c * .19f else c * .11f, c * .68f, c * .64f, gates[g - 10], c * .16f, if (on) c * .03f else c * .11f)
                     shape(g - 10 + 1, Color.White.copy(.9f), Offset(o.x, y + if (on) c * .52f else c * .44f), c * .16f)
                 }
                 g >= 20 -> {
                     val a = open[g - 20].coerceIn(0f, 1f); val w = c * .47f * (1 - a * .78f)
-                    brick(x + c * .03f, y + c * .02f, w, c * .88f, Gates[g - 20], c * .1f, c * .08f)
-                    brick(x + c * .97f - w, y + c * .02f, w, c * .88f, Gates[g - 20], c * .1f, c * .08f)
+                    brick(x + c * .03f, y + c * .02f, w, c * .88f, gates[g - 20], c * .1f, c * .08f)
+                    brick(x + c * .97f - w, y + c * .02f, w, c * .88f, gates[g - 20], c * .1f, c * .08f)
                     if (a < .5f) shape(g - 20 + 1, Color.White.copy(.9f), Offset(o.x, o.y - c * .04f), c * .18f)
                 }
             }
@@ -150,6 +155,11 @@ private val Gates = listOf(Ruby, Mint, Color(0xFF8A5BE8))
             val gap = pos[1 - i] - pos[i]
             hero(i, colors[i], Offset((pos[i].x + .5f) * c, (pos[i].y + .42f) * c), c * .72f, if (gap.getDistance() > 0) gap / gap.getDistance() else gap,
                 mood = if (p.won) Mood.HAPPY else Mood.CALM, hop = if (p.won) b else 0f)
+        }
+        // The way to walk now, up to the place where this one has to wait.
+        if (p.trail.size > 1) { var q = Offset((s[p.trail[0].a] % l.w + .5f) * c, (s[p.trail[0].a] / l.w + .5f) * c)
+            for (h in p.trail) { val n = q + Offset(DX[h.b] * c, DY[h.b] * c); drawLine(Ink, q, n, c * .16f, StrokeCap.Round); drawLine(colors[h.a], q, n, c * .08f, StrokeCap.Round); q = n }
+            drawCircle(Ink, c * (.2f + .05f * b), q); drawCircle(colors[p.trail[0].a], c * (.12f + .05f * b), q)
         }
         p.hint?.let { h -> arrow(Offset((pos[h.a].x + .5f + DX[h.b] * (.75f + b * .15f)) * c, (pos[h.a].y + .5f + DY[h.b] * (.75f + b * .15f)) * c), h.b, c * .32f, Ink) }
     }

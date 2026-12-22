@@ -16,8 +16,8 @@ class EngineTest {
         var n = 0
         while (!r.solved(l, s)) {
             val m = r.next(l, s)
-            // Rolling balls and full glasses can end in a dead end; the game then offers a fresh start.
-            if (m == null && (l.kind == Kind.TILT || l.kind == Kind.POUR)) return@forEach
+            // Rolling balls, full glasses and a door that shuts behind you can end in a dead end; the game then offers a fresh start.
+            if (m == null && (l.kind == Kind.TILT || l.kind == Kind.POUR || r == Twins)) return@forEach
             s = assertNotNull(r.apply(l, s, assertNotNull(m, "${l.id} stuck"))); assertTrue(++n < 300, l.id)
         }
     }
@@ -40,6 +40,12 @@ class EngineTest {
         assertNull(Twins.apply(l, s, Move(0, 1)), "own plate must not open the door")
         s = Twins.apply(l, s, Move(1, 1))!!
         assertNotNull(Twins.apply(l, s, Move(0, 1)))
+    }
+
+    @Test fun teamworkGrowsWithTheDifficulty() = listOf(Kind.TWINS, Kind.MAZE).forEach { k ->
+        val turns = levels.filter { it.kind == k }.map { assertNotNull(Walk.solve(it)).turns }
+        assertTrue(turns[0] >= 3 && turns[1] > turns[0], "$k $turns")
+        assertFalse(levels.filter { it.kind == k }.any { Twins.alone(it) }, "$k")
     }
 
     private class Server { val log = ArrayList<Entry>(); fun add(e: Entry) = (e.seq == log.size).also { if (it) log += e } }

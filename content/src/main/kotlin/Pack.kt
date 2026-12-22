@@ -17,5 +17,6 @@ fun main(args: Array<String>) {
     problems.forEach { println("PROBLEM $it") }
     println("${levels.size} levels checked, ${problems.size} problems")
     levels.groupBy { it.kind }.forEach { (k, v) -> println("$k  " + v.joinToString(" ") { "${it.difficulty}:${it.solution.size}" }) }
+    levels.filter { it.kind.rules == Twins }.groupBy { it.kind }.forEach { (k, v) -> println("$k hand-overs  " + v.joinToString(" ") { "${it.difficulty}:${Walk.solve(it)!!.turns}" }) }
     if (problems.isNotEmpty()) exitProcess(1)
 }

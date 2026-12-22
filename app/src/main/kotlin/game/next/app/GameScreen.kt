@@ -27,6 +27,7 @@ fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
 
 private fun tip(k: Kind) = when (k) {
     Kind.TWINS -> "Work backwards. Which door is last, and who has to stand still for it?"
+    Kind.MAZE -> "Start at the two homes and go back. Which plate is needed last, and can its keeper still get home?"
     Kind.TILT -> "Look for a wall that stops the ball next to its ring, then find a way to that wall."
     Kind.SLIDE -> "What blocks the striped block? And what blocks that?"
     Kind.PULSE -> "The order never matters, and pressing twice does nothing. Think in sets."
@@ -49,7 +50,7 @@ private fun tip(k: Kind) = when (k) {
     var hints by rememberSaveable(l.id) { mutableIntStateOf(0) }; var tipped by rememberSaveable(l.id) { mutableStateOf(false) }; var strikes by rememberSaveable(l.id) { mutableIntStateOf(0) }
     var seconds by rememberSaveable(l.id) { mutableIntStateOf(0) }; var moves by rememberSaveable(l.id) { mutableIntStateOf(0) }
     var stars by rememberSaveable(l.id) { mutableIntStateOf(0) }; var gain by rememberSaveable(l.id) { mutableIntStateOf(0) }
-    var hint by remember(l.id) { mutableStateOf<Move?>(null) }; var say by remember(l.id) { mutableStateOf(tr(if (duo) l.kind.duo else l.kind.rule)) }; var talking by remember(l.id) { mutableStateOf(true) }
+    var hint by remember(l.id) { mutableStateOf<Move?>(null) }; var trail by remember(l.id) { mutableStateOf(emptyList<Move>()) }; var say by remember(l.id) { mutableStateOf(tr(if (duo) l.kind.duo else l.kind.rule)) }; var talking by remember(l.id) { mutableStateOf(true) }
     var demo by remember(l.id) { mutableStateOf(false) }; var replay by remember(l.id) { mutableIntStateOf(0) }; var oops by remember(l.id) { mutableIntStateOf(0) }
     val won = stars > 0; val active by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
 
@@ -63,27 +64,29 @@ private fun tip(k: Kind) = when (k) {
     fun act(m: Move): Boolean {
         val n = r.apply(l, s, m) ?: return false
         val bad = r.strikes(l, n) > r.strikes(l, s); val round = l.kind == Kind.SPOT && n[0] > s[0]
-        s = n; hint = null; if (demo) return true
+        s = n; trail = if (trail.firstOrNull() == m) trail.drop(1) else emptyList(); hint = trail.firstOrNull(); if (demo) return true
         moves++
         if (bad) { strikes++; oops++; feel.play("no") }
         else if (round) feel.play("open")
-        else when (l.kind) { Kind.ECHO -> {}; Kind.TILT, Kind.POUR -> feel.play("roll"); Kind.FIT -> feel.play("move", 1.1f); Kind.THREAD -> feel.play("tap", .8f + .02f * n.size.coerceAtMost(45)); Kind.TWINS, Kind.SLIDE -> feel.play("move", .9f + .08f * (moves % 4)); else -> feel.play("tap", .92f + .05f * (moves % 5)) }
+        else when (l.kind) { Kind.ECHO -> {}; Kind.TILT, Kind.POUR -> feel.play("roll"); Kind.FIT -> feel.play("move", 1.1f); Kind.THREAD -> feel.play("tap", .8f + .02f * n.size.coerceAtMost(45)); Kind.TWINS, Kind.MAZE, Kind.SLIDE -> feel.play("move", .9f + .08f * (moves % 4)); else -> feel.play("tap", .92f + .05f * (moves % 5)) }
         if (r.solved(l, n)) {
             val q = Score.stars(hints, strikes); gain = g.win(l, q, seconds, duo, daily); talking = false; feel.play("win"); stars = q
         }
         return true
     }
     fun askHint() {
-        if (!tipped) { tipped = true; say = tr(tip(l.kind)) + " " + tr("Next time I'll show you a move, for one star."); talking = true; return }
+        if (hint != null) { talking = true; return }
+        if (save.bulbs == 0) { feel.play("no"); say = tr("No bulbs left. Win the daily challenge to earn one, or ask a friend to have a look!"); talking = true; return }
+        if (!tipped) { g.useBulb(); tipped = true; say = tr(tip(l.kind)) + " " + tr("Next time I'll show you a move, for one star."); talking = true; return }
         scope.launch {
-            val m = withContext(Dispatchers.Default) { r.next(l, s) }
-            if (m == null) { say = tr("This one is a dead end. Start over, it's free!"); talking = true } else { hint = m; hints++; say = tr("Try this one."); talking = true }
+            val way = withContext(Dispatchers.Default) { if (r == Twins) Walk.solve(l, s)?.moves.orEmpty().let { w -> w.takeWhile { it.a == w[0].a } } else listOfNotNull(r.next(l, s)) }; val m = way.firstOrNull()
+            if (m == null) { say = tr("This one is a dead end. Start over, it's free!"); talking = true } else if (hint == null) { g.useBulb(); hint = m; trail = way; hints++; say = tr(if (way.size > 1) "Follow the line, then stop and think." else "Try this one."); talking = true }
         }
     }
-    fun restart() { s = r.initial(l); hint = null; replay++; feel.play("move") }
+    fun restart() { s = r.initial(l); hint = null; trail = emptyList(); replay++; feel.play("move") }
     fun solution() { demo = true; scope.launch {
-        s = r.initial(l); delay(700)
-        for (m in l.solution) { act(m); delay(if (l.solution.size > 30) 170 else 380) }
+        s = r.initial(l); hint = null; trail = emptyList(); delay(700)
+        for (m in l.solution) { act(m); delay((12_000L / l.solution.size).coerceIn(70, 380)) }
         delay(700); demo = false
     } }
     if (auto) LaunchedEffect(l.id) { delay(1200); for (m in l.solution) { act(m); delay(60) } }
@@ -102,9 +105,9 @@ private fun tip(k: Kind) = when (k) {
                 }
                 if (l.kind == Kind.ECHO && !duo) IconKey(Glyph.EYE, Paper, tr("Watch again"), { replay++; s = intArrayOf(0, s[1]) }, on = !won)
                 IconKey(Glyph.RESET, Paper, tr("Start over"), ::restart, on = !won)
-                IconKey(Glyph.HINT, Sun.let { if (world == it) Rose else it }, tr("Hint"), ::askHint, on = !won)
+                IconKey(Glyph.HINT, Sun.let { if (world == it) Rose else it }, tr("Hint"), ::askHint, on = !won, badge = "${save.bulbs}")
             }
-            Board(Play(l, s, live = !won || demo, duo = duo, hint = hint, won = won && !demo, replay = replay, onMove = { if (won || demo) false else act(it) }), Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp))
+            Board(Play(l, s, live = !won || demo, duo = duo, hint = hint, trail = trail, won = won && !demo, replay = replay, onMove = { if (won || demo) false else act(it) }), Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp))
             Row(Modifier.fillMaxWidth().height(116.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.Bottom) {
                 val o = save.outfit; val mood = if (oops > 0) Mood.OOPS else if (won && !demo) Mood.HAPPY else Mood.CALM
                 Hero(o.hero, Skins[o.color], Modifier.size(82.dp, 108.dp), if (talking) Offset(.8f, -.3f) else Offset(.2f, -1f), mood, o.hat, o.eyes, tappable = true)

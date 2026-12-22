@@ -208,6 +208,21 @@ Old Friend|Vieil ami|Viejo amigo
 Big Ears|Grandes oreilles|Orejotas
 Deep Sleeper|Gros dormeur|Sueño profundo
 The Boss|Le boss|El jefe
+Garden Gate|La porte du jardin|La puerta del jardín
+Left or Right|Gauche ou droite|Izquierda o derecha
+Breadcrumbs|Miettes de pain|Migas de pan
+Split Up|On se sépare|Nos separamos
+Which Way?|Par où ?|¿Por dónde?
+Dead End|Cul-de-sac|Sin salida
+Lost and Found|Objets trouvés|Objetos perdidos
+No Map|Sans carte|Sin mapa
+Round Trip|Aller-retour|Ida y vuelta
+Far Apart|Loin de toi|Lejos de ti
+Getting Warmer|Tu chauffes|Caliente caliente
+After Dark|À la nuit tombée|De noche
+Long Way Home|Le long retour|La vuelta larga
+Heart of the Maze|Au cœur du labyrinthe|El corazón del laberinto
+Way Out|La sortie|La salida
 First Stitch|Premier point|Primera puntada
 Shoelace|Lacet|Cordón
 Yarn|Pelote|Hilo
@@ -338,7 +353,13 @@ Two brains, one phone|Deux cerveaux, un téléphone|Dos cerebros, un móvil
 My character|Mon personnage|Mi personaje
 Level {0}|Niveau {0}|Nivel {0}
 {0} XP to go|Encore {0} XP|Faltan {0} XP
-Fifteen ways to get stuck|Quinze façons de se creuser la tête|Quince formas de romperse la cabeza
+Sixteen ways to get stuck|Seize façons de se creuser la tête|Dieciséis formas de romperse la cabeza
+Maze|Labyrinthe|Laberinto
+Get both of them out. A door shuts as soon as nobody stands on its plate, so plan who waits and who walks.|Ramène-les tous les deux. Une porte se ferme dès que sa plaque est vide. Prévois qui attend et qui marche.|Llévalos a los dos a casa. Una puerta se cierra en cuanto nadie pisa su placa. Decide quién espera y quién anda.
+One of you is Huh, the other is Aha. Look at the whole map and plan it out loud.|L'un joue Huh, l'autre joue Aha. Regardez toute la carte et préparez votre plan à voix haute.|Uno es Huh, el otro es Aha. Mirad todo el mapa y planeadlo en voz alta.
+Start at the two homes and go back. Which plate is needed last, and can its keeper still get home?|Pars des deux maisons et remonte. Quelle plaque sert en dernier, et celui qui l'occupe peut-il encore rentrer ?|Empieza por las dos casas y ve hacia atrás. ¿Qué placa se usa al final, y quien la pisa puede volver a casa?
+No bulbs left. Win the daily challenge to earn one, or ask a friend to have a look!|Plus d'ampoules. Gagne le défi du jour pour en avoir une, ou demande à un ami de regarder !|No quedan bombillas. Gana el reto diario para conseguir una, ¡o pide ayuda a un amigo!
+Follow the line, then stop and think.|Suis la ligne, puis arrête-toi et réfléchis.|Sigue la línea, luego para y piensa.
 Sit close. Share the phone.|Mettez-vous côte à côte. Un seul téléphone.|Sentaos juntos. Un solo móvil.
 One of you is orange, the other is blue. Each of you has something the other one needs.|L'un est orange, l'autre est bleu. Chacun a quelque chose dont l'autre a besoin.|Uno es naranja, el otro es azul. Cada uno tiene algo que el otro necesita.
 Surprise us|Surprends-nous|Sorpréndenos

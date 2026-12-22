@@ -12,7 +12,7 @@ for r in home duo me settings; do open "--es route $r"; shot 02-$r; done
 open "--es route home" 3; adb shell input swipe 540 1900 540 500 400; sleep 2; shot 03-home-down
 adb logcat -d | grep "Displayed $P" > out/start.log
 open "--es route world/FLOW"; shot 04-world
-for k in twins tilt slide pulse flow prism echo vault balance spot pour fit clock hide thread; do
+for k in twins tilt slide pulse flow prism echo vault balance spot pour fit clock hide thread maze; do
   open "--es route play/$k-3-1/solo" 8; shot 10-$k
   open "--es route play/$k-2-1/duo" 5; shot 11-$k-duo
   open "--es route play/$k-1-1/solo --ez auto true" 9; shot 12-$k-won
@@ -34,6 +34,10 @@ open "--es route play/hide-1-1/solo" 6; adb shell input swipe 450 1200 950 1200 
 open "--es route play/fit-1-1/solo" 6; adb shell input swipe 180 1700 400 900 700; sleep 1; shot 45-touch-fit
 open "--es route play/pour-1-1/solo" 6; adb shell input tap 200 1000; sleep 1; shot 46-touch-pour
 open "--es route play/hide-2-1/solo --ez auto true" 0; for i in 1 2 3 4 5 6 7 8; do shot 49-reveal-$i; done
+for d in 1 2 4 5; do open "--es route play/maze-$d-1/duo" 5; shot 60-maze-$d; done
+# Two presses on the bulb: a tip, then the way to walk.
+open "--es route play/maze-3-1/solo" 5; adb shell input tap 975 170; sleep 2; shot 61-maze-tip; adb shell input tap 975 170; sleep 3; shot 62-maze-trail
+for i in 1 2 3 4 5 6 7 8; do open "--es route play/tilt-1-$(( i % 3 + 1 ))/solo" 4; adb shell input tap 975 170; sleep 1; done; shot 63-no-bulbs
 open "--es route home" 5; adb shell input swipe 540 2000 540 400 300; adb shell input swipe 540 2000 540 900 600; sleep 3; shot 47-home-middle
 open "--es route world/HIDE" 6; shot 48-world-hide
 # Every screen in French and Spanish: longer words must still fit.
@@ -47,7 +51,7 @@ open "--es lang en --es route settings" 5; adb shell input tap 540 500; sleep 2;
 open "--es route settings" 5; shot 54-settings-restarted
 adb shell "am start -W -n $P/.MainActivity --es lang en" >/dev/null; sleep 2
 # Random fingers on every kind of board.
-for k in twins tilt slide pulse flow prism echo vault balance spot pour fit clock hide thread; do
+for k in twins tilt slide pulse flow prism echo vault balance spot pour fit clock hide thread maze; do
   open "--es route play/$k-2-2/$([ $((RANDOM % 2)) = 0 ] && echo duo || echo solo)" 4
   adb shell monkey -p $P --pct-syskeys 0 --pct-appswitch 0 --pct-touch 45 --pct-motion 45 --throttle 40 -s $RANDOM 500 >> out/monkey3.log 2>&1
 done

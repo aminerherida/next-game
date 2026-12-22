@@ -20,6 +20,7 @@ object Generator {
         Kind.CLOCK to "Tick,Tock,Wind Up,Small Hours,Cogs,Overtime,Alarm,Half Past,Ratchet,Big Hand,Noon,Pendulum,Time Out,Rewind,High Noon",
         Kind.HIDE to "Who's There?,Peekaboo,Boo!,Shy One,Under the Bed,Tiny Terror,Closet,Moon Guy,Gatecrasher,Grumpy,Night Visitor,Old Friend,Big Ears,Deep Sleeper,The Boss",
         Kind.THREAD to "First Stitch,Shoelace,Yarn,Needlework,Zigzag Stitch,Loose End,Spool,Sweater,Tangle,Long Yarn,Hem,Embroidery,Ball of Wool,Cat and Yarn,Last Stitch",
+        Kind.MAZE to "Garden Gate,Left or Right,Breadcrumbs,Split Up,Which Way?,Dead End,Lost and Found,No Map,Round Trip,Far Apart,Getting Warmer,After Dark,Long Way Home,Heart of the Maze,Way Out",
     )
 
     fun pack(seed: Long, perCell: Int, log: (String) -> Unit = {}): List<Level> = Kind.entries.flatMap { k ->
@@ -41,7 +42,8 @@ object Generator {
 
     private fun level(k: Kind, d: Int, g: Rng): Draft {
         val (goals, tries) = when (k) {
-            Kind.TWINS -> listOf(14, 24, 34, 44, 54) to 2500
+            Kind.TWINS -> listOf(3000, 5000, 7000, 9000, 11000) to 12
+            Kind.MAZE -> listOf(4000, 6000, 9000, 13000, 18000) to 12
             Kind.TILT -> listOf(4, 5, 7, 8, 10) to 1500
             Kind.SLIDE -> listOf(7, 12, 18, 25, 32) to 350
             Kind.PULSE -> listOf(2, 4, 5, 6, 7) to 200
@@ -59,7 +61,7 @@ object Generator {
                 Kind.TWINS -> twins(d, g); Kind.TILT -> tilt(d, g); Kind.SLIDE -> slide(d, g); Kind.PULSE -> pulse(d, g)
                 Kind.FLOW -> flow(d, g); Kind.PRISM -> prism(d, g); Kind.ECHO -> echo(d, g); Kind.VAULT -> vault(d, g)
                 Kind.BALANCE -> balance(d, g); Kind.SPOT -> spot(d, g)
-                Kind.POUR -> pour(d, g); Kind.FIT -> fit(d, g); Kind.CLOCK -> clock(d, g); Kind.HIDE -> hide(d, g); Kind.THREAD -> thread(d, g)
+                Kind.POUR -> pour(d, g); Kind.FIT -> fit(d, g); Kind.CLOCK -> clock(d, g); Kind.HIDE -> hide(d, g); Kind.THREAD -> thread(d, g); Kind.MAZE -> maze(d, g)
             } ?: continue
             if (best == null || x.quality > best.quality) best = x
             if (x.quality >= goal) return x
@@ -137,19 +139,58 @@ object Generator {
         return Draft(w, h, emptyList(), at.map { p[it] }, p.drop(1).map { Move(it) }, 0)
     }
 
+    /** Open rooms: one or two hand-overs are enough to be interesting. */
     private fun twins(d: Int, g: Rng): Draft? {
-        val w = listOf(5, 5, 6, 6, 7)[d - 1]; val h = listOf(5, 6, 7, 8, 8)[d - 1]; val colours = listOf(1, 2, 2, 3, 3)[d - 1]
-        val c = g.shuffled((0 until w * h).toList()).toMutableList(); val grid = MutableList(w * h) { 0 }
-        fun take() = c.removeAt(c.size - 1)
-        val a = take(); val b = take()
-        grid[take()] = 2; grid[take()] = 3
-        for (i in 0 until colours) { grid[take()] = 10 + i; if (d >= 2) grid[take()] = 10 + i; grid[take()] = 20 + i; if (d >= 3 || g.int(2) == 0) grid[take()] = 20 + i }
-        repeat(w * h * (26 + g.int(10)) / 100) { grid[take()] = 1 }
-        val l = Level("", Kind.TWINS, d, "", w, h, grid, listOf(a, b), emptyList())
-        // Length matters, but walking through a door that the friend holds open matters more.
-        return draft(Kind.TWINS, w, h, grid, l.extra) { s ->
-            var at = Twins.initial(l); s.size + 5 * s.count { m -> at = Twins.apply(l, at, m)!!; grid[at[m.a]] >= 20 }
-        }?.takeIf { !Twins.alone(l) }
+        val w = listOf(5, 5, 6, 6, 7)[d - 1]; val h = listOf(5, 6, 7, 8, 8)[d - 1]; val colors = listOf(1, 2, 2, 3, 3)[d - 1]
+        val c = g.shuffled((0 until w * h).toList()).toMutableList(); val grid = IntArray(w * h)
+        repeat(w * h * (30 + g.int(10)) / 100) { grid[c.removeAt(c.size - 1)] = 1 }
+        return climb(Kind.TWINS, w, h, grid, colors, 1 + d / 3, d / 4, listOf(3, 5, 7, 9, 11)[d - 1], listOf(16, 26, 40, 55, 70)[d - 1], g) { true }
+    }
+
+    /** Corridors on a big map, with loops and false trails. */
+    private fun maze(d: Int, g: Rng): Draft? {
+        val w = listOf(7, 9, 9, 11, 11)[d - 1]; val h = listOf(9, 11, 13, 15, 19)[d - 1]; val colors = listOf(2, 3, 3, 4, 5)[d - 1]
+        val grid = IntArray(w * h) { 1 }; val path = arrayListOf(0); grid[0] = 0
+        while (path.isNotEmpty()) {
+            val p = path.last()
+            val ways = (0..3).filter { val x = p % w + 2 * DX[it]; val y = p / w + 2 * DY[it]; x in 0 until w && y in 0 until h && grid[y * w + x] == 1 }
+            if (ways.isEmpty()) { path.removeAt(path.size - 1); continue }
+            val k = g.pick(ways); val one = DY[k] * w + DX[k]; grid[p + one] = 0; grid[p + 2 * one] = 0; path.add(p + 2 * one)
+        }
+        val links = grid.indices.filter { (it % w + it / w) % 2 == 1 }
+        g.shuffled(links.filter { grid[it] == 1 }).take(listOf(1, 1, 2, 3, 4)[d - 1]).forEach { grid[it] = 0 }
+        return climb(Kind.MAZE, w, h, grid, colors, if (d < 3) 1 else 2, 0, listOf(4, 6, 9, 13, 18)[d - 1], listOf(45, 70, 110, 150, 200)[d - 1], g) { (it % w + it / w) % 2 == 1 }
+    }
+
+    /** Puts everything on the floor, then keeps every small change that asks for more teamwork. */
+    private fun climb(k: Kind, w: Int, h: Int, start: IntArray, colors: Int, doors: Int, spare: Int, turns: Int, steps: Int, g: Rng, link: (Int) -> Boolean): Draft? {
+        var grid = start; val maze = k == Kind.MAZE; val at = intArrayOf(-1, -1)
+        fun free(door: Boolean): Int { while (true) { val i = g.int(w * h); if (grid[i] == 0 && i !in at && (!maze || link(i) == door)) return i } }
+        at[0] = free(false); at[1] = free(false); grid[free(false)] = 2; grid[free(false)] = 3
+        for (c in 0 until colors) { grid[free(false)] = 10 + c; if (c < spare) grid[free(false)] = 10 + c; repeat(doors) { grid[free(true)] = 20 + c } }
+        fun level() = Level("", k, 1, "", w, h, grid.toList(), at.toList(), emptyList())
+        fun value(l: Level, y: Walk.Way?) = when {
+            y == null -> 0
+            // Too much is as wrong as too little: an Easy level must stay easy.
+            y.turns < 3 || y.turns > turns + 1 || Twins.alone(l) -> 2
+            else -> y.turns * 1000 + minOf(y.moves.size, steps) - maxOf(0, y.moves.size - steps) * 20
+        }
+        var l = level(); var way = Walk.solve(l); var v = value(l, way)
+        fun done() = way.let { it != null && v > 2 && it.turns >= turns && it.moves.size <= steps * 5 / 4 }
+        var n = 0
+        while (!done() && n++ < 900) {
+            val before = grid.copyOf(); val a = at[0]; val b = at[1]
+            repeat(1 + g.int(2)) {
+                val z = g.int(10)
+                if (z < 2) at[z] = free(false)
+                else if (z < 9) { val i = g.pick(grid.indices.filter { grid[it] > 1 }); val q = grid[i]; val t = free(q >= 20); grid[i] = 0; grid[t] = q }
+                else { val i = g.int(w * h); if (grid[i] == 1 && (!maze || link(i))) { val t = free(true); grid[i] = 0; grid[t] = 1 } }
+            }
+            val x = level(); val y = Walk.solve(x); val u = value(x, y)
+            if (u >= v) { l = x; way = y; v = u } else { grid = before; at[0] = a; at[1] = b }
+        }
+        val y = way ?: return null
+        return if (!done()) null else Draft(w, h, l.grid, l.extra, y.moves, v)
     }
 
     private fun tilt(d: Int, g: Rng): Draft? {
