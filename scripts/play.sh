@@ -64,9 +64,9 @@ open "--es route trip/5/duo --ez auto true" 9; shot 76-trip-duo-won
 for g in fr es; do open "--es lang $g --es route journey" 5; shot 77-$g-journey; done; open "--es lang en --es route home" 4; shot 78-home
 # Helping Hand at every difficulty, a pass used on the level one is stuck on, and the button that takes a push back.
 for d in 1 2 3 4 5; do open "--es route play/team-$d-2/duo" 5; shot 80-team-$d; done
-open "--es route trip/2/solo" 5; shot 81-trip-current; adb shell input tap 850 1980; sleep 2; shot 82-pass-question
-adb shell input tap 540 2050; sleep 3; shot 83-after-pass; open "--es route home" 5; shot 84-home-after-pass
-open "--es lang fr --es route trip/3/solo" 5; adb shell input tap 850 1980; sleep 2; shot 85-fr-pass; open "--es lang en --es route next" 5; shot 86-next
+open "--es route trip/3/solo" 5; shot 81-trip-current; adb shell input tap 850 1980; sleep 2; shot 82-pass-question
+adb shell input tap 540 1995; sleep 3; shot 83-after-pass; open "--es route home" 5; shot 84-home-after-pass
+open "--es lang fr --es route trip/4/duo" 5; adb shell input tap 850 1980; sleep 2; shot 85-fr-pass; open "--es lang en --es route next" 5; shot 86-next
 adb shell monkey -p $P --pct-syskeys 0 --throttle 50 -s 23 1500 > out/monkey4.log 2>&1; tail -2 out/monkey4.log
 open "--es route home" 5; adb shell input swipe 540 2000 540 400 300; adb shell input swipe 540 2000 540 900 600; sleep 3; shot 47-home-middle
 # Every screen in French and Spanish: longer words must still fit.
