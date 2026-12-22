@@ -16,6 +16,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -115,7 +116,7 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
     // The real boards arrive one by one, so the screen itself opens at once.
     var boards by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { delay(250); while (boards < Kind.entries.size) { boards++; withFrameNanos {}; withFrameNanos {} }; poke++ }
-    SkyBars("stage"); val tall = maxHeight.coerceAtLeast(620.dp); val wide = maxWidth.coerceAtMost(620.dp)
+    SkyBars("stage"); val tall = maxHeight.coerceAtLeast(620.dp); val full = maxWidth; val wide = full.coerceAtMost(620.dp)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         // The first screen is a stage: the name of the game, its two heroes, and one big button.
         Box(Modifier.fillMaxWidth().height(tall - 34.dp)) {
@@ -127,7 +128,7 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
                 Canvas(Modifier.padding(top = 10.dp).fillMaxWidth(.96f).aspectRatio(5.9f / 2f)) { Art["logo"]?.let { picture(it, 0f, 0f, size.width, size.height) } }
             }
             // The heroes are the question mark and the exclamation mark of the name. The podium of the picture is a little below the middle.
-            val o = save.outfit; val hw = wide * .36f; val hh = hw * 1.55f; val k = maxOf(maxWidth / 720f, (tall - 34.dp) / 1600f); val floor = (tall - 34.dp) / 2 + k * 104f
+            val o = save.outfit; val hw = wide * .36f; val hh = hw * 1.55f; val k = maxOf(full / 720f, (tall - 34.dp) / 1600f); val floor = (tall - 34.dp) / 2 + k * 104f
             Row(Modifier.align(Alignment.TopCenter).offset(y = floor - hh * .93f)) {
                 Hero(0, if (o.hero == 0) Skins[o.color] else if (o.color == 0) Aha else Huh, Modifier.size(hw, hh), hat = if (o.hero == 0) o.hat else 0, eyes = if (o.hero == 0) o.eyes else 0, poke = poke, tappable = true)
                 Hero(1, if (o.hero == 1) Skins[o.color] else if (o.color == 1) Huh else Aha, Modifier.offset(x = -hw * .14f).size(hw, hh), hat = if (o.hero == 1) o.hat else 0, eyes = if (o.hero == 1) o.eyes else 0, poke = poke, tappable = true)
@@ -137,7 +138,7 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
                 Toy(Huh, { go(if (next.duo) "next" else "trip/${next.n}/solo") }, Modifier.fillMaxWidth().height(100.dp).graphicsLayer { scaleX = 1 + .012f * b; scaleY = scaleX }, 11.dp, 34.dp, label = tr("Play")) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 26.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                         Column { Loud(tr("Play"), 31); Small(tr("Level {0}", next.n) + "  " + tr(next.level.kind.title), Color.White, size = 16, bold = true) }
-                        Canvas(Modifier.size(44.dp)) { translate(0f, size.width * .08f) { glyph(Glyph.PLAY, Huh.shade(.45f)) }; glyph(Glyph.PLAY, Color.White) }
+                        Canvas(Modifier.size(44.dp)) { inset(0f, size.width * .08f, 0f, -size.width * .08f) { glyph(Glyph.PLAY, Huh.shade(.45f)) }; glyph(Glyph.PLAY, Color.White) }
                     }
                 }
                 Toy(Ink, { go("journey") }, Modifier.fillMaxWidth().height(78.dp), 9.dp, 28.dp, label = tr("The journey")) {
