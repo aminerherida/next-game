@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.*
 import next.engine.*
 import kotlin.math.*
 
-private val Juice = ShapeColors + Color(0xFF1FA7C9)
+private val Juice get() = ShapeColors + Teal
 
 /** Digits measured once per size, then only drawn. */
 @Composable private fun digits(size: Float): List<TextLayoutResult> {
@@ -50,8 +50,9 @@ private fun DrawScope.digit(t: TextLayoutResult, o: Offset, c: Color) = drawText
                 // Colors stay known while the level goes down, so the juice drains instead of vanishing.
                 val juice = remember(l.id) { IntArray(l.h) }
                 for (j in 0 until l.h) if (p.s[i * l.h + j] != 0) juice[j] = p.s[i * l.h + j]
+                val show = p.coach && p.live && p.hint?.let { if (sel == it.a) it.b == i else it.a == i } == true
                 val done = level(i) == l.h && (0 until l.h).all { p.s[i * l.h + it] == p.s[i * l.h] }
-                Canvas(Modifier.size(gw, gh).press(p.live, tr("Glass {0}", i + 1)) { tap(i) }) {
+                Box(Modifier.zIndex(if (show) 1f else 0f)) { Canvas(Modifier.size(gw, gh).press(p.live, tr("Glass {0}", i + 1)) { tap(i) }) {
                     val x = size.width * .13f; val w = size.width - x * 2; val r = w * .3f; val top = size.height * .13f - lift * size.height * .08f; val h = size.height * .78f; val u = (h - r * .5f) / l.h
                     rotate(lift * 5f * (if (i % 2 == 0) 1 else -1), Offset(size.width / 2, top + h)) {
                         if (p.duo) drawRoundRect(Roles[i % 2 + 1], Offset(x - w * .02f, top + h - r * .2f), Size(w * 1.04f, r * .9f), CornerRadius(r * .4f))
@@ -70,8 +71,9 @@ private fun DrawScope.digit(t: TextLayoutResult, o: Offset, c: Color) = drawText
                         drawPath(glass, if (sel == i) Ink else Color.White, style = Stroke(w * .07f))
                         if (done) { drawCircle(Ink, w * .2f, Offset(size.width / 2, top)); shape(3, Sun, Offset(size.width / 2, top), w * .14f) }
                     }
-                    if (p.hint?.b == i) arrow(Offset(size.width / 2, size.height * (.03f + .03f * b)), 2, w * .2f, Ink)
+                    if (p.hint?.b == i && !p.coach) arrow(Offset(size.width / 2, size.height * (.03f + .03f * b)), 2, w * .2f, Ink)
                 }
+                if (show) Guide({ Offset(it * .5f, it * 1.5f) }, null, gw, Modifier.size(gw, gh)) }
             } }
         }
     }
@@ -111,9 +113,8 @@ private fun DrawScope.digit(t: TextLayoutResult, o: Offset, c: Color) = drawText
         }
     }
     Canvas(Modifier.fillMaxSize().then(drag).semantics { contentDescription = tr("Board. Drag the pieces onto it.") }) {
-        drawRoundRect(l.kind.world.shade(.55f), Offset(ox - c * .14f, oy - c * .14f + c * .13f), Size(l.w * c + c * .28f, l.h * c + c * .28f), CornerRadius(c * .3f))
-        drawRoundRect(l.kind.world.shade(.36f), Offset(ox - c * .14f, oy - c * .14f), Size(l.w * c + c * .28f, l.h * c + c * .28f), CornerRadius(c * .3f))
-        for (i in l.grid.indices) drawRoundRect(l.kind.world.shade(.5f), Offset(ox + (i % l.w + .06f) * c, oy + (i / l.w + .06f) * c), Size(c * .88f, c * .88f), CornerRadius(c * .16f))
+        slab(ox - c * .2f, oy - c * .2f, l.w * c + c * .4f, l.h * c + c * .4f, Art.look.frame, c * .34f, c * .16f); drawRoundRect(Ink.tint(.1f), Offset(ox - c * .06f, oy - c * .06f), Size(l.w * c + c * .12f, l.h * c + c * .12f), CornerRadius(c * .22f))
+        for (i in l.grid.indices) square(ox + i % l.w * c, oy + i / l.w * c, c, Ink.tint(.24f), .05f)
         for ((i, o) in held) spot(i, o).takeIf { it >= 0 && (it == p.s[i] || Fit.apply(l, p.s, Move(i, it)) != null) }?.let { t -> for (q in ps[i]) drawRoundRect(color(i).copy(.5f), Offset(ox + (t % l.w + q % l.w + .06f) * c, oy + (t / l.w + q / l.w + .06f) * c), Size(c * .88f, c * .88f), CornerRadius(c * .16f)) }
         p.hint?.let { h -> if (h.b >= 0) for (q in ps[h.a]) drawRoundRect(Color.White.copy(.35f + .4f * b), Offset(ox + (h.b % l.w + q % l.w + .1f) * c, oy + (h.b / l.w + q / l.w + .1f) * c), Size(c * .8f, c * .8f), CornerRadius(c * .16f), style = Stroke(c * .08f)) }
         for (i in ps.indices.sortedBy { if (it in held) 2 else if (p.s[it] < 0) 1 else 0 }) {
@@ -124,10 +125,13 @@ private fun DrawScope.digit(t: TextLayoutResult, o: Offset, c: Color) = drawText
             // Bridges make one solid piece out of its squares.
             for (q in ps[i]) { val a = Offset(o.x + q % l.w * z, o.y + q / l.w * z)
                 if (q % l.w < l.w - 1 && q + 1 in ps[i]) drawRect(k, a + Offset(z * .7f, z * .1f), Size(z * .6f, z * .76f)); if (q + l.w in ps[i]) drawRect(k, a + Offset(z * .12f, z * .6f), Size(z * .76f, z * .7f)) }
-            for (q in at) drawCircle(Color.White.copy(.28f), z * .13f, q + Offset(z * .5f, z * .47f))
+            for (q in at) { drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(if (Art.glossy) .5f else .28f), Color.Transparent), q.y, q.y + z * .6f), q + Offset(z * .12f, z * .08f), Size(z * .76f, z * .5f), CornerRadius(z * .16f)); drawCircle(Color.White.copy(.22f), z * .12f, q + Offset(z * .5f, z * .5f)) }
             if (p.hint?.a == i) for (q in at) drawCircle(Ink, z * (.12f + .05f * b), q + Offset(z * .5f, z * .47f))
         }
     }
+    if (p.coach && p.live && held.isEmpty()) p.hint?.takeIf { it.b >= 0 }?.let { h -> val i = h.a; val z = c * if (p.s[i] < 0) small else 1f; val f = rest(i) + Offset(wide(i) * z / 2, tall(i) * z / 2)
+        // The piece floats above the finger, so the finger ends a little lower than the place.
+        val e = Offset(ox + h.b % l.w * c + wide(i) * c / 2, oy + h.b / l.w * c + tall(i) * c / 2 + c * .7f); Guide({ f }, { e }, with(LocalDensity.current) { c.toDp() }) }
 }
 
 @Composable internal fun ClockBoard(p: Play, m: Modifier) {
@@ -141,7 +145,7 @@ private fun DrawScope.digit(t: TextLayoutResult, o: Offset, c: Color) = drawText
             val a by animateFloatAsState(turned[0] * 90f, spring(.5f, 260f), label = "wheel"); val ok by animateFloatAsState(if (p.s[i] == 0) 1f else 0f, label = "ok")
             val k = if (p.duo) Roles[i % 2 + 1] else ShapeColors[i]
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Canvas(Modifier.size(z).press(p.live, tr("Wheel {0}", i + 1)) { p.onMove(Move(i)) }) {
+                Box(Modifier.zIndex(if (p.hint?.a == i) 1f else 0f)) { Canvas(Modifier.size(z).press(p.live, tr("Wheel {0}", i + 1)) { p.onMove(Move(i)) }) {
                     val r = size.width * .37f
                     fun gear(c: Color, o: Offset) { for (t in 0 until 12) rotate(a + t * 30f, o) { drawRoundRect(c, Offset(o.x - r * .13f, o.y - r * 1.16f), Size(r * .26f, r * .4f), CornerRadius(r * .07f)) }; drawCircle(c, r, o) }
                     gear(k.shade(.45f), center + Offset(0f, r * .15f)); gear(k, center)
@@ -151,6 +155,7 @@ private fun DrawScope.digit(t: TextLayoutResult, o: Offset, c: Color) = drawText
                     if (p.hint?.a == i) drawCircle(Color.White, r * (1.2f + .08f * b), center, style = Stroke(r * .1f))
                     val s = Offset(size.width * .16f, size.height * .16f); drawCircle(Paper, r * .27f, s); shape(i, ShapeColors[i], s, r * .17f)
                 }
+                if (p.coach && p.live && p.hint?.a == i) Guide({ Offset(it / .9f, it / .9f) }, null, z * .45f, Modifier.size(z)) }
                 Row(Modifier.height(z * .16f), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
                     Canvas(Modifier.size(z * .13f)) { arrow(center, 1, size.width * .42f, Paper.copy(.8f)) }
                     Clock.drags(l, i).filter { it != i }.forEach { j -> Canvas(Modifier.size(z * .16f)) { drawCircle(Paper); shape(j, ShapeColors[j], center, size.width * .31f) } }
@@ -176,7 +181,7 @@ private fun DrawScope.digit(t: TextLayoutResult, o: Offset, c: Color) = drawText
         awaitEachGesture { val f = awaitFirstDown(); var last = cell(f.position); reach(last); f.consume()
             while (true) { val e = awaitPointerEvent().changes.firstOrNull { it.pressed } ?: break; val t = cell(e.position); if (t != last) { last = t; reach(t) }; e.consume() } }
     }
-    Canvas(Modifier.fillMaxSize().tray(Paper, 12.dp).then(pull).semantics { contentDescription = tr("Grid. Drag from number 1.") }) {
+    Canvas(Modifier.fillMaxSize().tray(Art.look.frame, 12.dp, floor = Sand.shade(.16f)).then(pull).semantics { contentDescription = tr("Grid. Drag from number 1.") }) {
         fun mid(i: Int) = Offset((i % l.w + .5f) * c, (i / l.w + .5f) * c)
         for (i in 0 until l.w * l.h) { val k = if (p.duo) Roles[(i % l.w + i / l.w) % 2 + 1].copy(.3f) else if ((i % l.w + i / l.w) % 2 == 0) Sand else Sand.shade(.05f)
             drawRoundRect(k, mid(i) - Offset(c * .47f, c * .47f), Size(c * .94f, c * .94f), CornerRadius(c * .2f)); if (i !in p.s && i !in l.extra) drawCircle(Ink.copy(.16f), c * .06f, mid(i)) }
@@ -189,4 +194,5 @@ private fun DrawScope.digit(t: TextLayoutResult, o: Offset, c: Color) = drawText
         l.extra.forEachIndexed { n, i -> val on = i in p.s; drawCircle(Ink.shade(.3f), c * .3f, mid(i) + Offset(0f, c * .05f)); drawCircle(if (on) Sun else Ink, c * .3f, mid(i)); digit(num[n + 1], mid(i), if (on) Ink else Paper) }
         p.hint?.let { drawCircle(Aha, c * (.36f + .06f * b), mid(it.a), style = Stroke(c * .09f)) }
     }
+    if (p.coach && p.live) p.hint?.let { h -> val e = p.s.last(); Guide({ Offset((e % l.w + .5f) * it, (e / l.w + .5f) * it) }, { Offset((h.a % l.w + .5f) * it, (h.a / l.w + .5f) * it) }, cell) }
 }

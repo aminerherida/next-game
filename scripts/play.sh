@@ -16,13 +16,26 @@ adb() {
 }
 shot() { adb exec-out screencap -p > $O/$1.png; }
 open() { adb shell am force-stop $P; adb shell "am start -W -n $P/.MainActivity $1" >/dev/null; sleep ${2:-5}; }
+# Taps the thing that carries this name (its text or its spoken label), wherever the page puts it.
+tapon() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > out/ui.xml
+  local at=$(python3 - "$1" <<'PY'
+import re,sys
+t=open('out/ui.xml',encoding='utf8',errors='ignore').read(); w=sys.argv[1]
+for n in re.findall(r'<node [^>]*>',t):
+    if f'text="{w}"' in n or f'content-desc="{w}"' in n:
+        a=list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]*)"',n)[1]))); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
+PY
+)
+  if [ -n "$at" ]; then adb shell input tap $at; else echo "NOT FOUND $1" | tee -a out/taps.log; fi
+}
 adb logcat -c
-open "" 6; shot 00-language
-adb shell input tap 540 1700; sleep 3; shot 00-hello
-adb shell input tap 540 1790; sleep 3; shot 01-learn
+# The emulator speaks English: the first name in the list is the language of the phone.
+open "" 6; shot 00-language; tapon English; sleep 4; shot 00-style; tapon Candy; sleep 3; shot 00-style-candy; tapon Clay; sleep 2; tapon "This one!"; sleep 3; shot 00-hello
+tapon "Say hello"; sleep 3; shot 01-learn
 # The nickname with the keyboard open, on this screen then on a small one.
 adb shell settings put secure show_ime_with_hard_keyboard 1
-adb shell input tap 540 2190; sleep 3; shot 05-name; adb shell input tap 540 1467; sleep 4; shot 06-name-keyboard; adb shell input text Mina; sleep 2; shot 07-name-typed
+tapon Skip; sleep 3; shot 05-name; adb shell input tap 540 1467; sleep 4; shot 06-name-keyboard; adb shell input text Mina; sleep 2; shot 07-name-typed
 adb shell wm size 1080x1920; adb shell wm density 480; sleep 6; shot 08-name-small; adb shell input tap 540 1239; sleep 4; shot 09-name-small-keyboard
 adb shell wm size reset; adb shell wm density reset; adb shell settings put secure show_ime_with_hard_keyboard 0; sleep 3
 for r in home duo me settings; do open "--es route $r"; shot 02-$r; done
@@ -37,26 +50,36 @@ done
 open "--es route home" 3; shot 20-home-after
 adb shell monkey -p $P --pct-syskeys 0 --throttle 60 -s 7 2500 > out/monkey.log 2>&1; tail -3 out/monkey.log
 adb shell dumpsys gfxinfo $P | grep -E "Total frames|Janky|percentile" > out/frames.log
-# Real fingers: solve the first lesson by dragging, on the screen a new player sees.
-adb shell pm clear $P; open "" 6; adb shell input tap 540 1700; sleep 3; adb shell input tap 540 1790; sleep 3
-# Board cells measured on the 1080 x 2400 screen: 4 columns, 3 rows.
-X=(195 420 645 870); Y=(1055 1280 1500)
-drag() { adb shell input swipe ${X[$1]} ${Y[$2]} ${X[$3]} ${Y[$4]} 600; sleep 1; }
-adb shell input motionevent DOWN 195 1055; sleep 1; shot 39-held; adb shell input motionevent UP 195 1055; sleep 1
-drag 0 2 0 1; shot 40-touch-plate
-drag 0 0 3 0; shot 41-touch-huh-home
-drag 0 1 0 2; drag 0 2 3 2; shot 42-touch-won
+# The guided lessons, then the hand on a new game.
+for n in 4 10 24; do open "--es route trip/$n/duo --ez teach true" 5; shot 21-lesson-$n; tapon Skip; sleep 3; shot 22-lesson-$n-b; done
+for k in tilt slide pulse flow prism pour fit clock thread; do open "--es route play/$k-1-1/solo --ez teach true" 5; shot 23-hand-$k; done
+# The other theme, on the same screens.
+for r in home me journey duo play/team-2-1/duo play/maze-2-1/duo play/tilt-2-1/solo play/slide-2-1/solo play/pour-2-1/solo play/fit-2-1/solo; do open "--es theme candy --es route $r" 6; shot 24-candy-${r//\//_}; done
+open "--es theme candy --es route play/team-1-1/duo --ez auto true" 9; shot 24-candy-won; open "--es theme clay --es route home" 4
+# Real fingers: solve the crate lesson by dragging, exactly as the hand shows it. The board is 5 x 3 squares.
+adb shell pm clear $P; open "--es lang en --es theme clay --es route trip/4/duo --ez teach true" 6; tapon Skip; sleep 3; shot 39-crate-lesson
+cat > /tmp/cells.py <<'PY'
+import re
+t=open('out/ui.xml',encoding='utf8',errors='ignore').read()
+for n in re.findall(r'<node [^>]*>',t):
+    if 'Board. Drag' in n: print(*re.findall(r'\d+',re.search(r'bounds="([^"]*)"',n)[1])); break
+PY
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > out/ui.xml; read x0 y0 x1 y1 <<< "$(python3 /tmp/cells.py)"
+if [ -n "$y1" ]; then c=$(( (x1 - x0) / 5 )); X() { echo $(( x0 + c * $1 + c / 2 )); }; Y() { echo $(( y0 + c * $1 + c / 2 )); }
+  drag() { adb shell input swipe $(X $1) $(Y $2) $(X $3) $(Y $4) 700; sleep 1; }
+  drag 0 2 2 2; shot 40-crate-pushed; drag 2 2 1 2; drag 1 2 1 0; shot 41-crate-won; sleep 3; shot 42-next-lesson
+else echo "NO BOARD" >> out/taps.log; fi
 # Fingers on the new boards: thread, pieces, glasses.
 open "--es route play/thread-1-1/solo" 6; adb shell input swipe 648 850 648 1490 700; sleep 1; shot 43-touch-thread
 open "--es route play/fit-1-1/solo" 6; adb shell input swipe 180 1700 400 900 700; sleep 1; shot 45-touch-fit
 open "--es route play/pour-1-1/solo" 6; adb shell input tap 200 1000; sleep 1; shot 46-touch-pour
 for d in 1 2 4 5; do open "--es route play/maze-$d-1/duo" 5; shot 60-maze-$d; done
 # Two presses on the bulb: a tip, then the way to walk.
-open "--es route play/maze-3-1/solo" 5; adb shell input tap 975 170; sleep 2; shot 61-maze-tip; adb shell input tap 975 170; sleep 3; shot 62-maze-trail
-for i in 1 2 3 4 5 6 7 8; do open "--es route play/tilt-1-$(( i % 3 + 1 ))/solo" 4; adb shell input tap 975 170; sleep 1; done; shot 63-no-bulbs
+open "--es route play/maze-3-1/solo" 5; tapon Hint; sleep 2; shot 61-maze-tip; tapon Hint; sleep 3; shot 62-maze-trail
+for i in 1 2 3 4 5 6 7 8; do open "--es route play/tilt-1-$(( i % 3 + 1 ))/solo" 4; tapon Hint; sleep 1; done; shot 63-no-bulbs
 # The journey: the road, a win that moves the hero one stop, the question before a level for two, and far away places.
 open "--es route journey" 5; shot 70-journey
-open "--es route trip/1/solo --ez auto true" 9; shot 71-trip-won; adb shell input tap 540 1740; sleep 3; shot 72-journey-after-next
+open "--es route trip/1/solo --ez auto true" 9; shot 71-trip-won; tapon "Next?!"; sleep 3; shot 72-journey-after-next
 open "--es route journey" 5; shot 73-journey-one-done
 open "--es route settings" 5; shot 74-settings-test
 for n in 5 10 337 1000; do open "--es route trip/$n/duo" 6; shot 75-trip-$n; done
@@ -64,9 +87,9 @@ open "--es route trip/5/duo --ez auto true" 9; shot 76-trip-duo-won
 for g in fr es; do open "--es lang $g --es route journey" 5; shot 77-$g-journey; done; open "--es lang en --es route home" 4; shot 78-home
 # Helping Hand at every difficulty, a pass used on the level one is stuck on, and the button that takes a push back.
 for d in 1 2 3 4 5; do open "--es route play/team-$d-2/duo" 5; shot 80-team-$d; done
-open "--es route trip/3/solo" 5; shot 81-trip-current; adb shell input tap 850 1980; sleep 2; shot 82-pass-question
-adb shell input tap 540 1995; sleep 3; shot 83-after-pass; open "--es route home" 5; shot 84-home-after-pass
-open "--es lang fr --es route trip/4/duo" 5; adb shell input tap 850 1980; sleep 2; shot 85-fr-pass; open "--es lang en --es route next" 5; shot 86-next
+open "--es route trip/3/solo" 5; shot 81-trip-current; tapon "Skip this level"; sleep 2; shot 82-pass-question
+tapon "Use a pass (3 left)"; sleep 3; shot 83-after-pass; open "--es route home" 5; shot 84-home-after-pass
+open "--es lang fr --es route trip/4/duo" 5; tapon "Passer ce niveau"; sleep 2; shot 85-fr-pass; open "--es lang en --es route next" 5; shot 86-next
 adb shell monkey -p $P --pct-syskeys 0 --throttle 50 -s 23 1500 > out/monkey4.log 2>&1; tail -2 out/monkey4.log
 open "--es route home" 5; adb shell input swipe 540 2000 540 400 300; adb shell input swipe 540 2000 540 900 600; sleep 3; shot 47-home-middle
 # Every screen in French and Spanish: longer words must still fit.
@@ -76,7 +99,7 @@ for g in fr es; do
   open "--es lang $g --es route play/twins-1-2/duo --ez auto true" 9; shot 52-$g-won
 done
 # Change the language by hand in the settings, then restart: it must be remembered.
-open "--es lang en --es route settings" 5; adb shell input tap 540 500; sleep 6; shot 53-settings-tapped
+open "--es lang en --es route settings" 5; tapon Français; sleep 6; shot 53-settings-tapped
 open "--es route settings" 5; shot 54-settings-restarted
 adb shell "am start -W -n $P/.MainActivity --es lang en" >/dev/null; sleep 2
 # Random fingers on every kind of board.
@@ -86,8 +109,8 @@ for k in twins tilt slide pulse flow prism echo vault balance spot pour fit cloc
 done
 grep -c "Events injected: 500" out/monkey3.log
 # The optimised build is the one people install: make sure it starts, plays and stays smooth.
-adb logcat -d -b crash > out/crash0.log; adb logcat -d | grep -E "FATAL|ANR in $P" >> out/crash0.log; adb uninstall $P; adb install next-test.apk; open "" 6; shot 30-release-language; adb shell input tap 540 1937; sleep 3; shot 30-release-hello
-adb shell input tap 540 1790; sleep 3; shot 31-release-learn
+adb logcat -d -b crash > out/crash0.log; adb logcat -d | grep -E "FATAL|ANR in $P" >> out/crash0.log; adb uninstall $P; adb install next-test.apk; open "" 6; shot 30-release-language; tapon English; sleep 3; tapon "This one!"; sleep 3; shot 30-release-hello
+tapon "Say hello"; sleep 3; shot 31-release-learn
 adb shell monkey -p $P --pct-syskeys 0 --throttle 60 -s 11 2500 > out/monkey2.log 2>&1; tail -2 out/monkey2.log
 adb shell dumpsys gfxinfo $P | grep -E "Total frames|Janky frames:|50th percentile" >> out/frames.log
 shot 32-release-after

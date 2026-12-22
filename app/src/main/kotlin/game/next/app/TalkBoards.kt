@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.*
 import kotlinx.coroutines.delay
 import next.engine.*
 
-private val PadColors = listOf(Huh, Aha, Mint, Sun, Color(0xFF8A5BE8), Ruby, Color(0xFF1FA7C9), Color(0xFFFFF0C2), Color(0xFF9BCB3C))
+private val PadColors get() = listOf(Huh, Aha, Mint, Sun, Violet, Ruby, Teal, Paper, Lime)
 
 @Composable internal fun EchoBoard(p: Play, m: Modifier) {
     val l = p.l; val feel = LocalFeel.current; val b by beat()
@@ -31,7 +31,7 @@ private val PadColors = listOf(Huh, Aha, Mint, Sun, Color(0xFF8A5BE8), Ruby, Col
     LaunchedEffect(tap) { if (tap > 0) { delay(200); lit = -1 } }
     Column(m, horizontalAlignment = Alignment.CenterHorizontally) {
         Grid(3, 3, Modifier.weight(1f).fillMaxWidth(), 28.dp, 118.dp) { cell ->
-            Box(Modifier.fillMaxSize().tray(Color(0xFF7D2A55), 16.dp, 12.dp))
+            Box(Modifier.fillMaxSize().tray(Art.look.frame, 16.dp, 12.dp, Ink.tint(.14f)))
             for (i in 0..8) {
                 val on = lit == i || (!p.live && i in listOf(1, 5, 6)); val k = PadColors[i]
                 val a by animateFloatAsState(if (on) 1f else 0f, if (on) tween(50) else tween(260), label = "pad")
@@ -40,7 +40,7 @@ private val PadColors = listOf(Huh, Aha, Mint, Sun, Color(0xFF8A5BE8), Ruby, Col
                 }) {
                     val c = size.width; val g = c * .06f; val y = c * .07f * a; val r = CornerRadius(c * .26f); val s = Size(c - g * 2, c - g * 3)
                     if (a > 0f) drawCircle(Brush.radialGradient(listOf(k.tint(.5f).copy(.8f * a), Color.Transparent), center, c * .8f), c * .8f)
-                    drawRoundRect(k.shade(.5f), Offset(g, g + c * .08f), s, r); drawRoundRect(lerp(k.shade(.12f), k.tint(.7f), a), Offset(g, g + y), s, r)
+                    slab(g, g + y, s.width, s.height, lerp(k.shade(.06f), k.tint(.7f), a), r.x, c * .09f - y)
                     shape(i, Color.White.copy(.4f + .6f * a), center + Offset(0f, y - c * .03f), c * .17f)
                     if (p.hint?.a == i) drawRoundRect(Ink, Offset(g, g + y), s, r, style = Stroke(c * (.05f + .03f * b)))
                 }
@@ -85,7 +85,7 @@ private val PadColors = listOf(Huh, Aha, Mint, Sun, Color(0xFF8A5BE8), Ruby, Col
 }
 
 private fun Modifier.card(c: Color = Paper) = drawBehind {
-    val r = CornerRadius(18.dp.toPx()); drawRoundRect(c.shade(.35f), Offset(0f, 5.dp.toPx()), size, r); drawRoundRect(c, cornerRadius = r)
+    slab(0f, 0f, size.width, size.height, c, 18.dp.toPx(), 5.dp.toPx())
 }
 
 @Composable private fun Pip(n: Int, c: Color, t: String) = Row(verticalAlignment = Alignment.CenterVertically) {
@@ -106,7 +106,7 @@ private fun Modifier.card(c: Color = Paper) = drawBehind {
             }
         }
         if (p.live) {
-            Row(Modifier.padding(top = 4.dp).graphicsLayer { translationX = shake.value * 34f; rotationZ = door * -4f }.card(Color(0xFF2C8C84)).padding(14.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
+            Row(Modifier.padding(top = 4.dp).graphicsLayer { translationX = shake.value * 34f; rotationZ = door * -4f }.card(Teal).padding(14.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
                 for (i in 0 until l.w) Dial(if (p.duo) Roles[i % 2 + 1] else Sun, if (p.hint?.a == i) p.hint.b else 0, { p.onMove(Move(i, 1)) }, { p.onMove(Move(i, -1)) }, if (l.w > 3) 60.dp else 70.dp) { ShapeIcon(p.s[i], 42.dp) }
             }
             KeyText(tr("Open it"), if (p.hint?.a == -1) Rose else Sun, { p.onMove(Move(-1)) }, Modifier.padding(top = 4.dp))
@@ -151,9 +151,9 @@ private fun Modifier.card(c: Color = Paper) = drawBehind {
                 val sel = p.s[1] == i && !p.won; val up by animateFloatAsState(if (sel) 1f else 0f, Bouncy, label = "sel")
                 Canvas(Modifier.offset(cell * (i % l.w), cell * (i / l.w)).size(cell).graphicsLayer { scaleX = inn.value * (1 + .06f * up); scaleY = scaleX }.press(p.live, tr("Tile")) { p.onMove(Move(i)) }) {
                     val c = size.width; val g = c * .05f; val r = CornerRadius(c * .2f); val y = -c * .05f * up; val s = Size(c - g * 2, c - g * 2); val code = t[i]
-                    drawRoundRect(Ink.copy(.4f), Offset(g, g + c * .06f), s, r); drawRoundRect(if (sel) Sun else Paper, Offset(g, g + y), s, r)
+                    slab(g, g + y, s.width, s.height, if (sel) Sun else Paper, r.x, c * .07f)
                     val o = center + Offset(0f, y); val ink = if (sel) Sun else Paper
-                    shape(code / 16, listOf(Aha, Huh, Mint, Color(0xFF8A5BE8))[code / 4 % 4], o, c * .3f)
+                    shape(code / 16, listOf(Aha, Huh, Mint, Violet)[code / 4 % 4], o, c * .3f)
                     when (code % 4) {
                         1 -> drawCircle(ink, c * .085f, o)
                         2 -> drawLine(ink, o - Offset(c * .12f, 0f), o + Offset(c * .12f, 0f), c * .06f, StrokeCap.Round)

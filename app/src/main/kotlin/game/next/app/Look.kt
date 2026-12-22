@@ -27,10 +27,11 @@ import kotlinx.coroutines.launch
 import next.engine.Kind
 import kotlin.math.*
 
-val Ink = Color(0xFF1B1730); val Paper = Color(0xFFFFF6E3); val Sand = Color(0xFFF1E0BE)
-val Huh = Color(0xFFFF6A2B); val Aha = Color(0xFF2E5BFF)
-val Sun = Color(0xFFFFC42E); val Mint = Color(0xFF17B384); val Rose = Color(0xFFFF7FB0); val Ruby = Color(0xFFE23B4E)
-val Roles = listOf(Ink, Huh, Aha)
+val Ink get() = Art.look.ink; val Paper get() = Art.look.paper; val Sand get() = Art.look.sand
+val Huh get() = Art.look.huh; val Aha get() = Art.look.aha
+val Sun get() = Art.look.sun; val Mint get() = Art.look.mint; val Rose get() = Art.look.rose; val Ruby get() = Art.look.ruby
+val Violet get() = Art.look.violet; val Teal get() = Art.look.teal; val Sky get() = Art.look.sky; val Lime get() = Art.look.lime
+val Roles get() = listOf(Ink, Huh, Aha)
 
 fun Color.shade(f: Float) = lerp(this, Color(0xFF120B2A), f)
 fun Color.tint(f: Float) = lerp(this, Color.White, f)
@@ -38,10 +39,8 @@ val Color.ink get() = if (luminance() > .33f) Ink else Paper
 
 /** Every mechanic lives in its own colour. */
 val Kind.world: Color get() = when (this) {
-    Kind.TWINS -> Sun; Kind.TILT -> Color(0xFF12966F); Kind.SLIDE -> Color(0xFFFF7A3D); Kind.PULSE -> Color(0xFF231C48)
-    Kind.FLOW -> Color(0xFF2B55F0); Kind.PRISM -> Color(0xFF571238); Kind.ECHO -> Rose; Kind.VAULT -> Color(0xFF0E5552)
-    Kind.BALANCE -> Color(0xFFE9CF9A); Kind.SPOT -> Color(0xFFD93247)
-    Kind.POUR -> Color(0xFFB79CFF); Kind.FIT -> Color(0xFFB5DB3F); Kind.CLOCK -> Color(0xFF8A3E1F); Kind.THREAD -> Color(0xFFA9DEFF); Kind.TEAM -> Color(0xFF0B4F63); Kind.MAZE -> Color(0xFF0F3D2E)
+    Kind.TWINS -> Sun; Kind.TILT -> Mint; Kind.SLIDE -> Huh; Kind.PULSE -> Violet; Kind.FLOW -> Aha; Kind.PRISM -> Ruby; Kind.ECHO -> Rose; Kind.VAULT -> Teal
+    Kind.BALANCE -> Art.look.frame; Kind.SPOT -> Ruby; Kind.POUR -> Violet.tint(.35f); Kind.FIT -> Lime; Kind.CLOCK -> Huh.shade(.25f); Kind.THREAD -> Sky; Kind.TEAM -> Teal; Kind.MAZE -> Mint
 }
 
 @OptIn(ExperimentalTextApi::class)
@@ -81,10 +80,8 @@ val Bouncy = spring<Float>(dampingRatio = .45f, stiffness = 500f)
     val y by animateFloatAsState(if (pressed && on) .85f else 0f, if (pressed) tween(40) else Bouncy, label = "key")
     val face = if (on) color else lerp(color, Color.Gray, .5f)
     Box(m.drawBehind {
-        val r = CornerRadius(radius.toPx()); val d = depth.toPx(); val s = Size(size.width, size.height - d)
-        drawRoundRect(face.shade(.38f), Offset(0f, d), s, r)
-        drawRoundRect(face, Offset(0f, d * y), s, r)
-        drawRoundRect(Color.White.copy(.28f), Offset(r.x * .7f, d * y + d * .55f), Size(size.width - r.x * 1.4f, d * .35f), CornerRadius(d))
+        val d = depth.toPx()
+        slab(0f, d * y, size.width, size.height - d, face, radius.toPx(), d * (1 - y))
     }.clickable(src, null, on, label, Role.Button) { feel.play(sound); onClick() }.padding(bottom = depth), Alignment.Center) {
         Box(Modifier.offset { IntOffset(0, (depth.toPx() * y).roundToInt()) }, content = content, contentAlignment = Alignment.Center)
     }
@@ -93,7 +90,7 @@ val Bouncy = spring<Float>(dampingRatio = .45f, stiffness = 500f)
 @Composable fun KeyText(t: String, color: Color, onClick: () -> Unit, m: Modifier = Modifier, size: Int = 18) =
     Toy(color, onClick, m) { Big(t, size, color.ink, Modifier.padding(horizontal = 22.dp, vertical = 17.dp), TextAlign.Center, 1) }
 
-enum class Glyph { BACK, HINT, UNDO, RESET, PLAY, GEAR, SHARE, PLUS, MINUS, EYE, UP, DOWN, LEFT, RIGHT, CHECK }
+enum class Glyph { BACK, HINT, UNDO, RESET, PLAY, GEAR, SHARE, PLUS, MINUS, EYE, UP, DOWN, LEFT, RIGHT, CHECK, SKIP, HELP }
 @Composable fun IconKey(g: Glyph, color: Color, label: String, onClick: () -> Unit, m: Modifier = Modifier, size: Dp = 50.dp, on: Boolean = true, badge: String? = null) =
     Toy(color, onClick, m.size(size, size + 6.dp), 6.dp, size * .34f, on, label) {
         androidx.compose.foundation.Canvas(Modifier.size(size * .5f)) { glyph(g, color.ink) }
@@ -113,6 +110,8 @@ fun DrawScope.glyph(g: Glyph, c: Color) {
         Glyph.PLUS -> { line(.5f, .1f, .5f, .9f); line(.1f, .5f, .9f, .5f) }
         Glyph.MINUS -> line(.1f, .5f, .9f, .5f)
         Glyph.PLAY -> drawPath(Path().apply { moveTo(w * .24f, w * .14f); lineTo(w * .86f, w * .5f); lineTo(w * .24f, w * .86f); close() }, c).also { line(.24f, .16f, .84f, .5f, .24f, .84f, .24f, .16f) }
+        Glyph.HELP -> { drawPath(Path().apply { moveTo(.26f * w, .3f * w); cubicTo(.26f * w, -.02f * w, .8f * w, -.02f * w, .8f * w, .3f * w); cubicTo(.8f * w, .5f * w, .52f * w, .46f * w, .52f * w, .66f * w) }, c, style = st); line(.52f, .93f, .521f, .93f) }
+        Glyph.SKIP -> { line(.1f, .16f, .44f, .5f, .1f, .84f); line(.5f, .16f, .84f, .5f, .5f, .84f) }
         Glyph.RESET -> { drawArc(c, -30f, 285f, false, Offset(w * .1f, w * .1f), Size(w * .8f, w * .8f), style = st); line(.62f, .32f, .88f, .3f, .9f, .04f) }
         Glyph.HINT -> { drawCircle(c, w * .33f, Offset(w * .5f, w * .36f)); line(.4f, .72f, .6f, .72f); line(.45f, .94f, .55f, .94f) }
         Glyph.SHARE -> { line(.5f, .62f, .5f, .08f); line(.26f, .3f, .5f, .08f, .74f, .3f); line(.12f, .56f, .12f, .92f, .88f, .92f, .88f, .56f) }
@@ -122,7 +121,7 @@ fun DrawScope.glyph(g: Glyph, c: Color) {
 }
 
 /** Six shapes shared by the clue, weight and observation puzzles; each colour also has its own shape. */
-val ShapeColors = listOf(Huh, Aha, Mint, Sun, Rose, Color(0xFF8A5BE8))
+val ShapeColors get() = listOf(Huh, Aha, Mint, Sun, Rose, Violet)
 fun DrawScope.shape(k: Int, c: Color, o: Offset, r: Float, style: DrawStyle = Fill) {
     fun poly(n: Int, inner: Float = 1f, turn: Float = -90f) = Path().apply {
         val t = if (inner < 1f) n * 2 else n
@@ -149,85 +148,59 @@ fun DrawScope.shape(k: Int, c: Color, o: Offset, r: Float, style: DrawStyle = Fi
 }
 
 data class Outfit(val hero: Int = 0, val color: Int = 0, val hat: Int = 0, val eyes: Int = 0)
-val Skins = listOf(Huh, Aha, Mint, Rose, Color(0xFF8A5BE8), Ruby, Color(0xFF1FA7C9), Color(0xFF34304F))
+val Skins get() = listOf(Huh, Aha, Mint, Rose, Violet, Ruby, Teal, Ink.tint(.2f))
 val Hats = listOf("None", "Beanie", "Crown", "Party", "Cap", "Halo", "Antenna", "Top hat")
 val Eyes = listOf("Bare", "Round", "Shades", "Patch", "Star", "Sleepy")
 enum class Mood { CALM, HAPPY, OOPS }
 
-/** Draws Huh (0, a question mark) or Aha (1, an exclamation mark). [u] is the width of the body. */
-fun DrawScope.hero(who: Int, c: Color, o: Offset, u: Float, look: Offset = Offset.Zero, blink: Float = 0f, mood: Mood = Mood.CALM, hat: Int = 0, eyes: Int = 0, hop: Float = 0f, face: Boolean = true, turn: Float = 0f, hands: Float = 0f, wag: Float = 0f) {
-    val dark = if (face) c.shade(.35f) else c; val lip = u * .06f; val base = Offset(o.x - u / 2, o.y - u * .66f - hop * u * .35f)
-    fun p(x: Float, y: Float) = Offset(base.x + x * u, base.y + y * u)
-    if (face) drawOval(Color.Black.copy(.18f), Offset(o.x - u * .28f * (1 - hop * .4f), o.y + u * .62f), Size(u * .56f * (1 - hop * .4f), u * .14f))
-    fun body(col: Color, dy: Float) {
-        if (who == 0) {
-            val a = p(.17f, .42f)
-            drawPath(Path().apply {
-                moveTo(a.x, a.y + dy)
-                cubicTo(p(.1f, 0f).x, p(0f, .02f).y + dy, p(.92f, 0f).x, p(0f, .02f).y + dy, p(.84f, 0f).x, p(0f, .42f).y + dy)
-                cubicTo(p(.8f, 0f).x, p(0f, .66f).y + dy, p(.5f, 0f).x, p(0f, .6f).y + dy, p(.5f, 0f).x, p(0f, .86f).y + dy)
-            }, col, style = Stroke(u * .31f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        } else drawPath(Path().apply {
-            moveTo(p(.2f, 0f).x, p(0f, .24f).y + dy)
-            cubicTo(p(.2f, 0f).x, p(0f, -.1f).y + dy, p(.8f, 0f).x, p(0f, -.1f).y + dy, p(.8f, 0f).x, p(0f, .24f).y + dy)
-            lineTo(p(.67f, 0f).x, p(0f, .84f).y + dy)
-            cubicTo(p(.64f, 0f).x, p(0f, 1.0f).y + dy, p(.36f, 0f).x, p(0f, 1.0f).y + dy, p(.33f, 0f).x, p(0f, .84f).y + dy); close()
-        }, col)
+/** Draws Huh (0, a question mark) or Aha (1, an exclamation mark): a 3D body with a face that is drawn live, so it can blink, look and laugh. [u] is the width of the body. */
+fun DrawScope.hero(who: Int, c: Color, o: Offset, u: Float, look: Offset = Offset.Zero, blink: Float = 0f, mood: Mood = Mood.CALM, hat: Int = 0, eyes: Int = 0, hop: Float = 0f, turn: Float = 0f, hands: Float = 0f, wag: Float = 0f, world: String = Art.theme) {
+    val k = u * .95f; val floor = o.y + u * .72f; val y0 = floor - hop * u * .35f; val skin = Skins.indexOf(c).coerceAtLeast(0); val dark = c.shade(.3f)
+    // x to the right and z up, in the same units as the 3D model.
+    fun p(x: Float, z: Float) = Offset(o.x + x * k, y0 - z * k)
+    drawOval(Brush.radialGradient(listOf(Color.Black.copy(.34f), Color.Transparent), Offset(o.x, floor - k * .02f), k * .42f), Offset(o.x - k * .42f, floor - k * .15f), Size(k * .84f, k * .26f))
+    if (hands > .02f) for (side in listOf(-1, 1)) {
+        val from = p(side * .22f, .92f); val to = p(side * (.24f + .42f * hands), .92f + .42f * hands + side * wag * .1f)
+        drawLine(dark, from, to, k * .13f, StrokeCap.Round); drawLine(c, from - Offset(k * .01f, k * .015f), to - Offset(k * .01f, k * .015f), k * .1f, StrokeCap.Round); bead(to, k * .125f * hands.coerceAtMost(1.15f), c)
     }
-    // The dot stays on the ground a little longer: that is the foot.
-    val foot = Offset(o.x, o.y + u * .56f - hop * u * .16f)
-    drawCircle(dark, u * .155f, foot + Offset(0f, lip)); drawCircle(c, u * .155f, foot)
-    // Two small hands, only out when needed: up in the air and shaking.
-    if (face && hands > .02f) for (side in listOf(-1, 1)) {
-        val from = p(.5f + side * .2f, .44f); val to = p(.5f + side * (.2f + .42f * hands), .44f - .34f * hands + side * wag * .1f)
-        for ((col, dy) in listOf(dark to lip, c to 0f)) { drawLine(col, from + Offset(0f, dy), to + Offset(0f, dy), u * .1f, StrokeCap.Round); drawCircle(col, u * .11f * hands.coerceAtMost(1.1f), to + Offset(0f, dy)) }
-    }
-    body(dark, lip); body(c, 0f)
-    if (!face) return
-    val ey = if (who == 0) .17f else .27f; val dx = if (who == 0) .19f else .155f; val er = u * if (who == 0) .155f else .14f
-    val open = if (eyes == 5) .45f else 1f - blink; val fx = turn * .075f
+    val box = p(-.65f, 2.15f); Art.of(world, "body_${who}_$skin")?.let { picture(it, box.x, box.y, k * 1.3f, k * 2.2f) }
+    if (hat > 0) Art.of(world, "hat_$hat")?.let { picture(it, box.x + turn * k * .02f, box.y, k * 1.3f, k * 2.2f) }
+    val fx = turn * .07f; val er = k * .15f; val dx = .155f; val ez = 1.3f; val open = if (eyes == 5) .45f else 1f - blink
     for (side in listOf(-1, 1)) {
-        val e = p(.5f + fx + side * dx * (1f - .14f * abs(turn)), ey)
+        val e = p(fx + side * dx * (1f - .14f * abs(turn)), ez)
+        if (eyes != 2) drawCircle(Color.Black.copy(.16f), er * 1.05f, e + Offset(0f, er * .16f))
+        fun white() = drawCircle(Brush.radialGradient(listOf(Color.White, Color.White, Color(0xFFDCD8EA)), e - Offset(er * .2f, er * .3f), er * 1.5f), er, e)
         when {
-            eyes == 4 -> { shape(3, Color.White, e, er * 1.35f); drawCircle(Ink, er * .4f, e + look * er * .3f) }
+            eyes == 4 -> { shape(3, Color.White, e, er * 1.35f); drawCircle(Night, er * .4f, e + look * er * .3f) }
             eyes == 2 -> {}
-            eyes == 3 && side == 1 -> { drawLine(Ink, p(.08f, ey - .12f), p(.95f, ey - .02f), u * .04f); drawCircle(Ink, er * 1.02f, e) }
+            eyes == 3 && side == 1 -> { drawLine(Night, p(-.4f, ez + .16f), p(.42f, ez + .06f), k * .04f); drawCircle(Night, er * 1.02f, e) }
             // Joy: big white eyes squeezed into two arches.
-            mood == Mood.HAPPY -> { drawCircle(Color.White, er * 1.08f, e); drawArc(Ink, 200f, 140f, false, e - Offset(er * .62f, er * .42f), Size(er * 1.24f, er * 1.3f), style = Stroke(u * .055f, cap = StrokeCap.Round)) }
-            mood == Mood.OOPS -> { drawCircle(Color.White, er, e); drawCircle(Ink, er * .3f, e) }
+            mood == Mood.HAPPY -> { white(); drawArc(Night, 200f, 140f, false, e - Offset(er * .62f, er * .42f), Size(er * 1.24f, er * 1.3f), style = Stroke(k * .055f, cap = StrokeCap.Round)) }
+            mood == Mood.OOPS -> { white(); drawCircle(Night, er * .3f, e) }
             else -> {
-                drawCircle(Color.White, er, e); drawCircle(Ink, er * .55f, e + look * er * .4f); drawCircle(Color.White, er * .17f, e + look * er * .4f + Offset(-er * .18f, -er * .2f))
-                if (open < 1f) { clipRect(e.x - er * 1.1f, e.y - er * 1.1f, e.x + er * 1.1f, e.y - er * 1.1f + er * 2.2f * (1 - open)) { drawCircle(dark, er * 1.05f, e) } }
+                white(); val q = e + look * er * .36f; drawCircle(Night, er * .6f, q); drawCircle(Color.White, er * .2f, q + Offset(-er * .2f, -er * .22f)); drawCircle(Color.White.copy(.7f), er * .09f, q + Offset(er * .2f, er * .2f))
+                if (open < 1f) clipRect(e.x - er * 1.1f, e.y - er * 1.1f, e.x + er * 1.1f, e.y - er * 1.1f + er * 2.2f * (1 - open)) { drawCircle(c.shade(.12f), er * 1.05f, e) }
             }
         }
-        if (eyes == 1) drawCircle(Ink, er * 1.18f, e, style = Stroke(u * .045f))
+        if (eyes == 1) drawCircle(Night, er * 1.18f, e, style = Stroke(k * .045f))
     }
-    if (eyes == 1) drawLine(Ink, p(.5f + fx - dx * .28f, ey), p(.5f + fx + dx * .28f, ey), u * .045f)
-    if (eyes == 2) { drawRoundRect(Ink, p(.5f + fx - dx * 2f, ey - .1f), Size(u * dx * 4f, u * .19f), CornerRadius(u * .08f)); drawLine(Color.White.copy(.6f), p(.5f - dx * 1.3f, ey - .04f), p(.5f - dx * .8f, ey - .04f), u * .03f, StrokeCap.Round) }
+    if (eyes == 1) drawLine(Night, p(fx - .04f, ez), p(fx + .04f, ez), k * .045f)
+    if (eyes == 2) { drawRoundRect(Night, p(fx - .33f, ez + .11f), Size(k * .66f, k * .21f), CornerRadius(k * .09f)); drawLine(Color.White.copy(.65f), p(fx - .22f, ez + .05f), p(fx - .12f, ez + .05f), k * .035f, StrokeCap.Round) }
     if (who == 1) {
-        val m = p(.5f + fx, .54f)
+        val m = p(fx, 1.02f)
         when (mood) {
-            Mood.HAPPY -> drawArc(Ink, 0f, 180f, true, m - Offset(u * .12f, u * .1f), Size(u * .24f, u * .22f))
-            Mood.OOPS -> drawOval(Ink, m - Offset(u * .05f, u * .04f), Size(u * .1f, u * .13f))
-            Mood.CALM -> drawArc(Ink, 20f, 140f, false, m - Offset(u * .1f, u * .1f), Size(u * .2f, u * .14f), style = Stroke(u * .035f, cap = StrokeCap.Round))
+            Mood.HAPPY -> { drawArc(Night, 0f, 180f, true, m - Offset(k * .13f, k * .11f), Size(k * .26f, k * .24f)); drawArc(Color(0xFFFF6B7E), 20f, 140f, true, m - Offset(k * .07f, k * .02f), Size(k * .14f, k * .13f)) }
+            Mood.OOPS -> drawOval(Night, m - Offset(k * .05f, k * .04f), Size(k * .1f, k * .13f))
+            Mood.CALM -> drawArc(Night, 20f, 140f, false, m - Offset(k * .1f, k * .1f), Size(k * .2f, k * .14f), style = Stroke(k * .04f, cap = StrokeCap.Round))
         }
-    } else for (side in listOf(-1, 1)) {
+        for (side in listOf(-1, 1)) drawCircle(Color(0xFFFF8FA8).copy(.45f), k * .05f, p(fx + side * .2f, 1.08f))
+    } else if (hat == 0) for (side in listOf(-1, 1)) {
         // Huh always wonders: one eyebrow sits higher than the other. Both fly up with joy.
-        val lift = when (mood) { Mood.HAPPY -> .1f; Mood.OOPS -> .05f; Mood.CALM -> if (side == 1) .085f else .015f }; val tip = if (mood == Mood.OOPS) -.05f else .015f
-        drawLine(Ink, p(.5f + fx + side * .11f, -.05f - lift), p(.5f + fx + side * .27f, -.05f - lift + tip * (if (mood == Mood.OOPS) -1f else 1f)), u * .045f, StrokeCap.Round)
-    }
-    val t = p(.5f, if (who == 0) -.08f else -.04f); fun h(x: Float, y: Float) = t + Offset(x * u, y * u)
-    fun tri(col: Color, q: List<Offset>) = drawPath(Path().apply { q.forEachIndexed { i, v -> if (i == 0) moveTo(v.x, v.y) else lineTo(v.x, v.y) }; close() }, col)
-    when (hat) {
-        1 -> { drawArc(Ruby, 180f, 180f, true, h(-.34f, -.24f), Size(u * .68f, u * .56f)); drawRoundRect(Ruby.tint(.4f), h(-.37f, -.02f), Size(u * .74f, u * .12f), CornerRadius(u * .06f)); drawCircle(Paper, u * .09f, h(0f, -.27f)) }
-        2 -> { tri(Sun, listOf(h(-.3f, .06f), h(-.36f, -.28f), h(-.15f, -.1f), h(0f, -.36f), h(.15f, -.1f), h(.36f, -.28f), h(.3f, .06f))); drawCircle(Ruby, u * .045f, h(0f, -.03f)) }
-        3 -> { tri(Mint, listOf(h(-.24f, .05f), h(.05f, -.52f), h(.24f, .05f))); drawCircle(Sun, u * .08f, h(.05f, -.52f)); drawLine(Paper, h(-.14f, -.14f), h(.19f, -.08f), u * .05f) }
-        4 -> { drawArc(Aha.shade(.2f), 180f, 180f, true, h(-.32f, -.2f), Size(u * .64f, u * .48f)); drawRoundRect(Aha.shade(.45f), h(-.02f, -.02f), Size(u * .56f, u * .09f), CornerRadius(u * .05f)) }
-        5 -> drawOval(Sun, h(-.27f, -.34f), Size(u * .54f, u * .16f), style = Stroke(u * .06f))
-        6 -> { drawLine(Ink, h(0f, 0f), h(.08f, -.32f), u * .04f, StrokeCap.Round); drawCircle(Rose, u * .09f, h(.08f, -.36f)) }
-        7 -> { drawRoundRect(Ink, h(-.22f, -.42f), Size(u * .44f, u * .46f), CornerRadius(u * .04f)); drawRect(Ruby, h(-.22f, -.1f), Size(u * .44f, u * .08f)); drawRoundRect(Ink, h(-.38f, -.02f), Size(u * .76f, u * .08f), CornerRadius(u * .04f)) }
+        val lift = when (mood) { Mood.HAPPY -> .12f; Mood.OOPS -> .05f; Mood.CALM -> if (side == 1) .09f else .02f }; val tip = if (mood == Mood.OOPS) .05f else -.015f
+        drawLine(Night, p(fx + side * .09f, 1.52f + lift), p(fx + side * .26f, 1.52f + lift + tip), k * .05f, StrokeCap.Round)
     }
 }
+private val Night = Color(0xFF1E1530)
 
 /** What keeps a hero alive: it blinks (sometimes twice), looks elsewhere, turns its head, and waves its hands while somebody holds it. */
 class Life { val blink = Animatable(0f); val turn = Animatable(0f); val hands = Animatable(0f); val wag = Animatable(0f); var idle by mutableStateOf(Offset.Zero); var away by mutableStateOf(false) }

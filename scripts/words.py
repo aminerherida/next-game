@@ -11,7 +11,8 @@ for f in glob.glob(A + '*.kt'):
     for m in re.finditer(r'val (?:Hats|Eyes|Levels|Cheers) = listOf\((.*?)\)\n', t): need |= set(re.findall(S, m[1]))
     for m in re.finditer(r'Triple\(' + S + ', ' + S, t): need |= set(m.groups())
     for m in re.finditer(r'Kind\.\w+ -> ' + S, t): need.add(m[1])
-need |= {'Who', 'Color', 'Hat', 'Eyes'}
+    for m in re.finditer(r'Lesson\("\w+", ' + S, t): need.add(m[1])
+need |= {'Who', 'Color', 'Hat', 'Eyes', 'Clay', 'Candy'}
 for m in re.finditer(r'^    [A-Z]+\(' + ', '.join([S] * 3), read(E + 'Model.kt'), re.M): need |= set(m.groups())
 for m in re.finditer(r'Kind\.\w+ to ' + S, read(E + 'Generator.kt')): need |= set(m[1].split(','))
 missing = sorted(need - have); print(len(need), 'texts,', len(missing), 'without translation', missing, bad); print('unused:', sorted(have - need))

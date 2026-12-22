@@ -457,3 +457,29 @@ Glass {0}|Verre {0}|Vaso {0}
 Board. Drag the pieces onto it.|Plateau. Fais glisser les pièces dessus.|Tablero. Arrastra las piezas encima.
 Wheel {0}|Roue {0}|Rueda {0}
 Grid. Drag from number 1.|Grille. Fais glisser depuis le numéro 1.|Cuadrícula. Arrastra desde el número 1.
+Pick your world|Choisis ton monde|Elige tu mundo
+Your world|Ton monde|Tu mundo
+Clay|Pâte à modeler|Plastilina
+Candy|Bonbon|Caramelo
+This one!|Celui-là !|¡Este!
+How to play|Comment jouer|Cómo se juega
+Got it!|Compris !|¡Entendido!
+Your turn now! Tap the bulb if you get stuck.|À toi maintenant ! Touche l'ampoule si tu es bloqué.|¡Ahora tú! Toca la bombilla si te atascas.
+Doors and plates|Portes et plaques|Puertas y placas
+The crate|La caisse|La caja
+Push, never pull|Pousser, jamais tirer|Empujar, nunca tirar
+The hole|Le trou|El hueco
+Thin floor|Sol fragile|Suelo frágil
+Your color, your way|Ta couleur, ton chemin|Tu color, tu camino
+The crate holds the plate down, so the door stays open. Go home!|La caisse appuie sur la plaque, donc la porte reste ouverte. Rentre chez toi !|La caja pisa la placa y la puerta queda abierta. ¡Vete a casa!
+You are touching the crate. Keep sliding the same way: it moves with you!|Tu touches la caisse. Continue dans le même sens : elle avance avec toi !|Estás tocando la caja. Sigue en la misma dirección: ¡avanza contigo!
+Slide Huh with your finger until he touches the crate.|Fais glisser Huh avec ton doigt jusqu'à la caisse.|Desliza a Huh con el dedo hasta tocar la caja.
+Well done! The door is open, go home.|Bravo ! La porte est ouverte, rentre chez toi.|¡Bien! La puerta está abierta, vete a casa.
+You are on the right side now. Push the crate down onto the plate.|Tu es du bon côté. Pousse la caisse vers le bas, sur la plaque.|Ya estás en el lado bueno. Empuja la caja hacia abajo, a la placa.
+A crate can only be pushed. To send it down, walk around and stand above it.|Une caisse se pousse, elle ne se tire pas. Pour l'envoyer en bas, fais le tour et place-toi au-dessus.|Una caja solo se empuja. Para mandarla abajo, rodéala y ponte encima.
+The crate filled the hole. Now it is a bridge: cross it!|La caisse a bouché le trou. C'est un pont maintenant : traverse !|La caja tapó el hueco. Ahora es un puente: ¡cruza!
+Nobody can cross a hole. Push the crate into it.|Personne ne peut passer un trou. Pousse la caisse dedans.|Nadie puede cruzar un hueco. Empuja la caja dentro.
+See? It broke behind you. Nobody can come back this way.|Tu vois ? Il s'est cassé derrière toi. Personne ne peut revenir par là.|¿Ves? Se rompió detrás de ti. Nadie puede volver por aquí.
+This floor is cracked. It holds one time only, then it breaks behind you.|Ce sol est fissuré. Il tient une seule fois, puis il casse derrière toi.|Este suelo está agrietado. Aguanta una vez y luego se rompe detrás de ti.
+Only Huh may walk on orange squares.|Seul Huh peut marcher sur les cases orange.|Solo Huh puede pisar las casillas naranjas.
+And only Aha may walk on blue ones. Crates can't go on either.|Et seul Aha peut marcher sur les bleues. Les caisses n'y vont pas non plus.|Y solo Aha puede pisar las azules. Las cajas tampoco pueden.
