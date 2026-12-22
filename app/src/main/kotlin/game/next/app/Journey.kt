@@ -70,7 +70,7 @@ private fun side(n: Int) = .5f + .28f * sin(n * .8f)
             drawLine(c.shade(.16f), here, end, 20.dp.toPx(), StrokeCap.Round); drawLine(if (done || (now && k < 0)) Paper else c.shade(.28f), here, end, 8.dp.toPx(), StrokeCap.Round)
         }
     }) {
-        val face = if (!open) lerp(c.shade(.3f), Color.Gray, .25f) else if (done) Paper else s.level.kind.world
+        val face = if (!open) lerp(c.shade(.3f), Color.Gray, .25f) else if (done) Paper else if (now) Huh else s.level.kind.world
         Toy(face, { if (open) enter() else feel.play("no") }, Modifier.offset(w * x - z / 2, (108.dp - z) / 2).size(z, z + 6.dp), 8.dp, z * .4f, label = tr("Level {0}", s.n)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Big("${s.n}", if (s.n > 999) 16 else if (now) 26 else 21, if (open) face.ink else Paper.copy(.75f), lines = 1)

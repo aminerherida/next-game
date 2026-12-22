@@ -787,7 +787,7 @@ pour-5-2
 flow-5-2
 slide-5-2
 tilt-5-1
-maze-5-13 duo
+balance-5-13 duo
 pulse-4-9
 prism-4-10
 flow-4-10
@@ -997,4 +997,4 @@ slide-5-13
 tilt-5-12
 pulse-5-12
 prism-5-13
-balance-5-13 duo
+maze-5-13 duo

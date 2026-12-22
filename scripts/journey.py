@@ -31,6 +31,10 @@ for n in range(1, N + 1):
             if pick: break
         if pick: break
     k, d = pick; out.append(f'{k}-{d}-{left[k, d].pop(0)}' + (' duo' if duo else '')); past.append(k)
+# The very last level is a great maze for two, taken from an earlier boss.
+kind = lambda i: out[i].split('-')[0]
+if kind(N - 1) != 'maze':
+    i = max(i for i in range(9, N - 1, 10) if out[i].startswith('maze-5') and kind(N - 1) not in (kind(i - 1), kind(i + 1))); out[i], out[-1] = out[-1], out[i]
 open(F, 'w', encoding='utf8', newline='\n').write('\n'.join(out) + '\n')
 from collections import Counter
 print(out[:20]); print([sum(int(x.split('-')[1]) for x in out[i:i + 100]) / 100 for i in range(0, N, 100)]); print(Counter(x.split('-')[0] for x in out))
