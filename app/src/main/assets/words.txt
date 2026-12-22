@@ -1,0 +1,420 @@
+Hold the Door|Tiens la porte|Sujeta la puerta
+After You|Après toi|Después de ti
+Two Keys|Deux clés|Dos llaves
+Left Behind|Laissé derrière|Atrás se queda
+Trust Me|Fais-moi confiance|Confía en mí
+Meet Me There|On se retrouve là-bas|Nos vemos allí
+My Turn|À mon tour|Me toca
+The Long Way|Le grand détour|El camino largo
+Stay Put|Bouge pas|No te muevas
+Swap|Échange|Cambio
+Backstage|Coulisses|Entre bastidores
+Room Mates|Colocs|Compañeros de piso
+Night Shift|Équipe de nuit|Turno de noche
+Trapdoor|Trappe|Trampilla
+See You Soon|À tout à l'heure|Hasta pronto
+Marble Run|Course de billes|Carrera de canicas
+Sea Legs|Pied marin|Pie marinero
+Slippery|Ça glisse|Resbaladizo
+Corner Pocket|Dans le coin|A la esquina
+Landslide|Éboulement|Avalancha
+Rough Seas|Mer agitée|Mar gruesa
+Off Balance|En déséquilibre|Sin equilibrio
+Pinball|Flipper|Pinball
+Downhill|En descente|Cuesta abajo
+Domino|Dominos|Dominó
+Wobble|Ça tangue|Tambaleo
+Spill|Débordement|Derrame
+Heavy Weather|Gros temps|Temporal
+Snowball|Boule de neige|Bola de nieve
+Last Ring|Dernier anneau|Último anillo
+Nose to Tail|Pare-chocs contre pare-chocs|Pegaditos
+Double Parked|Double file|Doble fila
+Excuse Me|Pardon !|Con permiso
+Tight Squeeze|Ça passe juste|Por los pelos
+Moving Day|Déménagement|Mudanza
+One Way Out|Une seule sortie|Una sola salida
+Bottleneck|Goulot|Cuello de botella
+Reverse|Marche arrière|Marcha atrás
+Traffic Jam?|Un bouchon ?|¿Un atasco?
+Valet|Voiturier|Aparcacoches
+Inch by Inch|Petit à petit|Poquito a poco
+Detour|Déviation|Desvío
+Gridlock|Tout est bloqué|Todo parado
+Backing Up|Ça recule|Hacia atrás
+Rear View|Rétroviseur|Retrovisor
+First Light|Première lueur|Primera luz
+Ripple|Ondulation|Onda
+Night Light|Veilleuse|Lamparita
+Neighbors|Voisins|Vecinos
+Blink|Clin d'œil|Parpadeo
+Domino Glow|Dominos lumineux|Dominó de luz
+Afterglow|Dernière lueur|Resplandor
+Flicker|Scintillement|Destello
+Lanterns|Lanternes|Farolillos
+Power Cut|Panne de courant|Apagón
+Fireflies|Lucioles|Luciérnagas
+Chain Reaction|Réaction en chaîne|Reacción en cadena
+Switchboard|Standard|Centralita
+Daybreak|Lever du jour|Amanecer
+All Lit|Tout allumé|Todo encendido
+Leaky|Ça fuit|Hay una fuga
+Plumb Line|Fil à plomb|Plomada
+Garden Hose|Tuyau d'arrosage|Manguera
+Spaghetti|Spaghettis|Espaguetis
+Junction|Carrefour|Cruce
+Overflow|Trop-plein|Desborde
+Water Works|Station d'eau|Planta de agua
+Knot|Nœud|Nudo
+Roundabout|Rond-point|Rotonda
+Deep End|Grand bain|Parte honda
+Drip|Goutte à goutte|Goteo
+Branches|Branches|Ramas
+Main Line|Conduite principale|Tubería principal
+Whirlpool|Tourbillon|Remolino
+Every Last Drop|Jusqu'à la dernière goutte|Hasta la última gota
+Bounce|Rebond|Rebote
+Zigzag|Zigzag|Zigzag
+Hall of Mirrors|Palais des glaces|Sala de espejos
+Side Glance|Coup d'œil|De reojo
+Sunbeam|Rayon de soleil|Rayo de sol
+Ricochet|Ricochet|Carambola
+Lighthouse|Phare|Faro
+Corner Shot|Tir en coin|Tiro de esquina
+Bent|Coudé|Doblado
+Laser Show|Show laser|Show láser
+Reflections|Reflets|Reflejos
+Long Shot|Tir lointain|Tiro lejano
+Kaleidoscope|Kaléidoscope|Caleidoscopio
+Glimmer|Lueur|Brillo
+Bank Shot|Par la bande|Por la banda
+Say Again?|Tu peux répéter ?|¿Me lo repites?
+Copycat|Copieur|Imitamonos
+Earworm|Air entêtant|Canción pegadiza
+Repeat After Me|Répète après moi|Repite conmigo
+Déjà Vu|Déjà-vu|Déjà vu
+Drum Lesson|Cours de batterie|Clase de batería
+Chorus|Refrain|Estribillo
+Hum Along|Fredonne|Tararea
+Encore|Bis|Otra vez
+Playback|Relecture|Reproducción
+Second Verse|Deuxième couplet|Segunda estrofa
+By Heart|Par cœur|De memoria
+Tip of My Tongue|Sur le bout de la langue|En la punta de la lengua
+Remix|Remix|Remix
+Grand Finale|Bouquet final|Gran final
+Beginner's Luck|Chance du débutant|Suerte de principiante
+Warm and Cold|Chaud et froid|Frío y caliente
+Safe Bet|Sans risque|Apuesta segura
+Almost|Presque|Casi
+Inside Job|Coup monté|Desde dentro
+Combination|Combinaison|Combinación
+Close Call|De justesse|Por poco
+Cracked|Décodé|Descifrado
+Third Drawer|Troisième tiroir|Tercer cajón
+Night Guard|Garde de nuit|Vigilante nocturno
+Bluff|Coup de bluff|Farol
+Cold Case|Affaire classée|Caso archivado
+Poker Face|Visage de marbre|Cara de póquer
+The Big One|Le gros coup|El gran golpe
+Zero Doubt|Aucun doute|Sin duda
+Fair Trade|Échange équitable|Trato justo
+Heavy Heart|Cœur lourd|Corazón pesado
+Give and Take|Donnant donnant|Toma y daca
+Even Steven|Kif-kif|En paz
+Counterweight|Contrepoids|Contrapeso
+Scale Up|On monte|Subiendo
+Tipping Point|Point de bascule|Punto de inflexión
+Light Lunch|Repas léger|Comida ligera
+Market Day|Jour de marché|Día de mercado
+Feather or Lead|Plume ou plomb|Pluma o plomo
+Pound for Pound|Poids pour poids|Kilo por kilo
+Equal Parts|Parts égales|Partes iguales
+Fine Print|Petits caractères|Letra pequeña
+Overweight|Trop lourd|Sobrepeso
+Dead Level|Parfait équilibre|Equilibrio perfecto
+Double Take|Regarde mieux|Mira otra vez
+Seeing Double|Voir double|Ver doble
+Lookalikes|Sosies|Parecidos
+Spot On|Bien vu|Buen ojo
+Mirror Mirror|Miroir miroir|Espejo espejito
+Odd Socks|Chaussettes dépareillées|Calcetines sueltos
+Lost Twin|Jumeau perdu|Gemelo perdido
+Eagle Eye|Œil de lynx|Ojo de lince
+Squint|Plisse les yeux|Entrecierra los ojos
+Copy That|Bien reçu|Recibido
+Needle|Aiguille|Aguja
+Haystack|Botte de foin|Pajar
+Blur|Flou|Borroso
+Two of a Kind|Les deux font la paire|Tal para cual
+Cross-eyed|Les yeux qui louchent|Ojos bizcos
+Happy Hour|Apéro|La hora feliz
+Lemonade|Limonade|Limonada
+Shaken|Au shaker|Agitado
+Bottoms Up|Cul sec|Hasta el fondo
+Soda Stream|Soda|Refresco
+No Spill|Sans renverser|Sin derramar
+Refill|Encore un verre|Otra ronda
+Two Sips|Deux gorgées|Dos sorbos
+Fizz|Bulles|Burbujas
+Mixed Up|Mélangé|Mezclado
+Last Call|Dernier verre|La última
+Juice Bar|Bar à jus|Zumería
+Brimful|À ras bord|Hasta el borde
+Potion|Potion|Poción
+Clear as Water|Clair comme de l'eau|Claro como el agua
+Suitcase|Valise|Maleta
+Snug|Bien au chaud|Ajustado
+Lunchbox|Boîte à goûter|Fiambrera
+Tight Fit|Ça serre|Justo justo
+Drawer|Tiroir|Cajón
+Shoehorn|Chausse-pied|Calzador
+Patchwork|Patchwork|Retales
+Attic|Grenier|Desván
+Moving Van|Camion de déménagement|Camión de mudanza
+Jigsaw|Casse-tête|Rompecabezas
+Squeeze In|Serrez-vous|Hazte sitio
+Cupboard|Placard|Alacena
+Mosaic|Mosaïque|Mosaico
+Carry-on|Bagage à main|Equipaje de mano
+Not an Inch|Au millimètre|Ni un milímetro
+Tick|Tic|Tic
+Tock|Tac|Tac
+Wind Up|Remonte-moi|Dale cuerda
+Small Hours|Petites heures|De madrugada
+Cogs|Rouages|Engranajes
+Overtime|Heures sup|Horas extra
+Alarm|Réveil|Despertador
+Half Past|Et demie|Y media
+Ratchet|Cliquet|Trinquete
+Big Hand|Grande aiguille|Aguja grande
+Noon|Midi|Mediodía
+Pendulum|Balancier|Péndulo
+Time Out|Temps mort|Tiempo muerto
+Rewind|Rembobine|Rebobina
+High Noon|Midi pile|Las doce en punto
+Who's There?|Qui est là ?|¿Quién es?
+Peekaboo|Coucou !|Cucú
+Boo!|Bouh !|¡Bu!
+Shy One|Grand timide|Timidez
+Under the Bed|Sous le lit|Bajo la cama
+Tiny Terror|Petite terreur|Pequeño terror
+Closet|Placard à monstre|Armario
+Moon Guy|Homme de la Lune|El de la Luna
+Gatecrasher|Pique-assiette|Intruso
+Grumpy|Ronchon|Cascarrabias
+Night Visitor|Visite de nuit|Visita nocturna
+Old Friend|Vieil ami|Viejo amigo
+Big Ears|Grandes oreilles|Orejotas
+Deep Sleeper|Gros dormeur|Sueño profundo
+The Boss|Le boss|El jefe
+First Stitch|Premier point|Primera puntada
+Shoelace|Lacet|Cordón
+Yarn|Pelote|Hilo
+Needlework|Travaux d'aiguille|Labor de aguja
+Zigzag Stitch|Point zigzag|Puntada en zigzag
+Loose End|Fil qui dépasse|Cabo suelto
+Spool|Bobine|Bobina
+Sweater|Pull|Jersey
+Tangle|Emmêlé|Enredo
+Long Yarn|Long fil|Hilo largo
+Hem|Ourlet|Dobladillo
+Embroidery|Broderie|Bordado
+Ball of Wool|Pelote de laine|Ovillo de lana
+Cat and Yarn|Le chat et la laine|El gato y la lana
+Last Stitch|Dernier point|Última puntada
+Side by Side|Côte à côte|Codo con codo
+Bring Huh and Aha home. A door stays open only while a friend stands on its plate.|Ramène Huh et Aha chez eux. Une porte reste ouverte seulement si l'autre se tient sur sa plaque.|Lleva a Huh y Aha a casa. Una puerta solo sigue abierta si el otro pisa su placa.
+One of you is Huh, the other is Aha. Nobody gets home alone.|L'un joue Huh, l'autre joue Aha. Personne ne rentre sans l'autre.|Uno es Huh, el otro es Aha. Nadie llega a casa sin el otro.
+Tilt|Bascule|Inclina
+Tilt the tray. Every ball rolls until something stops it. Park each ball on its own ring.|Penche le plateau. Chaque bille roule jusqu'à un obstacle. Gare chaque bille sur son anneau.|Inclina la bandeja. Cada bola rueda hasta que algo la para. Deja cada bola en su anillo.
+One tilts left and right. The other tilts up and down.|L'un penche à gauche et à droite. L'autre penche en haut et en bas.|Uno inclina a izquierda y derecha. El otro, arriba y abajo.
+Jam|Bouchon|Atasco
+Slide the blocks out of the way and drive the striped block to the exit.|Pousse les blocs et conduis le bloc rayé jusqu'à la sortie.|Aparta los bloques y lleva el bloque a rayas a la salida.
+One moves the lying blocks. The other moves the standing ones.|L'un bouge les blocs couchés. L'autre bouge les blocs debout.|Uno mueve los bloques tumbados. El otro, los que están de pie.
+Pulse|Lumières|Luces
+A tap flips a light and its direct neighbors. Light them all.|Toucher une lampe la change, et ses voisines aussi. Allume-les toutes.|Al tocar una luz cambia ella y sus vecinas. Enciéndelas todas.
+Each of you can only tap your own color.|Chacun touche seulement sa couleur.|Cada uno solo puede tocar su color.
+Flow|Tuyaux|Tuberías
+Turn the pipes until every single one is fed, with no open end.|Tourne les tuyaux pour que l'eau arrive partout, sans aucune fuite.|Gira las tuberías hasta que el agua llegue a todas, sin fugas.
+Each of you can only turn your own pipes.|Chacun tourne seulement ses tuyaux.|Cada uno solo puede girar sus tuberías.
+Prism|Prisme|Prisma
+Tap the mirrors to bend the beam through every crystal.|Touche les miroirs pour que le rayon traverse tous les cristaux.|Toca los espejos para que el rayo pase por todos los cristales.
+Each of you controls half of the mirrors.|Chacun contrôle la moitié des miroirs.|Cada uno controla la mitad de los espejos.
+Echo|Écho|Eco
+Watch the pads light up, then play them back in order.|Regarde les touches s'allumer, puis rejoue-les dans l'ordre.|Mira cómo se encienden las teclas y repítelas en orden.
+One watches and calls it out. The other plays without looking.|L'un regarde et dicte. L'autre joue sans avoir regardé.|Uno mira y lo dicta. El otro toca sin haber mirado.
+Vault|Coffre|Caja fuerte
+Read the clues and find the only combination that fits them all.|Lis les indices et trouve la seule combinaison possible.|Lee las pistas y encuentra la única combinación posible.
+Each of you holds half of the clues. Talk!|Chacun a la moitié des indices. Parlez-vous !|Cada uno tiene la mitad de las pistas. ¡Hablad!
+Balance|Balance|Balanza
+Every shape hides a weight. Find the weights that level every scale.|Chaque forme cache un poids. Trouve les poids qui équilibrent toutes les balances.|Cada forma esconde un peso. Encuentra los pesos que nivelan todas las balanzas.
+Each of you sees different scales. Share what you know.|Chacun voit des balances différentes. Dites-vous tout.|Cada uno ve balanzas distintas. Compartid lo que sabéis.
+Twin Hunt|Les jumeaux|Los gemelos
+Exactly two tiles are identical. Find them before your eyes cross.|Deux tuiles seulement sont identiques. Trouve-les avant de loucher.|Solo dos fichas son idénticas. Encuéntralas antes de quedarte bizco.
+One twin is on each side. Describe what you see.|Il y a un jumeau de chaque côté. Décrivez ce que vous voyez.|Hay un gemelo en cada lado. Describid lo que veis.
+Pour|Verse|Vierte
+Pour until every glass holds a single color. Only matching colors mix.|Verse jusqu'à avoir une seule couleur par verre. Seules les mêmes couleurs se mélangent.|Vierte hasta tener un solo color por vaso. Solo se mezclan colores iguales.
+Each of you can only lift your own glasses.|Chacun soulève seulement ses verres.|Cada uno solo puede levantar sus vasos.
+Fit|Emboîte|Encaja
+Drag the pieces onto the board and leave no gap.|Glisse les pièces sur le plateau sans laisser de trou.|Arrastra las piezas al tablero sin dejar huecos.
+Half of the pieces are yours. The other half are not.|La moitié des pièces est à toi. L'autre moitié, non.|La mitad de las piezas son tuyas. La otra mitad, no.
+Clockwork|Engrenages|Relojería
+Tap a wheel to turn it. It drags along the wheels shown below it. Point every arrow up.|Touche une roue pour la tourner. Elle entraîne celles dessinées en dessous. Mets toutes les flèches vers le haut.|Toca una rueda para girarla. Arrastra a las que se ven debajo. Pon todas las flechas hacia arriba.
+Each of you turns your own wheels, and annoys the other one.|Chacun tourne ses roues, et embête l'autre.|Cada uno gira sus ruedas y fastidia al otro.
+Hide and Peek|Cache-cache|Escondite
+Numbers tell how many squares in a row are filled. Find who is hiding.|Les nombres disent combien de cases se suivent. Trouve qui se cache.|Los números dicen cuántas casillas van seguidas. Descubre quién se esconde.
+Huh reads the rows. Aha reads the columns. Hold your cover to peek, then talk.|Huh lit les lignes. Aha lit les colonnes. Appuie sur ton cache pour regarder, puis parlez.|Huh lee las filas. Aha lee las columnas. Mantén pulsada tu tapa para mirar y luego hablad.
+Thread|Le fil|El hilo
+Pull one thread through every square and meet the numbers in order.|Tire un seul fil par toutes les cases, en suivant l'ordre des nombres.|Pasa un solo hilo por todas las casillas, siguiendo el orden de los números.
+Huh steps on orange, Aha steps on blue. Left, right, left, right!|Huh marche sur l'orange, Aha sur le bleu. Gauche, droite, gauche, droite !|Huh pisa el naranja, Aha el azul. ¡Izquierda, derecha, izquierda, derecha!
+Work backwards. Which door is last, and who has to stand still for it?|Pars de la fin. Quelle est la dernière porte, et qui doit rester sur la plaque ?|Empieza por el final. ¿Cuál es la última puerta y quién tiene que quedarse quieto?
+Look for a wall that stops the ball next to its ring, then find a way to that wall.|Cherche le mur qui arrête la bille sur son anneau, puis le chemin vers ce mur.|Busca la pared que para la bola en su anillo y luego el camino hasta ella.
+What blocks the striped block? And what blocks that?|Qu'est-ce qui bloque le bloc rayé ? Et qu'est-ce qui bloque ce bloc-là ?|¿Qué bloquea al bloque a rayas? ¿Y qué bloquea a ese?
+The order never matters, and pressing twice does nothing. Think in sets.|L'ordre ne compte pas, et toucher deux fois ne change rien. Cherche juste lesquelles.|El orden no importa y tocar dos veces no cambia nada. Busca solo cuáles.
+Start in the corners and along the edges. Those pipes have few ways to fit.|Commence par les coins et les bords. Ces tuyaux ont peu de positions possibles.|Empieza por las esquinas y los bordes. Esas tuberías tienen pocas posiciones.
+Follow the beam from the lamp. Only the mirrors it touches matter.|Suis le rayon depuis la lampe. Seuls les miroirs qu'il touche comptent.|Sigue el rayo desde la lámpara. Solo importan los espejos que toca.
+Hum it, or trace the shape with your finger.|Fredonne la mélodie, ou dessine sa forme avec le doigt.|Tararéalo o dibuja la forma con el dedo.
+Start with the clue with the most or the fewest matches. Zeros are gold.|Commence par l'indice qui a le plus ou le moins de bons chiffres. Les zéros valent de l'or.|Empieza por la pista con más o con menos aciertos. Los ceros valen oro.
+Compare two scales that look alike. The difference tells you a lot.|Compare deux balances qui se ressemblent. La différence en dit long.|Compara dos balanzas parecidas. La diferencia dice mucho.
+Pick one color and compare only its marks. Then the next color.|Choisis une couleur et compare seulement ses dessins. Puis passe à la suivante.|Elige un color y compara solo sus marcas. Luego, el siguiente color.
+Empty one glass completely first. A free glass is worth gold.|Vide d'abord un verre entier. Un verre libre vaut de l'or.|Vacía primero un vaso entero. Un vaso libre vale oro.
+Start with the corners and the awkward pieces. Keep the easy ones for last.|Commence par les coins et les pièces bizarres. Garde les faciles pour la fin.|Empieza por las esquinas y las piezas raras. Deja las fáciles para el final.
+The order never matters. Find a wheel that only one other wheel can move.|L'ordre ne compte pas. Cherche une roue qu'une seule autre roue peut bouger.|El orden no importa. Busca una rueda que solo otra pueda mover.
+Start with the biggest number. Its middle squares are filled wherever it sits.|Commence par le plus grand nombre. Ses cases du milieu sont toujours remplies.|Empieza por el número más grande. Sus casillas del centro siempre van llenas.
+Corners have only two ways in and out. Never leave a square alone behind you.|Dans un coin, il n'y a que deux passages. Ne laisse jamais une case seule derrière toi.|Las esquinas solo tienen dos pasos. Nunca dejes una casilla sola atrás.
+Next time I'll show you a move, for one star.|La prochaine fois, je te montre un coup, contre une étoile.|La próxima vez te enseño una jugada, a cambio de una estrella.
+This one is a dead end. Start over, it's free!|C'est une impasse. Recommence, c'est gratuit !|Es un callejón sin salida. Empieza de nuevo, ¡es gratis!
+Try this one.|Essaie ça.|Prueba esto.
+Daily|Défi du jour|Reto diario
+Duo|Duo|Dúo
+Solo|Solo|Solo
+Back|Retour|Atrás
+Watch again|Revoir|Ver otra vez
+Start over|Recommencer|Empezar de nuevo
+Hint|Indice|Pista
+Easy|Facile|Fácil
+Normal|Normal|Normal
+Hard|Difficile|Difícil
+Expert|Expert|Experto
+Master|Maître|Maestro
+Got there!|Ça y est !|¡Conseguido!
+Nice one!|Bien joué !|¡Bien hecho!
+Brilliant!|Génial !|¡Genial!
+Together!|Ensemble !|¡En equipo!
+{0} hint|{0} indice|{0} pista
+{0} hints|{0} indices|{0} pistas
+Day {0}|Jour {0}|Día {0}
+Next?!|Suivant ?!|¡¿Siguiente?!
+Share|Partager|Compartir
+Play again|Rejouer|Jugar otra vez
+Show me a solution|Voir une solution|Ver una solución
+as a duo|en duo|en dúo
+No hints. Can you do better?|Sans indice. Tu fais mieux ?|Sin pistas. ¿Lo haces mejor?
+Your turn!|À toi !|¡Te toca!
+Your turn|À toi|Te toca
+Huh? meets Aha!|Huh? rencontre Aha!|Huh? conoce a Aha!
+One asks. One gets it. Together they solve anything.|L'un demande. L'autre comprend. Ensemble, rien ne leur résiste.|Uno pregunta. El otro lo pilla. Juntos resuelven lo que sea.
+Say hello|Dis bonjour|Saluda
+That's the game!|C'est ça, le jeu !|¡Así se juega!
+Drag them home|Glisse-les chez eux|Llévalos a casa
+Nobody gets home alone.|Personne ne rentre sans l'autre.|Nadie llega a casa sin el otro.
+Now bring Aha to the blue ring.|Maintenant, amène Aha sur l'anneau bleu.|Ahora lleva a Aha al anillo azul.
+The door is open. Run, Huh!|La porte est ouverte. Cours, Huh !|La puerta está abierta. ¡Corre, Huh!
+Huh is stuck behind the door. Put Aha on the red plate.|Huh est coincé derrière la porte. Mets Aha sur la plaque rouge.|Huh está atrapado tras la puerta. Pon a Aha en la placa roja.
+Skip|Passer|Saltar
+What do your friends call you?|Comment tes amis t'appellent ?|¿Cómo te llaman tus amigos?
+A nickname, not your full name|Un surnom, pas ton vrai nom|Un apodo, no tu nombre completo
+Let's play|On joue|A jugar
+Hi!|Salut !|¡Hola!
+Hi {0}|Salut {0}|Hola, {0}
+Settings|Réglages|Ajustes
+Play|Jouer|Jugar
+Daily challenge|Défi du jour|Reto diario
+Done!|Fait !|¡Hecho!
+See you tomorrow|À demain|Hasta mañana
+Play as a duo|Jouer en duo|Jugar en dúo
+Two brains, one phone|Deux cerveaux, un téléphone|Dos cerebros, un móvil
+My character|Mon personnage|Mi personaje
+Level {0}|Niveau {0}|Nivel {0}
+{0} XP to go|Encore {0} XP|Faltan {0} XP
+Fifteen ways to get stuck|Quinze façons de se creuser la tête|Quince formas de romperse la cabeza
+Sit close. Share the phone.|Mettez-vous côte à côte. Un seul téléphone.|Sentaos juntos. Un solo móvil.
+One of you is orange, the other is blue. Each of you has something the other one needs.|L'un est orange, l'autre est bleu. Chacun a quelque chose dont l'autre a besoin.|Uno es naranja, el otro es azul. Cada uno tiene algo que el otro necesita.
+Surprise us|Surprends-nous|Sorpréndenos
+Playing from two phones needs our online rooms, which are not open yet.|Pour jouer sur deux téléphones, il faut nos salons en ligne. Ils ne sont pas encore ouverts.|Para jugar con dos móviles hacen falta nuestras salas en línea, que aún no están abiertas.
+Who|Qui|Quién
+Color|Couleur|Color
+Hat|Chapeau|Gorro
+Eyes|Yeux|Ojos
+Color {0}|Couleur {0}|Color {0}
+None|Aucun|Ninguno
+Beanie|Bonnet|Gorro
+Crown|Couronne|Corona
+Party|Fête|Fiesta
+Cap|Casquette|Gorra
+Halo|Auréole|Aureola
+Antenna|Antenne|Antena
+Top hat|Haut-de-forme|Chistera
+Bare|Nature|Al natural
+Round|Rondes|Redondas
+Shades|Soleil|De sol
+Patch|Cache-œil|Parche
+Star|Étoile|Estrella
+Sleepy|Endormi|Con sueño
+{0} opens at {1} stars. You have {2}.|{0} : il faut {1} étoiles. Tu en as {2}.|{0}: necesitas {1} estrellas. Tienes {2}.
+{0} stars|{0} étoiles|{0} estrellas
+Me|Moi|Yo
+Badges|Badges|Insignias
+First Aha|Premier Aha|Primer Aha
+Solve your first puzzle|Résous ta première énigme|Resuelve tu primer puzle
+Curious|Esprit curieux|Curiosidad
+Try every kind of puzzle|Essaie tous les types d'énigmes|Prueba todos los tipos de puzle
+Better Together|Mieux à deux|Mejor en dúo
+Win 5 games as a duo|Gagne 5 parties en duo|Gana 5 partidas en dúo
+Regular|Fidélité|Constancia
+Play the daily 3 days in a row|Fais le défi 3 jours de suite|Juega el reto 3 días seguidos
+Spotless|Sans faute|Impecable
+Get 3 stars on 15 levels|Obtiens 3 étoiles sur 15 niveaux|Consigue 3 estrellas en 15 niveles
+Big Brain|Gros cerveau|Supercerebro
+Solve a Master level|Résous un niveau Maître|Resuelve un nivel Maestro
+Language|Langue|Idioma
+Choose your language|Choisis ta langue|Elige tu idioma
+You can change it later in Settings.|Tu pourras la changer dans les réglages.|Podrás cambiarlo en Ajustes.
+Sound|Son|Sonido
+Vibration|Vibration|Vibración
+Less motion|Moins d'animations|Menos animaciones
+on|activé|activado
+off|désactivé|desactivado
+Tap again to erase stars, name and outfit|Touche encore pour effacer étoiles, nom et tenue|Toca otra vez para borrar estrellas, nombre y ropa
+Erase my progress|Effacer ma progression|Borrar mi progreso
+Keep it|Garder|Conservar
+Everything stays on this phone. No account, no ads, no tracking in this test version {0}.|Tout reste sur ce téléphone. Pas de compte, pas de pub, pas de suivi dans cette version de test {0}.|Todo se queda en este móvil. Sin cuenta, sin anuncios y sin rastreo en esta versión de prueba {0}.
+Say hi|Dire bonjour|Saludar
+Board. Drag Huh or Aha.|Plateau. Fais glisser Huh ou Aha.|Tablero. Arrastra a Huh o a Aha.
+Tray. Swipe to tilt.|Plateau. Glisse le doigt pour pencher.|Bandeja. Desliza para inclinar.
+Tilt left|Pencher à gauche|Inclinar a la izquierda
+Tilt right|Pencher à droite|Inclinar a la derecha
+Tilt up|Pencher en haut|Inclinar arriba
+Tilt down|Pencher en bas|Inclinar abajo
+Drag the blocks. The striped one leaves on the right.|Fais glisser les blocs. Le bloc rayé sort à droite.|Arrastra los bloques. El de rayas sale por la derecha.
+Light on|Lampe allumée|Luz encendida
+Light off|Lampe éteinte|Luz apagada
+Pipe|Tuyau|Tubería
+Mirror|Miroir|Espejo
+Pad {0}|Touche {0}|Tecla {0}
+Aha, look away!|Aha, ne regarde pas !|¡Aha, no mires!
+Watch...|Regarde...|Mira...
+{0} only: hold to peek|{0} seulement : appuie pour voir|Solo {0}: mantén para ver
+Next|Suivant|Siguiente
+Previous|Précédent|Anterior
+in place|bien placé|en su sitio
+misplaced|mal placé|mal puesto
+Open it|Ouvrir|Abrir
+Tile|Tuile|Ficha
+Glass {0}|Verre {0}|Vaso {0}
+Board. Drag the pieces onto it.|Plateau. Fais glisser les pièces dessus.|Tablero. Arrastra las piezas encima.
+Wheel {0}|Roue {0}|Rueda {0}
+Grid. Tap to fill, tap again to cross out, drag to paint.|Grille. Touche pour remplir, encore pour barrer, glisse pour peindre.|Cuadrícula. Toca para rellenar, otra vez para tachar, arrastra para pintar.
+Hold to peek|Appuie pour regarder|Mantén para mirar
+Grid. Drag from number 1.|Grille. Fais glisser depuis le numéro 1.|Cuadrícula. Arrastra desde el número 1.

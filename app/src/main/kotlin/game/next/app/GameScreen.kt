@@ -49,7 +49,7 @@ private fun tip(k: Kind) = when (k) {
     var hints by rememberSaveable(l.id) { mutableIntStateOf(0) }; var tipped by rememberSaveable(l.id) { mutableStateOf(false) }; var strikes by rememberSaveable(l.id) { mutableIntStateOf(0) }
     var seconds by rememberSaveable(l.id) { mutableIntStateOf(0) }; var moves by rememberSaveable(l.id) { mutableIntStateOf(0) }
     var stars by rememberSaveable(l.id) { mutableIntStateOf(0) }; var gain by rememberSaveable(l.id) { mutableIntStateOf(0) }
-    var hint by remember(l.id) { mutableStateOf<Move?>(null) }; var say by remember(l.id) { mutableStateOf(if (duo) l.kind.duo else l.kind.rule) }; var talking by remember(l.id) { mutableStateOf(true) }
+    var hint by remember(l.id) { mutableStateOf<Move?>(null) }; var say by remember(l.id) { mutableStateOf(tr(if (duo) l.kind.duo else l.kind.rule)) }; var talking by remember(l.id) { mutableStateOf(true) }
     var demo by remember(l.id) { mutableStateOf(false) }; var replay by remember(l.id) { mutableIntStateOf(0) }; var oops by remember(l.id) { mutableIntStateOf(0) }
     val won = stars > 0; val active by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
 
@@ -74,10 +74,10 @@ private fun tip(k: Kind) = when (k) {
         return true
     }
     fun askHint() {
-        if (!tipped) { tipped = true; say = tip(l.kind) + " Next time I'll show you a move, for one star."; talking = true; return }
+        if (!tipped) { tipped = true; say = tr(tip(l.kind)) + " " + tr("Next time I'll show you a move, for one star."); talking = true; return }
         scope.launch {
             val m = withContext(Dispatchers.Default) { r.next(l, s) }
-            if (m == null) { say = "This one is a dead end. Start over, it's free!"; talking = true } else { hint = m; hints++; say = "Try this one."; talking = true }
+            if (m == null) { say = tr("This one is a dead end. Start over, it's free!"); talking = true } else { hint = m; hints++; say = tr("Try this one."); talking = true }
         }
     }
     fun restart() { s = r.initial(l); hint = null; replay++; feel.play("move") }
@@ -95,14 +95,14 @@ private fun tip(k: Kind) = when (k) {
         Canvas(Modifier.fillMaxSize()) { rotate(-14f) { hero(l.kind.ordinal % 2, world.shade(if (world.luminance() < .1f) .22f else .07f), Offset(size.width * .66f, size.height * .5f), size.width * 1.25f, face = false) } }
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(14.dp, 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                IconKey(Glyph.BACK, Paper, "Back", back)
+                IconKey(Glyph.BACK, Paper, tr("Back"), back)
                 Column(Modifier.weight(1f)) {
-                    Big(l.title, 17, ink, lines = 2)
-                    Small("${if (daily) "Daily  " else if (duo) "Duo  " else ""}${Levels[l.difficulty - 1]}  ${clock(seconds)}", ink.copy(.85f), size = 14, bold = true)
+                    Big(tr(l.title), 17, ink, lines = 2)
+                    Small("${if (daily) tr("Daily") + "  " else if (duo) tr("Duo") + "  " else ""}${tr(Levels[l.difficulty - 1])}  ${clock(seconds)}", ink.copy(.85f), size = 14, bold = true)
                 }
-                if (l.kind == Kind.ECHO && !duo) IconKey(Glyph.EYE, Paper, "Watch again", { replay++; s = intArrayOf(0, s[1]) }, on = !won)
-                IconKey(Glyph.RESET, Paper, "Start over", ::restart, on = !won)
-                IconKey(Glyph.HINT, Sun.let { if (world == it) Rose else it }, "Hint", ::askHint, on = !won)
+                if (l.kind == Kind.ECHO && !duo) IconKey(Glyph.EYE, Paper, tr("Watch again"), { replay++; s = intArrayOf(0, s[1]) }, on = !won)
+                IconKey(Glyph.RESET, Paper, tr("Start over"), ::restart, on = !won)
+                IconKey(Glyph.HINT, Sun.let { if (world == it) Rose else it }, tr("Hint"), ::askHint, on = !won)
             }
             Board(Play(l, s, live = !won || demo, duo = duo, hint = hint, won = won && !demo, replay = replay, onMove = { if (won || demo) false else act(it) }), Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp))
             Row(Modifier.fillMaxWidth().height(116.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.Bottom) {
@@ -118,7 +118,7 @@ private fun tip(k: Kind) = when (k) {
         }
         AnimatedVisibility(party && won && !demo, enter = slideInVertically(spring(.72f, 260f)) { it } + fadeIn(), exit = slideOutVertically { it }) {
             Result(l, save, stars, gain, seconds, hints, duo, daily, onAgain = { stars = 0; seconds = 0; hints = 0; strikes = 0; moves = 0; restart() }, onSolution = ::solution, onNext = { next(g.after(l)) }, onShare = {
-                val t = "NEXT?! ${if (daily) "Daily" else l.kind.title} \"${l.title}\"\n${"★".repeat(stars)}${"☆".repeat(3 - stars)}  ${clock(seconds)}${if (duo) "  as a duo" else ""}\n${if (hints == 0) "No hints. Can you do better?" else "Your turn!"}"
+                val t = "NEXT?! ${if (daily) tr("Daily") else tr(l.kind.title)} \"${tr(l.title)}\"\n${"★".repeat(stars)}${"☆".repeat(3 - stars)}  ${clock(seconds)}${if (duo) "  " + tr("as a duo") else ""}\n${if (hints == 0) tr("No hints. Can you do better?") else tr("Your turn!")}"
                 context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null))
             })
         }
@@ -143,17 +143,17 @@ private val Cheers = listOf("Got there!", "Nice one!", "Brilliant!")
                 Hero(o.hero, Skins[o.color], if (duo) Modifier.size(150.dp, 200.dp) else Modifier.size(190.dp, 250.dp), mood = Mood.HAPPY, hat = o.hat, eyes = o.eyes, tappable = true)
                 if (duo) Hero(1 - o.hero, if (o.color == 1 - o.hero) Skins[o.hero] else Skins[1 - o.hero], Modifier.size(150.dp, 200.dp), mood = Mood.HAPPY, tappable = true)
             }
-            Big(if (duo) "Together!" else Cheers[stars - 1], 34, Ink, align = TextAlign.Center)
+            Big(if (duo) tr("Together!") else tr(Cheers[stars - 1]), 34, Ink, align = TextAlign.Center)
             Canvas(Modifier.size(250.dp, 84.dp)) { for (i in 0..2) { val q = Offset(size.width * (.18f + .32f * i), size.height * if (i == 1) .45f else .58f); val z = size.height * .42f
                 shape(3, Ink.copy(.13f), q, z); val v = pops[i].value; if (v > 0f) rotate((1 - v) * -90f, q) { shape(3, Ruby.shade(.3f), q + Offset(0f, z * .13f), z * v); shape(3, Ruby, q, z * v) } } }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Chip("+${count.value.roundToInt()} XP"); Chip(clock(seconds)); if (hints > 0) Chip("$hints hint${if (hints > 1) "s" else ""}"); if (daily) Chip("Day ${max(1, save.streak)}")
+                Chip("+${count.value.roundToInt()} XP"); Chip(clock(seconds)); if (hints > 0) Chip(if (hints > 1) tr("{0} hints", hints) else tr("{0} hint", hints)); if (daily) Chip(tr("Day {0}", max(1, save.streak)))
             }
             Spacer(Modifier.height(4.dp))
-            KeyText("Next?!", Huh, onNext, Modifier.fillMaxWidth(), 24)
+            KeyText(tr("Next?!"), Huh, onNext, Modifier.fillMaxWidth(), 24)
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-                IconKey(Glyph.SHARE, Aha, "Share", onShare, size = 58.dp); IconKey(Glyph.RESET, Paper, "Play again", onAgain, size = 58.dp)
-                Toy(Paper, onSolution, Modifier.weight(1f).height(64.dp), 6.dp) { Small("Show me a solution", Ink, size = 16, bold = true) }
+                IconKey(Glyph.SHARE, Aha, tr("Share"), onShare, size = 58.dp); IconKey(Glyph.RESET, Paper, tr("Play again"), onAgain, size = 58.dp)
+                Toy(Paper, onSolution, Modifier.weight(1f).height(64.dp), 6.dp) { Small(tr("Show me a solution"), Ink, size = 16, bold = true) }
             }
         }
         if (!calm && fall.value < 1f) Canvas(Modifier.fillMaxSize()) { for (i in 0 until 60) {

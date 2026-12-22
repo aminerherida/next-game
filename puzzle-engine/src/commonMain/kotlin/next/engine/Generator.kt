@@ -29,6 +29,8 @@ object Generator {
                 val rng = Rng(seed * 1_000_003 + k.ordinal * 10_007 + d * 101 + i)
                 var x = level(k, d, rng)
                 while (!seen.add(x.grid to x.extra)) x = level(k, d, rng)
+                x
+            }.sortedBy { it.quality }.mapIndexed { i, x -> // Easier ones first inside each difficulty.
                 val t = titles.getOrElse(n) { "${titles[n % titles.size]} ${n / titles.size + 1}" }; n++
                 Level("${k.name.lowercase()}-$d-${i + 1}", k, d, t, x.w, x.h, x.grid, x.extra, x.solution)
             }.also { log("$k $d ready") }
@@ -38,19 +40,21 @@ object Generator {
     fun one(k: Kind, d: Int, seed: Long): Level = level(k, d, Rng(seed)).let { Level("${k.name.lowercase()}-$d-s$seed", k, d, k.title, it.w, it.h, it.grid, it.extra, it.solution) }
 
     private fun level(k: Kind, d: Int, g: Rng): Draft {
-        val (goal, tries) = when (k) {
-            Kind.TWINS -> listOf(14, 24, 34, 44, 54)[d - 1] to 2500
-            Kind.TILT -> listOf(4, 5, 7, 8, 10)[d - 1] to 1500
-            Kind.SLIDE -> listOf(7, 12, 18, 25, 32)[d - 1] to 350
-            Kind.PULSE -> listOf(2, 4, 5, 6, 7)[d - 1] to 200
-            Kind.PRISM -> listOf(2, 3, 4, 4, 5)[d - 1] to 1500
-            Kind.POUR -> listOf(7, 10, 13, 16, 19)[d - 1] to 60
-            Kind.CLOCK -> listOf(3, 5, 7, 9, 10)[d - 1] to 200
-            else -> 0 to 300
+        val (goals, tries) = when (k) {
+            Kind.TWINS -> listOf(14, 24, 34, 44, 54) to 2500
+            Kind.TILT -> listOf(4, 5, 7, 8, 10) to 1500
+            Kind.SLIDE -> listOf(7, 12, 18, 25, 32) to 350
+            Kind.PULSE -> listOf(2, 4, 5, 6, 7) to 200
+            Kind.PRISM -> listOf(2, 3, 4, 4, 5) to 1500
+            Kind.POUR -> listOf(7, 10, 13, 16, 19) to 60
+            Kind.CLOCK -> listOf(3, 5, 7, 9, 10) to 200
+            else -> listOf(0, 0, 0, 0, 0) to 300
         }
+        // A level may miss its goal, but it must never be easier than the difficulty below.
+        val goal = goals[d - 1]; val floor = if (d > 1) goals[d - 2] else goal / 2
         var best: Draft? = null
         for (t in 0 until tries * 20) {
-            if (t >= tries && best != null) break
+            if (t >= tries && best != null && (best.quality >= floor || t >= tries * 6)) break
             val x = when (k) {
                 Kind.TWINS -> twins(d, g); Kind.TILT -> tilt(d, g); Kind.SLIDE -> slide(d, g); Kind.PULSE -> pulse(d, g)
                 Kind.FLOW -> flow(d, g); Kind.PRISM -> prism(d, g); Kind.ECHO -> echo(d, g); Kind.VAULT -> vault(d, g)
@@ -141,8 +145,11 @@ object Generator {
         grid[take()] = 2; grid[take()] = 3
         for (i in 0 until colours) { grid[take()] = 10 + i; if (d >= 2) grid[take()] = 10 + i; grid[take()] = 20 + i; if (d >= 3 || g.int(2) == 0) grid[take()] = 20 + i }
         repeat(w * h * (26 + g.int(10)) / 100) { grid[take()] = 1 }
-        // Length matters, but handing over to the other player matters more.
-        return draft(Kind.TWINS, w, h, grid, listOf(a, b)) { s -> s.size + 4 * (1 until s.size).count { s[it].a != s[it - 1].a } }
+        val l = Level("", Kind.TWINS, d, "", w, h, grid, listOf(a, b), emptyList())
+        // Length matters, but walking through a door that the friend holds open matters more.
+        return draft(Kind.TWINS, w, h, grid, l.extra) { s ->
+            var at = Twins.initial(l); s.size + 5 * s.count { m -> at = Twins.apply(l, at, m)!!; grid[at[m.a]] >= 20 }
+        }?.takeIf { !Twins.alone(l) }
     }
 
     private fun tilt(d: Int, g: Rng): Draft? {

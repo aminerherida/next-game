@@ -15,6 +15,7 @@ jobs:
       - name: Test the engine and check every level
         run: |
           mkdir -p out; set -o pipefail
+          python3 scripts/words.py | tee out/words.log
           gradle --console=plain :puzzle-engine:jvmTest :puzzle-engine:jsNodeTest 2>&1 | tee out/engine.log
           test $(grep -o 'FINGERPRINT=-\?[0-9]*' out/engine.log | sort -u | wc -l) = 1
           test $(grep -c 'FINGERPRINT=' out/engine.log) -ge 2

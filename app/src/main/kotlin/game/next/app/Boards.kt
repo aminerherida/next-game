@@ -115,7 +115,7 @@ private val Gates = listOf(Ruby, Mint, Color(0xFF8A5BE8))
     val pos = List(2) { animateOffsetAsState(Offset((s[it] % l.w).toFloat(), (s[it] / l.w).toFloat()), spring(.62f, 700f), label = "hero").value }
     val colors = listOf(Huh, Aha)
     fun middle(i: Int) = Offset((s[i] % l.w + .5f) * c, (s[i] / l.w + .5f) * c)
-    Canvas(Modifier.fillMaxSize().tray(Paper).semantics { contentDescription = "Board. Drag Huh or Aha." }
+    Canvas(Modifier.fillMaxSize().tray(Paper).semantics { contentDescription = tr("Board. Drag Huh or Aha.") }
         .dragPieces(l.id, p.live, { o -> (0..1).minBy { (o - middle(it)).getDistance() }.takeIf { (o - middle(it)).getDistance() < c * 1.1f } }) { i, acc ->
             val d = axis(acc)
             if (max(abs(acc.x), abs(acc.y)) < c * .55f) acc
@@ -187,7 +187,7 @@ private fun DrawScope.mark(who: Int, c: Color, o: Offset, r: Float) {
     Column(m, horizontalAlignment = Alignment.CenterHorizontally) {
         Grid(l.w, l.h, Modifier.weight(1f).fillMaxWidth().then(swipe), 24.dp) {
             Canvas(Modifier.fillMaxSize().graphicsLayer { rotationY = t.x * 11f; rotationX = -t.y * 11f; cameraDistance = 9f * density }
-                .tray(Color(0xFFE9B872), 14.dp, 12.dp).semantics { contentDescription = "Tray. Swipe to tilt." }) {
+                .tray(Color(0xFFE9B872), 14.dp, 12.dp).semantics { contentDescription = tr("Tray. Swipe to tilt.") }) {
                 val c = size.width / l.w
                 drawRoundRect(Color(0xFFF8DDAE), Offset(-c * .06f, -c * .06f), Size(size.width + c * .12f, size.height + c * .12f), CornerRadius(c * .2f))
                 for (i in l.grid.indices) {
@@ -212,8 +212,8 @@ private fun DrawScope.mark(who: Int, c: Color, o: Offset, r: Float) {
             }
         }
         if (p.live && p.duo) Row(Modifier.fillMaxWidth().padding(16.dp, 4.dp), Arrangement.SpaceBetween) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { IconKey(Glyph.LEFT, Huh, "Tilt left", { go(3) }, size = 66.dp); IconKey(Glyph.RIGHT, Huh, "Tilt right", { go(1) }, size = 66.dp) }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { IconKey(Glyph.UP, Aha, "Tilt up", { go(0) }, size = 66.dp); IconKey(Glyph.DOWN, Aha, "Tilt down", { go(2) }, size = 66.dp) }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { IconKey(Glyph.LEFT, Huh, tr("Tilt left"), { go(3) }, size = 66.dp); IconKey(Glyph.RIGHT, Huh, tr("Tilt right"), { go(1) }, size = 66.dp) }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { IconKey(Glyph.UP, Aha, tr("Tilt up"), { go(0) }, size = 66.dp); IconKey(Glyph.DOWN, Aha, tr("Tilt down"), { go(2) }, size = 66.dp) }
         }
     }
 }
@@ -224,7 +224,7 @@ private fun DrawScope.mark(who: Int, c: Color, o: Offset, r: Float) {
     val out by animateFloatAsState(if (p.won) 7f else 0f, tween(650, easing = FastOutLinearInEasing), label = "out")
     val pos = s.mapIndexed { i, v -> animateFloatAsState(v.toFloat(), spring(.7f, 900f), label = "block").value + if (i == 0) out else 0f }
     val cols = listOf(Aha, Mint, Sun, Rose, Color(0xFF8A5BE8), Color(0xFF1FA7C9))
-    Canvas(Modifier.fillMaxSize().tray(Color(0xFF4A2A3F), 14.dp).semantics { contentDescription = "Drag the blocks. The striped one leaves on the right." }
+    Canvas(Modifier.fillMaxSize().tray(Color(0xFF4A2A3F), 14.dp).semantics { contentDescription = tr("Drag the blocks. The striped one leaves on the right.") }
         .dragPieces(l.id, p.live, { o -> s.indices.firstOrNull { Slide.covers(l, s, it, (o.x / c).toInt(), (o.y / c).toInt()) } }) { i, acc ->
             val stand = Slide.standing(l, i); val v = if (stand) acc.y else acc.x; val d = if (v > 0) 1 else -1
             if (abs(v) < c * .5f) acc
@@ -263,7 +263,7 @@ private fun DrawScope.mark(who: Int, c: Color, o: Offset, r: Float) {
     }
     for (i in p.s.indices) {
         val on = p.s[i] == 1; val g by animateFloatAsState(if (on) 1f else 0f, spring(.5f, 380f), label = "lamp"); val role = Pulse.role(l, Move(i))
-        Canvas(Modifier.offset(cell * (i % l.w), cell * (i / l.w)).size(cell).press(p.live, if (on) "Light on" else "Light off") { hitAt = i; n++; p.onMove(Move(i)) }) {
+        Canvas(Modifier.offset(cell * (i % l.w), cell * (i / l.w)).size(cell).press(p.live, if (on) tr("Light on") else tr("Light off")) { hitAt = i; n++; p.onMove(Move(i)) }) {
             val r = size.width * .36f; val q = g.coerceIn(0f, 1f); val lit = if (p.duo) Roles[role].tint(.25f) else Sun
             if (q > .02f) drawCircle(Brush.radialGradient(listOf(lit.copy(.55f * q), Color.Transparent), center, size.width * (.62f + .06f * b)), size.width * .7f)
             drawCircle(Color(0xFF17122F), r * 1.08f, center + Offset(0f, r * .16f))
@@ -285,7 +285,7 @@ private fun DrawScope.mark(who: Int, c: Color, o: Offset, r: Float) {
         val a by animateFloatAsState(turns[0] * 90f, spring(.55f, 520f), label = "turn")
         val w by animateFloatAsState(if (fed[i]) 1f else 0f, tween(220), label = "water")
         val mask = l.grid[i]; val role = Flow.role(l, Move(i))
-        Canvas(Modifier.offset(cell * (i % l.w), cell * (i / l.w)).size(cell).press(p.live, "Pipe") { p.onMove(Move(i)) }) {
+        Canvas(Modifier.offset(cell * (i % l.w), cell * (i / l.w)).size(cell).press(p.live, tr("Pipe")) { p.onMove(Move(i)) }) {
             val c = size.width; val g = c * .035f; val dark = Color(0xFF0B1A4D); val dry = Color(0xFF93A6E6)
             brick(g, g, c - g * 2, c - g * 2.8f, if (p.duo) lerp(Color(0xFF24409F), Roles[role], .4f) else Color(0xFF24409F), c * .16f, c * .05f)
             fun pipes(k: Color, t: Float, e: PathEffect? = null) { for (d in 0..3) if (mask shr d and 1 == 1) drawLine(k, center, center + Offset(DX[d] * c * .47f, DY[d] * c * .47f), t, StrokeCap.Round, e) }
@@ -330,7 +330,7 @@ private fun DrawScope.mark(who: Int, c: Color, o: Offset, r: Float) {
     }
     mirrors.forEachIndexed { k, i ->
         val a by animateFloatAsState(if (p.s[k] == 0) -45f else 45f, spring(.45f, 420f), label = "mirror"); val edge = if (p.duo) Roles[k % 2 + 1] else Aha.tint(.35f)
-        Canvas(Modifier.offset(cell * (i % l.w), cell * (i / l.w)).size(cell).press(p.live, "Mirror") { p.onMove(Move(k)) }) {
+        Canvas(Modifier.offset(cell * (i % l.w), cell * (i / l.w)).size(cell).press(p.live, tr("Mirror")) { p.onMove(Move(k)) }) {
             val c = size.width; val arm = Offset(c * .32f, 0f); val low = Offset(0f, c * .05f)
             drawCircle(edge.copy(.55f), c * .4f, style = Stroke(c * .035f))
             rotate(a) {

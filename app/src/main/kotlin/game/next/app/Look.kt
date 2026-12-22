@@ -233,7 +233,7 @@ fun DrawScope.hero(who: Int, c: Color, o: Offset, u: Float, look: Offset = Offse
     val l = animateOffsetAsState(look ?: idle, spring(stiffness = 300f), label = "look")
     val breathe = if (calm) null else rememberInfiniteTransition("b").animateFloat(0f, 1f, infiniteRepeatable(tween(1500 + who * 200, easing = FastOutSlowInEasing), RepeatMode.Reverse), "b")
     val src = remember { MutableInteractionSource() }
-    androidx.compose.foundation.Canvas(if (tappable) m.clickable(src, null, onClickLabel = "Say hi") { taps++; feel.play("pad${3 + who * 2 + taps % 3}") } else m) {
+    androidx.compose.foundation.Canvas(if (tappable) m.clickable(src, null, onClickLabel = tr("Say hi")) { taps++; feel.play("pad${3 + who * 2 + taps % 3}") } else m) {
         val u = min(size.width * .8f, size.height * .52f)
         // Read here, while drawing, so a breath never rebuilds the screen.
         val b = breathe?.value ?: 0f

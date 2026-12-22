@@ -35,7 +35,7 @@ private val PadColors = listOf(Huh, Aha, Mint, Sun, Color(0xFF8A5BE8), Ruby, Col
             for (i in 0..8) {
                 val on = lit == i || (!p.live && i in listOf(1, 5, 6)); val k = PadColors[i]
                 val a by animateFloatAsState(if (on) 1f else 0f, if (on) tween(50) else tween(260), label = "pad")
-                Canvas(Modifier.offset(cell * (i % 3), cell * (i / 3)).size(cell).press(p.live && !showing && ready, "Pad ${i + 1}") {
+                Canvas(Modifier.offset(cell * (i % 3), cell * (i / 3)).size(cell).press(p.live && !showing && ready, tr("Pad {0}", i + 1)) {
                     lit = i; tap++; if (l.extra.getOrNull(p.s[0]) == i) feel.play("pad$i"); p.onMove(Move(i))
                 }) {
                     val c = size.width; val g = c * .06f; val y = c * .07f * a; val r = CornerRadius(c * .26f); val s = Size(c - g * 2, c - g * 3)
@@ -53,8 +53,8 @@ private val PadColors = listOf(Huh, Aha, Mint, Sun, Color(0xFF8A5BE8), Ruby, Col
                     Box(Modifier.size(z).background(if (i < p.s[0]) Ink else Ink.copy(.25f), CircleShape))
                 }
             }
-            if (!ready) KeyText("Aha, look away!", Ink, { ready = true }, Modifier.padding(8.dp), 15)
-            else Small(if (showing) "Watch..." else "Your turn", Ink, Modifier.padding(10.dp), 18, true)
+            if (!ready) KeyText(tr("Aha, look away!"), Ink, { ready = true }, Modifier.padding(8.dp), 15)
+            else Small(if (showing) tr("Watch...") else tr("Your turn"), Ink, Modifier.padding(10.dp), 18, true)
         }
     }
 }
@@ -67,7 +67,7 @@ private val PadColors = listOf(Huh, Aha, Mint, Sun, Color(0xFF8A5BE8), Ruby, Col
         content()
         if (a > 0f) Box(Modifier.matchParentSize().graphicsLayer { alpha = a }.clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(Roles[owner])
             .drawBehind { shape(owner, Color.White.copy(.14f), center, size.height * .7f) }, Alignment.Center) {
-            Small("${if (owner == 1) "Huh" else "Aha"} only: hold to peek", Color.White, size = 15, bold = true)
+            Small(tr("{0} only: hold to peek", if (owner == 1) "Huh" else "Aha"), Color.White, size = 15, bold = true)
         }
     }
 }
@@ -75,12 +75,12 @@ private val PadColors = listOf(Huh, Aha, Mint, Sun, Color(0xFF8A5BE8), Ruby, Col
 @Composable private fun Dial(color: Color, hint: Int, up: () -> Unit, down: () -> Unit, size: Dp, value: @Composable () -> Unit) {
     val b by beat()
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        IconKey(Glyph.UP, if (hint > 0) lerp(Sun, Rose, b) else color, "Next", up, size = 48.dp)
+        IconKey(Glyph.UP, if (hint > 0) lerp(Sun, Rose, b) else color, tr("Next"), up, size = 48.dp)
         Box(Modifier.size(size).drawBehind {
             val q = 4.dp.toPx()
             drawRoundRect(Ink, cornerRadius = CornerRadius(18.dp.toPx())); drawRoundRect(Paper, Offset(q, q), Size(this.size.width - q * 2, this.size.height - q * 2), CornerRadius(14.dp.toPx()))
         }, Alignment.Center) { value() }
-        IconKey(Glyph.DOWN, if (hint < 0) lerp(Sun, Rose, b) else color, "Previous", down, size = 48.dp)
+        IconKey(Glyph.DOWN, if (hint < 0) lerp(Sun, Rose, b) else color, tr("Previous"), down, size = 48.dp)
     }
 }
 
@@ -101,7 +101,7 @@ private fun Modifier.card(c: Color = Paper) = drawBehind {
             Secret(i % 2 + 1, p.duo && p.live) {
                 Row(Modifier.fillMaxWidth().card().padding(14.dp, 9.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) { for (k in 0 until l.w) ShapeIcon(c[k], icon) }
-                    Column(horizontalAlignment = Alignment.End) { Pip(c[l.w], Mint.shade(.2f), "in place"); Pip(c[l.w + 1], Color(0xFFB87400), "misplaced") }
+                    Column(horizontalAlignment = Alignment.End) { Pip(c[l.w], Mint.shade(.2f), tr("in place")); Pip(c[l.w + 1], Color(0xFFB87400), tr("misplaced")) }
                 }
             }
         }
@@ -109,7 +109,7 @@ private fun Modifier.card(c: Color = Paper) = drawBehind {
             Row(Modifier.padding(top = 4.dp).graphicsLayer { translationX = shake.value * 34f; rotationZ = door * -4f }.card(Color(0xFF2C8C84)).padding(14.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
                 for (i in 0 until l.w) Dial(if (p.duo) Roles[i % 2 + 1] else Sun, if (p.hint?.a == i) p.hint.b else 0, { p.onMove(Move(i, 1)) }, { p.onMove(Move(i, -1)) }, if (l.w > 3) 60.dp else 70.dp) { ShapeIcon(p.s[i], 42.dp) }
             }
-            KeyText("Open it", if (p.hint?.a == -1) Rose else Sun, { p.onMove(Move(-1)) }, Modifier.padding(top = 4.dp))
+            KeyText(tr("Open it"), if (p.hint?.a == -1) Rose else Sun, { p.onMove(Move(-1)) }, Modifier.padding(top = 4.dp))
         }
     }
 }
@@ -149,7 +149,7 @@ private fun Modifier.card(c: Color = Paper) = drawBehind {
             for (i in t.indices) key(round, i) {
                 val inn = remember { Animatable(if (p.live) 0f else 1f) }; LaunchedEffect(Unit) { delay(i * 16L); inn.animateTo(1f, spring(.55f, 400f)) }
                 val sel = p.s[1] == i && !p.won; val up by animateFloatAsState(if (sel) 1f else 0f, Bouncy, label = "sel")
-                Canvas(Modifier.offset(cell * (i % l.w), cell * (i / l.w)).size(cell).graphicsLayer { scaleX = inn.value * (1 + .06f * up); scaleY = scaleX }.press(p.live, "Tile") { p.onMove(Move(i)) }) {
+                Canvas(Modifier.offset(cell * (i % l.w), cell * (i / l.w)).size(cell).graphicsLayer { scaleX = inn.value * (1 + .06f * up); scaleY = scaleX }.press(p.live, tr("Tile")) { p.onMove(Move(i)) }) {
                     val c = size.width; val g = c * .05f; val r = CornerRadius(c * .2f); val y = -c * .05f * up; val s = Size(c - g * 2, c - g * 2); val code = t[i]
                     drawRoundRect(Ink.copy(.4f), Offset(g, g + c * .06f), s, r); drawRoundRect(if (sel) Sun else Paper, Offset(g, g + y), s, r)
                     val o = center + Offset(0f, y); val ink = if (sel) Sun else Paper

@@ -44,6 +44,8 @@ object Twins : Rules {
         return s.with(m.a, t)
     }
     override fun solved(l: Level, s: IntArray) = l.grid[s[0]] == 2 && l.grid[s[1]] == 3
+    /** True when both get home with every door shut: nobody needs the other one. */
+    fun alone(l: Level) = Solver.solve(l.copy(grid = l.grid.map { if (it >= 20) 1 else it })) != null
     private val all = (0..1).flatMap { w -> (0..3).map { Move(w, it) } }
     override fun moves(l: Level, s: IntArray) = all
     override fun role(l: Level, m: Move) = m.a + 1

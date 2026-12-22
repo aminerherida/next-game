@@ -24,7 +24,7 @@ private val Application.store by preferencesDataStore("next")
 
 data class Save(
     val ready: Boolean = false, val stars: Map<String, Int> = emptyMap(), val best: Map<String, Int> = emptyMap(), val xp: Int = 0, val streak: Int = 0, val lastDaily: Long = -1,
-    val duoWins: Int = 0, val outfit: Outfit = Outfit(), val name: String = "", val met: Boolean = false, val sound: Boolean = true, val touch: Boolean = true, val calm: Boolean = false,
+    val duoWins: Int = 0, val outfit: Outfit = Outfit(), val name: String = "", val met: Boolean = false, val sound: Boolean = true, val touch: Boolean = true, val calm: Boolean = false, val lang: String = "",
 ) {
     val total get() = stars.values.sum()
     val rank get() = 1 + xp / 300
@@ -34,24 +34,26 @@ class Game(app: Application) : AndroidViewModel(app) {
     val levels = app.assets.open("levels.txt").bufferedReader().readLines().filter { it.isNotBlank() }.map { Level.decode(it) }
     val byId = levels.associateBy { it.id }
     val feel = Feel(app)
+    init { Lang.load(app) }
 
     private fun map(s: String?) = s.orEmpty().split(";").filter { it.contains("=") }.associate { it.substringBefore("=") to it.substringAfter("=").toInt() }
     private fun text(m: Map<String, Int>) = m.entries.joinToString(";") { "${it.key}=${it.value}" }
-    private val sStars = stringPreferencesKey("stars"); private val sBest = stringPreferencesKey("best"); private val sLook = stringPreferencesKey("look"); private val sName = stringPreferencesKey("name")
+    private val sStars = stringPreferencesKey("stars"); private val sBest = stringPreferencesKey("best"); private val sLook = stringPreferencesKey("look"); private val sName = stringPreferencesKey("name"); private val sLang = stringPreferencesKey("lang")
     private val iXp = intPreferencesKey("xp"); private val iStreak = intPreferencesKey("streak"); private val iDuo = intPreferencesKey("duo"); private val lDaily = longPreferencesKey("daily")
     private val bMet = booleanPreferencesKey("met"); private val bQuiet = booleanPreferencesKey("quiet"); private val bNumb = booleanPreferencesKey("numb"); private val bCalm = booleanPreferencesKey("calm")
 
     val save: StateFlow<Save> = app.store.data.map { p ->
         val o = p[sLook].orEmpty().split(",").mapNotNull { it.toIntOrNull() }
         Save(true, map(p[sStars]), map(p[sBest]), p[iXp] ?: 0, p[iStreak] ?: 0, p[lDaily] ?: -1, p[iDuo] ?: 0, if (o.size == 4) Outfit(o[0], o[1], o[2], o[3]) else Outfit(),
-            p[sName].orEmpty(), p[bMet] ?: false, !(p[bQuiet] ?: false), !(p[bNumb] ?: false), p[bCalm] ?: false).also { feel.sound = it.sound; feel.touch = it.touch }
+            p[sName].orEmpty(), p[bMet] ?: false, !(p[bQuiet] ?: false), !(p[bNumb] ?: false), p[bCalm] ?: false, p[sLang].orEmpty()).also { feel.sound = it.sound; feel.touch = it.touch; Lang.code = it.lang.ifEmpty { Lang.phone } }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, Save())
 
     private fun edit(f: (MutablePreferences) -> Unit) { viewModelScope.launch { getApplication<Application>().store.edit(f) } }
     fun dress(o: Outfit) = edit { it[sLook] = "${o.hero},${o.color},${o.hat},${o.eyes}" }
     fun meet(name: String) = edit { it[bMet] = true; it[sName] = name.trim().take(14) }
     fun options(sound: Boolean, touch: Boolean, calm: Boolean) = edit { it[bQuiet] = !sound; it[bNumb] = !touch; it[bCalm] = calm }
-    fun wipe() = edit { it.clear() }
+    fun speak(code: String) { Lang.code = code; edit { it[sLang] = code } }
+    fun wipe() = edit { val l = it[sLang]; it.clear(); if (l != null) it[sLang] = l }
 
     /** The day changes at 00:00 UTC for everybody. The server will confirm it once accounts exist. */
     val today: Long get() = LocalDate.now(ZoneOffset.UTC).toEpochDay()
@@ -84,22 +86,25 @@ class MainActivity : ComponentActivity() {
         // Test builds can open any screen directly, which lets the build machine photograph all of them.
         val test = if (BuildConfig.DEBUG) intent.getStringExtra("route") else null
         val auto = BuildConfig.DEBUG && intent.getBooleanExtra("auto", false)
-        setContent { App(test, auto) }
+        val lang = if (BuildConfig.DEBUG) intent.getStringExtra("lang") else null
+        setContent { App(test, auto, lang) }
     }
 }
 
-@Composable fun App(test: String?, auto: Boolean) {
+@Composable fun App(test: String?, auto: Boolean, lang: String?) {
     val g: Game = viewModel(); val save by g.save.collectAsState(); val context = LocalContext.current
     g.feel.haptic = LocalHapticFeedback.current
     val still = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
-    if (!save.ready) return
+    LaunchedEffect(lang) { if (lang != null) g.speak(lang) }
+    if (!save.ready || (lang != null && save.lang != lang)) return
     CompositionLocalProvider(LocalFeel provides g.feel, LocalCalm provides (save.calm || still)) {
-        val nav = rememberNavController(); val start = remember { test ?: if (save.met) "home" else "hello" }
+        val nav = rememberNavController(); val start = remember { test ?: if (save.lang.isEmpty()) "language" else if (save.met) "home" else "hello" }
         val go: (String) -> Unit = { nav.navigate(it) { launchSingleTop = true } }
         val back: () -> Unit = { if (!nav.popBackStack()) nav.navigate("home") { popUpTo(0) } }
-        NavHost(nav, if (start in listOf("home", "hello", "me", "duo", "settings")) start else "home",
+        NavHost(nav, if (start in listOf("language", "home", "hello", "me", "duo", "settings")) start else "home",
             enterTransition = { scaleIn(spring(.75f, 380f), .86f) + fadeIn(tween(160)) }, exitTransition = { fadeOut(tween(140)) + scaleOut(tween(200), 1.08f) },
             popEnterTransition = { scaleIn(spring(.8f, 380f), 1.08f) + fadeIn(tween(160)) }, popExitTransition = { scaleOut(tween(200), .86f) + fadeOut(tween(140)) }) {
+            composable("language") { LanguageScreen { g.speak(it); nav.navigate(if (save.met) "home" else "hello") { popUpTo("language") { inclusive = true } } } }
             composable("hello") { HelloScreen { g.meet(it); nav.navigate("home") { popUpTo("hello") { inclusive = true } } } }
             composable("home") { HomeScreen(g, save, go) }
             composable("world/{k}") { WorldScreen(g, save, Kind.valueOf(it.arguments!!.getString("k")!!), go, back) }

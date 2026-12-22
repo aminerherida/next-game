@@ -62,6 +62,7 @@ object Verifier {
             }
             else -> {}
         }
+        if (l.kind == Kind.TWINS && Twins.alone(l)) out.add("the doors are useless")
         // Hints must lead to the end from the start.
         if (l.kind != Kind.SLIDE && l.kind != Kind.TWINS && l.kind != Kind.TILT && Solver.follow(l) == null) out.add("hints do not finish")
         return out

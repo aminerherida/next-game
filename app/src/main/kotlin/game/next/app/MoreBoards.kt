@@ -51,7 +51,7 @@ private fun DrawScope.digit(t: TextLayoutResult, o: Offset, c: Color) = drawText
                 val juice = remember(l.id) { IntArray(l.h) }
                 for (j in 0 until l.h) if (p.s[i * l.h + j] != 0) juice[j] = p.s[i * l.h + j]
                 val done = level(i) == l.h && (0 until l.h).all { p.s[i * l.h + it] == p.s[i * l.h] }
-                Canvas(Modifier.size(gw, gh).press(p.live, "Glass ${i + 1}") { tap(i) }) {
+                Canvas(Modifier.size(gw, gh).press(p.live, tr("Glass {0}", i + 1)) { tap(i) }) {
                     val x = size.width * .13f; val w = size.width - x * 2; val r = w * .3f; val top = size.height * .13f - lift * size.height * .08f; val h = size.height * .78f; val u = (h - r * .5f) / l.h
                     rotate(lift * 5f * (if (i % 2 == 0) 1 else -1), Offset(size.width / 2, top + h)) {
                         if (p.duo) drawRoundRect(Roles[i % 2 + 1], Offset(x - w * .02f, top + h - r * .2f), Size(w * 1.04f, r * .9f), CornerRadius(r * .4f))
@@ -110,7 +110,7 @@ private fun DrawScope.digit(t: TextLayoutResult, o: Offset, c: Color) = drawText
             }
         }
     }
-    Canvas(Modifier.fillMaxSize().then(drag).semantics { contentDescription = "Board. Drag the pieces onto it." }) {
+    Canvas(Modifier.fillMaxSize().then(drag).semantics { contentDescription = tr("Board. Drag the pieces onto it.") }) {
         drawRoundRect(l.kind.world.shade(.55f), Offset(ox - c * .14f, oy - c * .14f + c * .13f), Size(l.w * c + c * .28f, l.h * c + c * .28f), CornerRadius(c * .3f))
         drawRoundRect(l.kind.world.shade(.36f), Offset(ox - c * .14f, oy - c * .14f), Size(l.w * c + c * .28f, l.h * c + c * .28f), CornerRadius(c * .3f))
         for (i in l.grid.indices) drawRoundRect(l.kind.world.shade(.5f), Offset(ox + (i % l.w + .06f) * c, oy + (i / l.w + .06f) * c), Size(c * .88f, c * .88f), CornerRadius(c * .16f))
@@ -141,7 +141,7 @@ private fun DrawScope.digit(t: TextLayoutResult, o: Offset, c: Color) = drawText
             val a by animateFloatAsState(turned[0] * 90f, spring(.5f, 260f), label = "wheel"); val ok by animateFloatAsState(if (p.s[i] == 0) 1f else 0f, label = "ok")
             val k = if (p.duo) Roles[i % 2 + 1] else ShapeColors[i]
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Canvas(Modifier.size(z).press(p.live, "Wheel ${i + 1}") { p.onMove(Move(i)) }) {
+                Canvas(Modifier.size(z).press(p.live, tr("Wheel {0}", i + 1)) { p.onMove(Move(i)) }) {
                     val r = size.width * .37f
                     fun gear(c: Color, o: Offset) { for (t in 0 until 12) rotate(a + t * 30f, o) { drawRoundRect(c, Offset(o.x - r * .13f, o.y - r * 1.16f), Size(r * .26f, r * .4f), CornerRadius(r * .07f)) }; drawCircle(c, r, o) }
                     gear(k.shade(.45f), center + Offset(0f, r * .15f)); gear(k, center)
@@ -178,7 +178,7 @@ private fun DrawScope.digit(t: TextLayoutResult, o: Offset, c: Color) = drawText
     }
     val w = with(d) { ((l.w + left) * c).toDp() }; val h = with(d) { ((l.h + top) * c).toDp() }
     Box(Modifier.size(w, h)) {
-        Canvas(Modifier.fillMaxSize().then(paint).semantics { contentDescription = "Grid. Tap to fill, tap again to cross out, drag to paint." }) {
+        Canvas(Modifier.fillMaxSize().then(paint).semantics { contentDescription = tr("Grid. Tap to fill, tap again to cross out, drag to paint.") }) {
             val o = Offset(left * c, top * c)
             for (y in 0 until l.h) { val ok = Hide.runs(List(l.w) { p.s[y * l.w + it] }) == Hide.row(l, y); drawRoundRect(Color.White.copy(if (ok) .06f else .16f), Offset(0f, o.y + (y + .05f) * c), Size(o.x - c * .1f, c * .9f), CornerRadius(c * .25f))
                 rows[y].forEachIndexed { j, n -> digit(num[n], Offset(o.x - c * (.45f + (rows[y].size - 1 - j) * .6f), o.y + (y + .5f) * c), if (ok) Color.White.copy(.35f) else Color.White) } }
@@ -209,7 +209,7 @@ private fun DrawScope.digit(t: TextLayoutResult, o: Offset, c: Color) = drawText
 /** A screen between two players: only its owner lifts it. */
 @Composable private fun Cover(owner: Int, m: Modifier) {
     var held by remember { mutableStateOf(false) }; val a by animateFloatAsState(if (held) 0f else 1f, tween(130), label = "cover")
-    Canvas(m.semantics { contentDescription = "Hold to peek" }.pointerInput(Unit) { detectTapGestures(onPress = { held = true; tryAwaitRelease(); held = false }) }) {
+    Canvas(m.semantics { contentDescription = tr("Hold to peek") }.pointerInput(Unit) { detectTapGestures(onPress = { held = true; tryAwaitRelease(); held = false }) }) {
         if (a > 0f) { drawRoundRect(Roles[owner].copy(a), cornerRadius = CornerRadius(14.dp.toPx())); hero(owner - 1, Color.White.copy(a), center, min(size.width * .6f, size.height * .42f), look = Offset(0f, .8f)) }
     }
 }
@@ -230,7 +230,7 @@ private fun DrawScope.digit(t: TextLayoutResult, o: Offset, c: Color) = drawText
         awaitEachGesture { val f = awaitFirstDown(); var last = cell(f.position); reach(last); f.consume()
             while (true) { val e = awaitPointerEvent().changes.firstOrNull { it.pressed } ?: break; val t = cell(e.position); if (t != last) { last = t; reach(t) }; e.consume() } }
     }
-    Canvas(Modifier.fillMaxSize().tray(Paper, 12.dp).then(pull).semantics { contentDescription = "Grid. Drag from number 1." }) {
+    Canvas(Modifier.fillMaxSize().tray(Paper, 12.dp).then(pull).semantics { contentDescription = tr("Grid. Drag from number 1.") }) {
         fun mid(i: Int) = Offset((i % l.w + .5f) * c, (i / l.w + .5f) * c)
         for (i in 0 until l.w * l.h) { val k = if (p.duo) Roles[(i % l.w + i / l.w) % 2 + 1].copy(.3f) else if ((i % l.w + i / l.w) % 2 == 0) Sand else Sand.shade(.05f)
             drawRoundRect(k, mid(i) - Offset(c * .47f, c * .47f), Size(c * .94f, c * .94f), CornerRadius(c * .2f)); if (i !in p.s && i !in l.extra) drawCircle(Ink.copy(.16f), c * .06f, mid(i)) }

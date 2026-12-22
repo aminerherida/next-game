@@ -5,7 +5,8 @@ adb install -r debug.apk
 shot() { adb exec-out screencap -p > $O/$1.png; }
 open() { adb shell am force-stop $P; adb shell "am start -W -n $P/.MainActivity $1" >/dev/null; sleep ${2:-5}; }
 adb logcat -c
-open "" 6; shot 00-hello
+open "" 6; shot 00-language
+adb shell input tap 540 1700; sleep 3; shot 00-hello
 adb shell input tap 540 1790; sleep 3; shot 01-learn
 for r in home duo me settings; do open "--es route $r"; shot 02-$r; done
 open "--es route home" 3; adb shell input swipe 540 1900 540 500 400; sleep 2; shot 03-home-down
@@ -20,7 +21,7 @@ open "--es route home" 3; shot 20-home-after
 adb shell monkey -p $P --pct-syskeys 0 --throttle 60 -s 7 2500 > out/monkey.log 2>&1; tail -3 out/monkey.log
 adb shell dumpsys gfxinfo $P | grep -E "Total frames|Janky|percentile" > out/frames.log
 # Real fingers: solve the first lesson by dragging, on the screen a new player sees.
-adb shell pm clear $P; open "" 6; adb shell input tap 540 1790; sleep 3
+adb shell pm clear $P; open "" 6; adb shell input tap 540 1700; sleep 3; adb shell input tap 540 1790; sleep 3
 # Board cells measured on the 1080 x 2400 screen: 4 columns, 3 rows.
 X=(195 420 645 870); Y=(1055 1280 1500)
 drag() { adb shell input swipe ${X[$1]} ${Y[$2]} ${X[$3]} ${Y[$4]} 600; sleep 1; }
@@ -35,6 +36,16 @@ open "--es route play/pour-1-1/solo" 6; adb shell input tap 200 1000; sleep 1; s
 open "--es route play/hide-2-1/solo --ez auto true" 0; for i in 1 2 3 4 5 6 7 8; do shot 49-reveal-$i; done
 open "--es route home" 5; adb shell input swipe 540 2000 540 400 300; adb shell input swipe 540 2000 540 900 600; sleep 3; shot 47-home-middle
 open "--es route world/HIDE" 6; shot 48-world-hide
+# Every screen in French and Spanish: longer words must still fit.
+for g in fr es; do
+  for r in language hello home duo me settings world/SLIDE world/SPOT play/hide-2-1/duo play/echo-1-1/duo play/vault-2-1/duo play/clock-1-1/solo; do open "--es lang $g --es route $r" 5; shot 50-$g-${r//\//_}; done
+  open "--es lang $g --es route home" 4; for i in 1 2 3; do adb shell input swipe 540 2000 540 500 500; sleep 2; shot 51-$g-home-$i; done
+  open "--es lang $g --es route play/twins-1-2/duo --ez auto true" 9; shot 52-$g-won
+done
+# Change the language by hand in the settings, then restart: it must be remembered.
+open "--es lang en --es route settings" 5; adb shell input tap 540 500; sleep 2; shot 53-settings-tapped
+open "--es route settings" 5; shot 54-settings-restarted
+adb shell "am start -W -n $P/.MainActivity --es lang en" >/dev/null; sleep 2
 # Random fingers on every kind of board.
 for k in twins tilt slide pulse flow prism echo vault balance spot pour fit clock hide thread; do
   open "--es route play/$k-2-2/$([ $((RANDOM % 2)) = 0 ] && echo duo || echo solo)" 4
@@ -42,7 +53,7 @@ for k in twins tilt slide pulse flow prism echo vault balance spot pour fit cloc
 done
 grep -c "Events injected: 500" out/monkey3.log
 # The optimised build is the one people install: make sure it starts, plays and stays smooth.
-adb logcat -d -b crash > out/crash0.log; adb logcat -d | grep -E "FATAL|ANR in $P" >> out/crash0.log; adb uninstall $P; adb install next-test.apk; open "" 6; shot 30-release-hello
+adb logcat -d -b crash > out/crash0.log; adb logcat -d | grep -E "FATAL|ANR in $P" >> out/crash0.log; adb uninstall $P; adb install next-test.apk; open "" 6; shot 30-release-language; adb shell input tap 540 1937; sleep 3; shot 30-release-hello
 adb shell input tap 540 1790; sleep 3; shot 31-release-learn
 adb shell monkey -p $P --pct-syskeys 0 --throttle 60 -s 11 2500 > out/monkey2.log 2>&1; tail -2 out/monkey2.log
 adb shell dumpsys gfxinfo $P | grep -E "Total frames|Janky frames:|50th percentile" >> out/frames.log
