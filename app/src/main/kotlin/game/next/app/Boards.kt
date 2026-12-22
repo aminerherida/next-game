@@ -138,6 +138,7 @@ private val Gates get() = listOf(Ruby, Mint, Violet, Rose, Sun)
             when {
                 (g == 4 || g == 5) && team -> { piece("pass_${g - 4}", x, y, c); mark(g - 4, Color.White, Offset(x + c / 2, y + c / 2), c * .26f) }
                 (g == 6 || g == 7) && team -> when (Team.ground(l, s, i)) { 0 -> piece("crack", x, y, c); 1 -> piece("hole", x, y, c); else -> { piece("hole", x, y, c); piece("filled", x, y, c) } }
+                g in 30..33 -> oneWay(x, y, c, g - 30, b)
                 g == 2 || g == 3 -> { drawCircle(colors[g - 2].copy(.16f + .14f * b), c * (.42f + .06f * b), Offset(x + c / 2, y + c / 2)); piece("home_${g - 2}", x, y, c); mark(g - 2, Color.White, Offset(x + c / 2, y + c * .47f), c * .22f) }
             }
         }
@@ -147,7 +148,7 @@ private val Gates get() = listOf(Ruby, Mint, Violet, Rose, Sun)
                     g == 1 -> piece(wall, x, y, c)
                     g in 10..19 -> { val on = (0 until if (team) l.extra.size else 2).any { s[it] == i }
                         piece("plate_${g - 10}_${if (on) "down" else "up"}", x, y, c); shape(g - 9, Color.White.copy(.95f), Offset(x + c / 2, y + c * if (on) .43f else .37f), c * .13f) }
-                    g >= 20 -> { val a = open[g - 20].coerceIn(0f, 1f); piece("door_${g - 20}_open", x, y, c, a); piece("door_${g - 20}_shut", x, y, c, 1 - a)
+                    g in 20..29 -> { val a = open[g - 20].coerceIn(0f, 1f); piece("door_${g - 20}_open", x, y, c, a); piece("door_${g - 20}_shut", x, y, c, 1 - a)
                         if (a < .5f) shape(g - 19, Color.White.copy(.95f), Offset(x + c / 2, y + c * .3f), c * .14f) }
                 }
             }
@@ -168,6 +169,14 @@ private val Gates get() = listOf(Ruby, Mint, Violet, Rose, Sun)
     }
     if (p.coach && p.live) p.trail.firstOrNull()?.let { m -> val n = p.trail.takeWhile { it == m }.size; val q = s[m.a]
         Guide({ Offset((q % l.w + .5f) * it, (q / l.w + .4f) * it) }, { Offset((q % l.w + .5f + DX[m.b] * n) * it, (q / l.w + .4f + DY[m.b] * n) * it) }, cell) }
+}
+
+/** A dark road tile with two bright chevrons that run the way one may go. */
+private fun DrawScope.oneWay(x: Float, y: Float, c: Float, d: Int, b: Float) {
+    slab(x + c * .07f, y + c * .06f, c * .86f, c * .82f, Color(0xFF45406B), c * .2f, c * .06f)
+    val o = Offset(x + c / 2, y + c * .47f)
+    rotate(d * 90f, o) { for (i in 0..1) { val q = o.y + c * (.2f - .26f * i - .05f * b)
+        drawPath(Path().apply { moveTo(o.x - c * .22f, q); lineTo(o.x, q - c * .19f); lineTo(o.x + c * .22f, q) }, Sun.copy(if (i == 0) .6f + .4f * (1 - b) else .6f + .4f * b), style = Stroke(c * .1f, cap = StrokeCap.Round, join = StrokeJoin.Round)) } }
 }
 
 private fun isOpen(l: Level, s: IntArray, c: Int) = if (l.kind == Kind.TEAM) Team.open(l, s, c) else Twins.open(l, s, c)

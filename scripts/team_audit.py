@@ -8,13 +8,14 @@ def step(w, h, g, s, who, d):
     if not (0 <= x < w and 0 <= y < h): return None
     t = y * w + x; o = at[1 - who]
     def opened(c, skip): return any(g[q] == 10 + c for z, q in enumerate((at[0], at[1])) if z != who) or any(g[b] == 10 + c for b in box if b != skip)
+    if g[t] == 30 + (d + 2) % 4 or g[a] == 30 + (d + 2) % 4: return None
     if t == o or g[t] == 1 or g[t] == 5 - who or t in hole: return None
-    if g[t] >= 20 and t not in box and not opened(g[t] - 20, None): return None
+    if 20 <= g[t] < 30 and t not in box and not opened(g[t] - 20, None): return None
     if t in box:
         X, Y = x + D[d][0], y + D[d][1]
         if not (0 <= X < w and 0 <= Y < h) or t in thin: return None
         u = Y * w + X
-        if u in box or u == o or 1 <= g[u] <= 5 or g[u] >= 20 and not opened(g[u] - 20, t): return None
+        if u in box or u == o or 1 <= g[u] <= 5 or g[u] == 30 + (d + 2) % 4 or 20 <= g[u] < 30 and not opened(g[u] - 20, t): return None
         box = box - {t}
         if u in hole: hole = hole - {u}
         else: box = box | {u}
@@ -43,8 +44,10 @@ def draw(w, h, g, s):
     for y in range(h):
         r = ''
         for c in range(y * w, y * w + w):
-            v = g[c]; r += ' ' + ('?' if c == s[0][0] else '!' if c == s[0][1] else 'C' if c in s[1] else '#' if v == 1 else 'q' if v == 2 else 'e' if v == 3 else 'x' if v in (4, 5) else '~' if c in s[2] else 'O' if c in s[3] else 'abcd'[v - 10] if 10 <= v < 20 else 'ABCD'[v - 20] if v >= 20 else '.')
+            v = g[c]; r += ' ' + ('?' if c == s[0][0] else '!' if c == s[0][1] else 'C' if c in s[1] else '#' if v == 1 else 'q' if v == 2 else 'e' if v == 3 else 'x' if v in (4, 5) else '~' if c in s[2] else 'O' if c in s[3] else 'abcd'[v - 10] if 10 <= v < 20 else '^>v<'[v - 30] if v >= 30 else 'ABCD'[v - 20] if v >= 20 else '.')
         print(r)
+def one(q):
+    way, _ = solve(*q[1:4], start(*q[1:])); return None if way and way != 'too big' else (q[0], way or 'none')
 if __name__ == '__main__':
     if len(sys.argv) > 2:
         for i, w, h, g, x in rows('levels.txt'):
@@ -54,9 +57,7 @@ if __name__ == '__main__':
                     b = s[1]; s = step(w, h, g, s, who, d); print('?!'[who], N[d], '(pousse la caisse)' if s[1] != b else '')
                 draw(w, h, g, s)
         sys.exit()
-    k = 0; bad = []
-    for f in ('levels.txt', 'multi.txt'):
-        for i, w, h, g, x in rows(f):
-            k += 1; way, n = solve(w, h, g, start(w, h, g, x))
-            if not way or way == 'too big': bad.append((i, 'none' if not way else way))
-    print(k, 'teamwork levels solved again from the bare board; without answer:', bad); sys.exit(bool(bad))
+    from multiprocessing import Pool
+    todo = [(i, w, h, g, x) for f in ('levels.txt', 'multi.txt') for i, w, h, g, x in rows(f)]
+    with Pool(3) as p: bad = [r for r in p.imap_unordered(one, todo, 20) if r]
+    print(len(todo), 'teamwork levels solved again from the bare board; without answer:', bad); sys.exit(bool(bad))

@@ -38,7 +38,7 @@ fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
 /** Games where a move can spoil the board. */
 private val Traps = listOf(Kind.TEAM, Kind.TILT, Kind.POUR, Kind.TWINS, Kind.MAZE)
 /** Seconds on a level before a bulb is offered. */
-const val GIFT = 90
+const val GIFT = 120
 
 private fun tip(k: Kind) = when (k) {
     Kind.TWINS -> "Work backwards. Which door is last, and who has to stand still for it?"
@@ -100,8 +100,9 @@ const val EVERY = 90
 
     // Every crate pushed or floor broken can be taken back, one after the other, for free.
     val undo = remember(l.id) { mutableStateListOf<IntArray>() }; var ask by remember(l.id) { mutableStateOf(false) }
+    var told by remember(l.id) { mutableStateOf(false) }
     fun act(m: Move): Boolean {
-        val n = r.apply(l, s, m) ?: return false
+        val n = r.apply(l, s, m) ?: run { if (r == Team && !demo && !told && Team.wrongWay(l, s, m)) { told = true; say = tr("Not against the arrow!"); talking = true }; return false }
         if (r == Team && !demo && Team.lasting(s, n)) undo.add(s)
         val bad = r.strikes(l, n) > r.strikes(l, s); val round = l.kind == Kind.SPOT && n[0] > s[0]
         s = n; trail = if (trail.firstOrNull() == m) trail.drop(1) else emptyList(); hint = trail.firstOrNull(); if (demo) return true
@@ -116,8 +117,8 @@ const val EVERY = 90
     }
     LaunchedEffect(l.id, s, guided > 0) { if (guided > 0 && !won) { val m = withContext(Dispatchers.Default) { r.next(l, s) }; if (m == null) guided = 0 else hint = m } }
     // Nobody stays blocked: after a while on a level a bulb is offered, then another one every minute.
-    var gift by rememberSaveable(l.id) { mutableIntStateOf(GIFT) }; val free = morph == null && seconds >= gift
-    LaunchedEffect(free) { if (free && !won && save.bulbs == 0) { say = tr("Stuck? Tap the bulb, this one is on me!"); talking = true } }
+    var gift by rememberSaveable(l.id) { mutableIntStateOf(GIFT) }; val free = morph == null && seconds >= gift && save.bulbs == 0
+    LaunchedEffect(free) { if (free && !won) { say = tr("Stuck? Tap the bulb, this one is on me!"); talking = true } }
     fun askHint() {
         if (hint != null) { talking = true; return }
         // The bulb shows a move and costs one bulb and one star. The written tip is free: it belongs to the hero.

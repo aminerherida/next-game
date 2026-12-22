@@ -2,7 +2,8 @@ package next.engine
 
 /**
  * Two heroes, crates to push, doors, holes and thin floor.
- * Grid: 0 floor, 1 wall, 2 Huh's home, 3 Aha's home, 4 only Huh, 5 only Aha, 6 cracked, 7 hole, 10+c plate, 20+c door.
+ * Grid: 0 floor, 1 wall, 2 Huh's home, 3 Aha's home, 4 only Huh, 5 only Aha, 6 cracked, 7 hole, 10+c plate, 20+c door,
+ * 30+d one way: nobody and no crate moves against direction d, neither onto the square nor off it.
  * Extra: Huh, Aha, crates. State: the same (-1 for a crate that filled a hole), then one number per cracked cell or hole:
  * 0 cracked, 1 hole, 2 filled. Move(who, direction).
  */
@@ -24,20 +25,25 @@ object Team : Rules {
     private fun beside(l: Level, p: Int, d: Int): Int { val x = p % l.w + DX[d]; val y = p / l.w + DY[d]; return if (x < 0 || y < 0 || x >= l.w || y >= l.h) -1 else y * l.w + x }
     private fun crate(l: Level, s: IntArray, cell: Int): Int { for (i in 2 until l.extra.size) if (s[i] == cell) return i; return -1 }
 
+    fun door(g: Int) = g in 20..29
+    private fun against(l: Level, cell: Int, d: Int) = l.grid[cell] == 30 + (d + 2) % 4
+    /** The only thing that forbids [m] may be the arrow under one's feet or in front. */
+    fun wrongWay(l: Level, s: IntArray, m: Move) = beside(l, s[m.a], m.b).let { t -> t >= 0 && (against(l, t, m.b) || against(l, s[m.a], m.b)) }
+
     override fun apply(l: Level, s: IntArray, m: Move): IntArray? {
         if (m.a !in 0..1 || m.b !in 0..3) return null
         val p = s[m.a]; val t = beside(l, p, m.b)
-        if (t < 0 || t == s[1 - m.a]) return null
+        if (t < 0 || t == s[1 - m.a] || against(l, t, m.b) || against(l, p, m.b)) return null
         val g = l.grid[t]
         if (g == 1 || (g == 4 && m.a == 1) || (g == 5 && m.a == 0) || ground(l, s, t) == 1) return null
         val c = crate(l, s, t)
-        if (c < 0 && g >= 20 && !open(l, s, g - 20, m.a)) return null
+        if (c < 0 && door(g) && !open(l, s, g - 20, m.a)) return null
         val r = s.copyOf()
         if (c >= 0) {
             val u = beside(l, t, m.b)
-            if (u < 0 || u == s[1 - m.a] || crate(l, s, u) >= 0) return null
+            if (u < 0 || u == s[1 - m.a] || crate(l, s, u) >= 0 || against(l, u, m.b)) return null
             val q = l.grid[u]
-            if (q in 1..5 || (q >= 20 && !open(l, s, q - 20, m.a, c))) return null
+            if (q in 1..5 || (door(q) && !open(l, s, q - 20, m.a, c))) return null
             // Thin floor breaks as soon as the crate leaves it: there is nothing left to step on.
             if (ground(l, s, t) == 0) return null
             if (ground(l, s, u) == 1) { r[c] = -1; dig(l, r, u, 2) } else r[c] = u
@@ -96,7 +102,7 @@ object Team : Rules {
         fun same(x: Level) = solve(x)?.let { it.turns >= best.turns && it.moves.size >= best.moves.size } == true
         val out = ArrayList<String>()
         for (i in 2 until l.extra.size) if (same(l.copy(extra = l.extra.filterIndexed { k, _ -> k != i }))) out.add("crate $i is useless")
-        for (i in l.grid.indices) if (l.grid[i] in 10..29 && same(l.copy(grid = l.grid.mapIndexed { k, v -> if (k == i) 0 else v }))) out.add("cell $i is useless")
+        for (i in l.grid.indices) if (l.grid[i] in 10..33 && same(l.copy(grid = l.grid.mapIndexed { k, v -> if (k == i) 0 else v }))) out.add("cell $i is useless")
         return out
     }
 }

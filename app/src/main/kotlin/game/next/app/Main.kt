@@ -109,8 +109,8 @@ class Game(app: Application) : AndroidViewModel(app) {
     fun win(l: Level, stars: Int, seconds: Int, duo: Boolean, daily: Boolean, road: String, stop: Int): Prize {
         val s = save.value; val t = s.on(road); val old = (if (stop > 0) t.road[stop] else s.stars[l.id]) ?: 0; val had = s.best[l.id]; val first = daily && s.lastDaily != today
         val gain = (if (old > 0) 0 else Score.xp(l, stars, seconds) * if (duo) DUO_XP else 1) + if (first) 50 else 0; val step = stop > 0 && stop == t.reached + 1
-        // One bulb for the daily challenge, one for each new rank, two in the chest at every tenth stop.
-        val more = (if (first) 1 else 0) + Score.rank(s.xp + gain).first - s.rank + if (step && stop % 10 == 0) CHEST else 0
+        // Bulbs stay rare: one for the daily challenge, one for every second rank, one in the chest at every tenth stop.
+        val more = (if (first) 1 else 0) + Score.rank(s.xp + gain).first / 2 - s.rank / 2 + if (step && stop % 10 == 0) CHEST else 0
         edit { p ->
             if (stop > 0) p[kept(road)] = text(t.won + ("$stop" to maxOf(old, stars))) else { p[sStars] = text(s.stars + (l.id to maxOf(old, stars))); p[sBest] = text(s.best + (l.id to minOf(had ?: 9999, seconds))) }
             p[iXp] = s.xp + gain

@@ -1,6 +1,10 @@
 #!/bin/bash
 # Opens every screen on an emulator, plays every kind of level, takes pictures and looks for crashes.
 P=game.next.app; O=out/shots; mkdir -p $O
+# Two levels of the adventure with one-way squares, and the first levels of the road, wherever they are today.
+ARROWS=$(python3 -c "
+r={l.split('|')[0]:l.split('|') for l in open('app/src/main/assets/levels.txt',encoding='utf8')}
+print(*[i for i in open('app/src/main/assets/adventure.txt').read().split() if any(int(c)>=30 for c in r[i][6].split(','))][:60:20])"); read ARROW1 ARROW2 ARROW3 <<< "$ARROWS"; ROAD=$(sed -n '6p;16p;18p;25p' app/src/main/assets/adventure.txt | tr '\n' ' ')
 adb install -r debug.apk
 # The launcher of the emulator is slow to start; its complaints must not cover our screens.
 adb shell settings put global hide_error_dialogs 1; adb shell settings put secure anr_show_background 0
@@ -15,7 +19,16 @@ adb() {
   return $r
 }
 shot() { adb exec-out screencap -p > $O/$1.png; }
-open() { adb shell am force-stop $P; adb shell "am start -W -n $P/.MainActivity $1" >/dev/null; sleep ${2:-5}; }
+# Levels thrown out leave gaps in the numbers: the next one of the same difficulty is opened instead.
+real() { python3 - "$1" <<'PY'
+import re,sys
+h=[l.split('|')[0] for f in ('levels.txt','multi.txt') for l in open('app/src/main/assets/'+f,encoding='utf8')]; s=set(h); num=lambda i:int(i.split('-')[2])
+def fix(m):
+    i=m[0]; p=i.rsplit('-',1)[0]+'-'; return i if i in s else min((j for j in h if j.startswith(p)),key=lambda j:(num(j)<num(i),num(j)))
+print(re.sub(r'(?:team|multi)-\d-\d+',fix,sys.argv[1]))
+PY
+}
+open() { adb shell am force-stop $P; adb shell "am start -W -n $P/.MainActivity $(real "$1")" >/dev/null; sleep ${2:-5}; }
 # Writes down what is on the page. A page that moves too much is asked again, and an old answer is never used.
 look() { rm -f out/ui.xml; for t in 1 2 3 4 5; do adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml 2>/dev/null > out/ui.xml; if grep -q "responding" out/ui.xml; then adb shell input tap $(python3 -c "import re;t=open('out/ui.xml',encoding='utf8').read();n=[n for n in re.findall(r'<node [^>]*>',t) if 'text=\"Wait\"' in n];a=list(map(int,re.findall(r'\d+',re.search(r'bounds=\"([^\"]*)\"',n[0])[1]))) if n else [0,0,2,2];print((a[0]+a[2])//2,(a[1]+a[3])//2)"); echo "SYSTEM POPUP" >> out/taps.log; sleep 2; continue; fi; grep -q "<node" out/ui.xml && return; sleep 1; done; echo "NO PAGE" >> out/taps.log; }
 # Taps the thing that carries this name (its text or its spoken label), wherever the page puts it.
@@ -88,7 +101,7 @@ elif l[1]=='SLIDE':
     b=box([n for n in nodes if 'Drag the blocks' in n][0]); c=(b[2]-b[0])/6; x=list(map(int,l[7].split(','))); at=[x[i*4+(1 if x[i*4+3] else 0)] for i in range(len(x)//4)]
     for q in l[8].split(','):
         i,d=map(int,q.split(':')); up=x[i*4+3]; X=(x[i*4]+.5)*c if up else (at[i]+.5)*c; Y=(at[i]+.5)*c if up else (x[i*4+1]+.5)*c; at[i]+=d; print('swipe',int(b[0]+X),int(b[1]+Y),int(b[0]+X+(0 if up else d*c)),int(b[1]+Y+(d*c if up else 0)),300)
-elif l[1]=='TEAM':
+elif l[1] in ('TEAM','TWINS','MAZE'):
     # One drag for every step, starting on the hero who has to move.
     b=box([n for n in nodes if 'Drag Huh or Aha' in n][0]); c=(b[2]-b[0])/w; at=[int(a) for a in l[7].split(',')][:2]; P=lambda i:(int(b[0]+(i%w+.5)*c),int(b[1]+(i//w+.5)*c))
     for q in l[8].split(','):
@@ -98,7 +111,7 @@ else:
     for i in range(1,len(p)):
         if i==len(p)-1 or p[i+1]-p[i]!=p[i]-p[i-1]: print('swipe',*at(p[a]),*at(p[i]),150); a=i
 PY
-for id in flow-2-1 flow-3-1 thread-2-1 fil-1-1 fil-2-90 fil-5-400 slide-2-1 team-1-1 team-2-17 multi-3-5; do open "--es lang en --es theme clay --es route play/$id/solo" 5; look
+for id in flow-2-1 flow-3-1 thread-2-1 fil-1-1 fil-2-90 fil-5-400 slide-2-1 $ROAD $ARROW1 $ARROW2 $ARROW3 multi-3-5; do id=$(real $id); open "--es lang en --es theme clay --es route play/$id/solo" 5; look
   python3 /tmp/win.py $id > /tmp/do.txt; while read -r line; do adb shell input $line </dev/null; sleep .4; done < /tmp/do.txt; sleep 4; shot 47-fingers-$id
   look; if grep -q "Next?!" out/ui.xml; then echo "WON BY FINGERS $id" >> out/fingers.log; else echo "NOT WON $id" >> out/fingers.log; fi; done
 for d in 1 2 4 5; do open "--es route play/maze-$d-1/duo" 5; shot 60-maze-$d; done
@@ -142,7 +155,14 @@ open "$F --es route multi/multi-3-5/0 --ez auto true" 11; shot 91-fr-multi-won; 
 open "$F --es route multi/multi-4-9/1" 1; shot 93-fr-change-hello; sleep 6; shot 94-fr-change-start; sleep 80; for i in 1 2 3 4 5 6 7 8; do shot 95-fr-change-$i; sleep 2; done
 open "$F --es route duo" 4; tapon "Jouer à deux"; sleep 5; shot 96-fr-drawn
 open "$F --es route play/tilt-2-1/solo" 16; tapon Astuce; sleep 2; shot 56-fr-tip
-open "$F --es route play/team-2-17/duo" 16; tapon Astuce; sleep 2; shot 56-fr-tip-team; sleep 90; shot 56-fr-gift; tapon Indice; sleep 3; shot 56-fr-gift-used
+open "$F --es route play/team-2-17/duo" 16; tapon Astuce; sleep 2; shot 56-fr-tip-team
+# A bulb is only offered when none is left: spend them all first.
+for i in 1 2 3 4 5 6 7 8 9; do open "$F --es route play/tilt-2-$(( i % 3 + 1 ))/solo" 4; tapon Indice; sleep 1; done
+open "$F --es route play/team-2-17/duo" 6; tapon Indice; sleep 2; shot 56-fr-no-bulb; sleep 122; shot 56-fr-gift; tapon Indice; sleep 3; shot 56-fr-gift-used
+# The one-way squares: the lesson, then real levels.
+open "$F --es route play/$ARROW1/solo --ez teach true" 6; for i in 1 2 3 4 5 6 7 8; do look; grep -q "Sens unique" out/ui.xml && break; tapon Passer; sleep 2; done; shot 61-fr-arrow-lesson
+for i in $ARROW1 $ARROW2; do open "$F --es route play/$i/solo" 5; shot 61-fr-arrow-$i; done; open "--es theme candy --es route play/$ARROW2/solo" 5; shot 61-candy-arrow
+for n in 5 7 11 12 16 18 21 25; do open "$F --es route trip/team/$n" 5; shot 62-fr-road-$n; done
 for r in language style hello home duo me settings journey; do open "--es lang es --es theme candy --es route $r" 5; shot 57-es-$r; done
 adb logcat -d | grep -o "CUT .*" | sort -u > out/cut.log
 # Change the language by hand in the settings, then restart: it must be remembered.

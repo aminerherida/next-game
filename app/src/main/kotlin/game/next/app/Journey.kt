@@ -20,7 +20,7 @@ import kotlin.math.sin
 class Stop(val n: Int, val level: Level) { val chest get() = n % 10 == 0 }
 
 const val DUO_XP = 5
-const val CHEST = 2
+const val CHEST = 1
 private const val WORLD = 50
 /** Where stop [n] stands on the winding road, from 0 to 1. */
 private fun side(n: Int) = .5f + .28f * sin(n * .8f)
@@ -83,7 +83,7 @@ private fun side(n: Int) = .5f + .28f * sin(n * .8f)
             if (now) Hero(save.outfit.hero, Skins[save.outfit.color], Modifier.size(70.dp, 104.dp), Offset(if (x < .5f) -1f else 1f, 0f), hat = save.outfit.hat, eyes = save.outfit.eyes, tappable = true)
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 if (now) Chip(tr(s.level.kind.title), Paper)
-                if (s.chest && !done) Row(verticalAlignment = Alignment.CenterVertically) { Icon3("chest", 54.dp); if (now) Chip(tr("+{0} bulbs", CHEST), Ruby) }
+                if (s.chest && !done) Row(verticalAlignment = Alignment.CenterVertically) { Icon3("chest", 54.dp); if (now) Chip(tr("+{0} bulb", CHEST), Ruby) }
             }
         }
     }

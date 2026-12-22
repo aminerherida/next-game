@@ -506,3 +506,7 @@ See? It broke behind you. Nobody can come back this way.|Tu vois ? Il s'est cas
 This floor is cracked. It holds one time only, then it breaks behind you.|Ce sol est fissuré. Il tient une seule fois, puis il casse derrière toi.|Este suelo está agrietado. Aguanta una vez y luego se rompe detrás de ti.
 Only Huh may walk on orange squares.|Seul Huh peut marcher sur les cases orange.|Solo Huh puede pisar las casillas naranjas.
 And only Aha may walk on blue ones. Crates can't go on either.|Et seul Aha peut marcher sur les bleues. Les caisses n'y vont pas non plus.|Y solo Aha puede pisar las azules. Las cajas tampoco pueden.
+One way only|Sens unique|Sentido único
+Never against the arrow. The top one says no: take the bottom one.|Jamais à contresens de la flèche. Celle du haut dit non : passe par celle du bas.|Nunca en contra de la flecha. La de arriba dice no: pasa por la de abajo.
+Through! And there is no coming back. Crates obey the arrows too.|C'est passé ! Et on ne revient pas en arrière. Les caisses obéissent aussi aux flèches.|¡Listo! Y no hay vuelta atrás. Las cajas también obedecen a las flechas.
+Not against the arrow!|Pas à contresens de la flèche !|¡No en contra de la flecha!

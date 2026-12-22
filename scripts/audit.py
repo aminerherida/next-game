@@ -18,13 +18,13 @@ def team(f):
         for who, d in m:
             def opened(c, *no): return any(g[q] == 10 + c for q in [at[z] for z in (0, 1) if z not in no] + [b for j, b in enumerate(box) if b is not None and j + 2 not in no])
             a = at[who]; t = go(a, d)
-            if t is None or t == at[1 - who] or g[t] == 1 or g[t] == 4 + (1 - who) or t in hole: ok = False; break
+            if t is None or 30 + (d + 2) % 4 in (g[t], g[a]) or t == at[1 - who] or g[t] == 1 or g[t] == 4 + (1 - who) or t in hole: ok = False; break
             if t in box:
                 j = box.index(t); u = go(t, d)
-                if u is None or u in box or u == at[1 - who] or 1 <= g[u] <= 5 or g[u] >= 20 and not opened(g[u] - 20, who, j + 2) or t in thin: ok = False; break
+                if u is None or u in box or u == at[1 - who] or 1 <= g[u] <= 5 or 30 <= g[u] == 30 + (d + 2) % 4 or 20 <= g[u] < 30 and not opened(g[u] - 20, who, j + 2) or t in thin: ok = False; break
                 pushed.add(j); box[j] = u
                 if u in hole: hole.discard(u); box[j] = None
-            elif g[t] >= 20 and not opened(g[t] - 20, who): ok = False; break
+            elif 20 <= g[t] < 30 and not opened(g[t] - 20, who): ok = False; break
             if a in thin: thin.discard(a); hole.add(a)
             at[who] = t
         if not ok or [g[c] for c in at] != [2, 3] or {q for q, _ in m} != {0, 1} or f.startswith('multi') and len(pushed) < 2: bad.append(i)

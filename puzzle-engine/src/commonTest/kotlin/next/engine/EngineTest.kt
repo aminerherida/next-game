@@ -62,6 +62,15 @@ class EngineTest {
         while (!Flow.solved(l, s)) { s = Flow.apply(l, s, Flow.next(l, s)!!)!!; assertTrue(++n < 20) }
     }
 
+    @Test fun nothingMovesAgainstAnArrow() {
+        // Huh, crate, arrow to the right, floor, Huh's home / Aha at home
+        val l = Level("t", Kind.TEAM, 1, "t", 5, 2, listOf(0, 0, 31, 0, 2, 3, 1, 0, 1, 1), listOf(0, 5, 1), emptyList())
+        var s = Team.initial(l); repeat(2) { s = assertNotNull(Team.apply(l, s, Move(0, 1))) }; assertEquals(listOf(2, 5, 3), s.toList())
+        assertNull(Team.apply(l, s, Move(0, 3)), "stepping off backwards"); assertNotNull(Team.apply(l, s, Move(0, 2)), "sideways is fine")
+        assertNull(Team.apply(l, intArrayOf(3, 5, 1), Move(0, 3)), "stepping on backwards")
+        assertNull(Team.apply(l, intArrayOf(4, 5, 3), Move(0, 3)), "a crate obeys too"); assertTrue(Team.wrongWay(l, s, Move(0, 3)))
+    }
+
     @Test fun aDoorNeedsAFriend() {
         // Huh, plate, door, home of Huh / Aha, home of Aha
         val l = Level("t", Kind.TWINS, 1, "t", 4, 2, listOf(0, 10, 20, 2, 0, 10, 0, 3), listOf(0, 4), emptyList())

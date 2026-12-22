@@ -35,14 +35,16 @@ val Lessons = listOf(
         if (s[0] > 7) tr("See? It broke behind you. Nobody can come back this way.") else tr("This floor is cracked. It holds one time only, then it breaks behind you.") },
     Lesson("pass", "Your color, your way", mini("pass", 4, 2, listOf(0, 4, 0, 2, 0, 5, 0, 3), listOf(0, 4))) { s ->
         if (s[0] < 3) tr("Only Huh may walk on orange squares.") else tr("And only Aha may walk on blue ones. Crates can't go on either.") },
+    Lesson("oneway", "One way only", mini("oneway", 4, 3, listOf(0, 33, 0, 2, 0, 1, 0, 1, 0, 31, 0, 3), listOf(0, 11))) { s ->
+        if (s[0] % 4 >= 2) tr("Through! And there is no coming back. Crates obey the arrows too.") else tr("Never against the arrow. The top one says no: take the bottom one.") },
 )
 
 /** What one has to know before playing [l]. */
 fun lessons(l: Level): List<Lesson> {
     if (l.kind != Kind.TEAM && l.kind != Kind.TWINS && l.kind != Kind.MAZE) return emptyList()
     val need = buildSet {
-        if (l.grid.any { it >= 20 }) add("door")
-        if (l.kind == Kind.TEAM) { if (l.extra.size > 2) { add("crate"); add("around") }; if (7 in l.grid) add("hole"); if (6 in l.grid) add("crack"); if (4 in l.grid || 5 in l.grid) add("pass") }
+        if (l.grid.any { it in 20..29 }) add("door")
+        if (l.kind == Kind.TEAM) { if (l.extra.size > 2) { add("crate"); add("around") }; if (7 in l.grid) add("hole"); if (6 in l.grid) add("crack"); if (4 in l.grid || 5 in l.grid) add("pass"); if (l.grid.any { it in 30..33 }) add("oneway") }
     }
     return Lessons.filter { it.id in need }
 }
