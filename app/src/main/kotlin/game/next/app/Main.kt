@@ -108,7 +108,8 @@ class MainActivity : ComponentActivity() {
             composable("settings") { SettingsScreen(g, save, back) }
             composable("play/{id}/{mode}") {
                 val l = g.byId.getValue(it.arguments!!.getString("id")!!); val mode = it.arguments!!.getString("mode")!!
-                GameScreen(g, save, l, mode == "duo", mode == "daily", auto, back) { n -> nav.navigate("play/${n.id}/${if (mode == "daily") "solo" else mode}") { popUpTo("home") } }
+                // A fast double tap can swap the level inside the same screen: nothing may survive from the previous one.
+                key(l.id, mode) { GameScreen(g, save, l, mode == "duo", mode == "daily", auto, back) { n -> nav.navigate("play/${n.id}/${if (mode == "daily") "solo" else mode}") { popUpTo("home") } } }
             }
         }
         LaunchedEffect(Unit) { if (test != null && "/" in test) nav.navigate(test) }

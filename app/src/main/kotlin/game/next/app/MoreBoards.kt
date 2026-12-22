@@ -81,8 +81,8 @@ private fun DrawScope.digit(t: TextLayoutResult, o: Offset, c: Color) = drawText
     val l = p.l; val ps = remember(l.id) { Fit.pieces(l) }; val feel = LocalFeel.current; val b by beat()
     val width = constraints.maxWidth.toFloat(); val height = constraints.maxHeight.toFloat()
     val per = if (ps.size <= 6) 3 else 4; val lines = (ps.size + per - 1) / per
-    val c = minOf(width * .94f / l.w, height * .6f / l.h); val tray = height - l.h * c - c * .7f
-    val ox = (width - c * l.w) / 2; val oy = c * .2f; val slotW = width / per; val slotH = tray / lines; val small = min(.62f, min(slotW, slotH) / (c * 4.1f))
+    val c = minOf(width * .94f / l.w, height * .6f / l.h); val tray = height - l.h * c - c * .75f
+    val ox = (width - c * l.w) / 2; val oy = c * .3f; val slotW = width / per; val slotH = tray / lines; val small = min(.62f, min(slotW, slotH) / (c * 4.1f))
     val held = remember(l.id) { mutableStateMapOf<Int, Offset>() }; val now by rememberUpdatedState(p)
     fun wide(i: Int): Int = 1 + ps[i].maxOf { it % l.w }
     fun tall(i: Int): Int = 1 + ps[i].maxOf { it / l.w }
