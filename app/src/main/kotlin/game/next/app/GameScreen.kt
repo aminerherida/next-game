@@ -55,6 +55,9 @@ private fun tip(k: Kind) = when (k) {
 
     LaunchedEffect(l.id, won, active) { while (!won && active.isAtLeast(Lifecycle.State.RESUMED)) { delay(1000); seconds++ } }
     LaunchedEffect(talking, say) { if (talking) { delay(9000); talking = false } }
+    // The board celebrates first, then the stars arrive.
+    var party by remember(l.id) { mutableStateOf(false) }
+    LaunchedEffect(won) { if (won) { delay(1300); party = true } else party = false }
     LaunchedEffect(oops) { if (oops > 0) { delay(900); oops = 0 } }
 
     fun act(m: Move): Boolean {
@@ -86,7 +89,7 @@ private fun tip(k: Kind) = when (k) {
     if (auto) LaunchedEffect(l.id) { delay(1200); for (m in l.solution) { act(m); delay(60) } }
     BackHandler { back() }
 
-    Bars(if (won && !demo) Sun else world)
+    Bars(if (party && won && !demo) Sun else world)
     Box(Modifier.fillMaxSize().background(world)) {
         // One giant cropped mark gives every world its own poster.
         Canvas(Modifier.fillMaxSize()) { rotate(-14f) { hero(l.kind.ordinal % 2, world.shade(if (world.luminance() < .1f) .22f else .07f), Offset(size.width * .66f, size.height * .5f), size.width * 1.25f, face = false) } }
@@ -103,7 +106,7 @@ private fun tip(k: Kind) = when (k) {
             }
             Board(Play(l, s, live = !won || demo, duo = duo, hint = hint, won = won && !demo, replay = replay, onMove = { if (won || demo) false else act(it) }), Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp))
             Row(Modifier.fillMaxWidth().height(116.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.Bottom) {
-                val o = save.outfit; val mood = if (oops > 0) Mood.OOPS else Mood.CALM
+                val o = save.outfit; val mood = if (oops > 0) Mood.OOPS else if (won && !demo) Mood.HAPPY else Mood.CALM
                 Hero(o.hero, Skins[o.color], Modifier.size(82.dp, 108.dp), if (talking) Offset(.8f, -.3f) else Offset(.2f, -1f), mood, o.hat, o.eyes, tappable = true)
                 Box(Modifier.weight(1f).padding(bottom = 26.dp)) {
                     androidx.compose.animation.AnimatedVisibility(talking && !won, enter = scaleIn(spring(.6f, 500f), .6f, TransformOrigin(0f, 1f)) + fadeIn(), exit = fadeOut()) {
@@ -113,7 +116,7 @@ private fun tip(k: Kind) = when (k) {
                 if (duo) Hero(1 - o.hero, if (o.color == 1 - o.hero) Skins[o.hero] else Skins[1 - o.hero], Modifier.size(62.dp, 92.dp), Offset(-.6f, -.8f), mood, tappable = true)
             }
         }
-        AnimatedVisibility(won && !demo, enter = slideInVertically(spring(.72f, 260f)) { it } + fadeIn(), exit = slideOutVertically { it }) {
+        AnimatedVisibility(party && won && !demo, enter = slideInVertically(spring(.72f, 260f)) { it } + fadeIn(), exit = slideOutVertically { it }) {
             Result(l, save, stars, gain, seconds, hints, duo, daily, onAgain = { stars = 0; seconds = 0; hints = 0; strikes = 0; moves = 0; restart() }, onSolution = ::solution, onNext = { next(g.after(l)) }, onShare = {
                 val t = "NEXT?! ${if (daily) "Daily" else l.kind.title} \"${l.title}\"\n${"★".repeat(stars)}${"☆".repeat(3 - stars)}  ${clock(seconds)}${if (duo) "  as a duo" else ""}\n${if (hints == 0) "No hints. Can you do better?" else "Your turn!"}"
                 context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null))

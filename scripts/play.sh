@@ -32,6 +32,7 @@ open "--es route play/thread-1-1/solo" 6; adb shell input swipe 648 850 648 1490
 open "--es route play/hide-1-1/solo" 6; adb shell input swipe 450 1200 950 1200 500; adb shell input tap 700 1400; shot 44-touch-hide
 open "--es route play/fit-1-1/solo" 6; adb shell input swipe 180 1700 400 900 700; sleep 1; shot 45-touch-fit
 open "--es route play/pour-1-1/solo" 6; adb shell input tap 200 1000; sleep 1; shot 46-touch-pour
+open "--es route play/hide-2-1/solo --ez auto true" 0; for i in 1 2 3 4 5 6 7 8; do shot 49-reveal-$i; done
 open "--es route home" 5; adb shell input swipe 540 2000 540 400 300; adb shell input swipe 540 2000 540 900 600; sleep 3; shot 47-home-middle
 open "--es route world/HIDE" 6; shot 48-world-hide
 # Random fingers on every kind of board.
