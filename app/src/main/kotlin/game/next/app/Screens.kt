@@ -112,11 +112,11 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
 val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEAM - Kind.TWINS - Kind.MAZE)
 
 @Composable fun HomeScreen(g: Game, save: Save, go: (String) -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().background(Sand)) {
-    var poke by remember { mutableIntStateOf(0) }; val next = g.trip[save.reached.coerceAtMost(g.trip.size - 1)]; val daily = remember(g.today) { g.daily() }; val doneToday = save.lastDaily == g.today
+    var poke by remember { mutableIntStateOf(0) }; val team = g.roads.getValue("team"); val mix = g.roads.getValue("mix"); val next = team[save.team.reached.coerceAtMost(team.size - 1)]; val other = mix[save.mix.reached.coerceAtMost(mix.size - 1)]; val daily = remember(g.today) { g.daily() }; val doneToday = save.lastDaily == g.today
     // The real boards arrive one by one, so the screen itself opens at once.
     var boards by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { delay(250); while (boards < Kind.entries.size) { boards++; withFrameNanos {}; withFrameNanos {} }; poke++ }
-    SkyBars("stage"); val tall = maxHeight.coerceAtLeast(620.dp); val full = maxWidth; val wide = full.coerceAtMost(620.dp)
+    SkyBars("stage"); val tall = maxHeight.coerceAtLeast(740.dp); val full = maxWidth; val wide = full.coerceAtMost(620.dp)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         // The first screen is a stage: the name of the game, its two heroes, and one big button.
         Box(Modifier.fillMaxWidth().height(tall - 34.dp)) {
@@ -135,15 +135,19 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
             }
             Column(Modifier.align(Alignment.BottomCenter).widthIn(max = 620.dp).padding(24.dp, 0.dp, 24.dp, 58.dp), Arrangement.spacedBy(12.dp)) {
                 val b by beat(1100)
-                Toy(Huh, { go(if (next.duo) "next" else "trip/${next.n}/solo") }, Modifier.fillMaxWidth().height(100.dp).graphicsLayer { scaleX = 1 + .012f * b; scaleY = scaleX }, 11.dp, 34.dp, label = tr("Play")) {
+                Toy(Huh, { go("trip/team/${next.n}") }, Modifier.fillMaxWidth().height(92.dp).graphicsLayer { scaleX = 1 + .012f * b; scaleY = scaleX }, 11.dp, 34.dp, label = tr("Play")) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 26.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                        Column { Loud(tr("Play"), 31); Small(tr("Level {0}", next.n) + "  " + tr(next.level.kind.title), Color.White, size = 16, bold = true) }
+                        Column { Loud(tr("Play"), 31); Small(tr("Adventure") + "  " + tr("Level {0}", next.n), Color.White, size = 16, bold = true) }
                         Canvas(Modifier.size(44.dp)) { inset(0f, size.width * .08f, 0f, -size.width * .08f) { glyph(Glyph.PLAY, Huh.shade(.45f)) }; glyph(Glyph.PLAY, Color.White) }
                     }
                 }
-                Toy(Ink, { go("journey") }, Modifier.fillMaxWidth().height(78.dp), 9.dp, 28.dp, label = tr("The journey")) {
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+                    Toy(Violet, { go("trip/mix/${other.n}") }, Modifier.weight(1f).height(80.dp), 9.dp, 26.dp, label = tr("Mix")) { Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { Loud(tr("Mix"), 20, lines = 1); Small(tr("Level {0}", other.n), Color.White, size = 14, bold = true) } }
+                    Toy(Aha, { go("duo") }, Modifier.weight(1f).height(80.dp), 9.dp, 26.dp, label = tr("For two")) { Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { Loud(tr("For two"), 20, lines = 1); Small(tr("With a friend"), Color.White, size = 14, bold = true) } }
+                }
+                Toy(Ink, { go("journey") }, Modifier.fillMaxWidth().height(70.dp), 9.dp, 28.dp, label = tr("The journey")) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) { Big(tr("My levels"), 20, Sun, lines = 1); Small(tr("{0} of {1}. Replay any of them.", save.reached, g.trip.size), Color.White, size = 14, bold = true) }
+                        Column(Modifier.weight(1f)) { Big(tr("My levels"), 20, Sun, lines = 1); Small(tr("{0} of {1}. Replay any of them.", save.team.reached + save.mix.reached, team.size + mix.size), Color.White, size = 14, bold = true) }
                         Icon3("star", 40.dp)
                     }
                 }
@@ -151,16 +155,12 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
         }
         Column(Modifier.fillMaxWidth().offset(y = (-34).dp).clip(RoundedCornerShape(36.dp, 36.dp)).background(Brush.verticalGradient(listOf(Paper, Sand))).padding(20.dp, 24.dp).widthIn(max = 620.dp).navigationBarsPadding(), Arrangement.spacedBy(16.dp)) {
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
-        Toy(if (doneToday) Mint else Rose, { go("play/${daily.id}/daily") }, Modifier.weight(1f).height(150.dp), 9.dp, 28.dp, label = tr("Daily challenge")) {
+        Toy(if (doneToday) Mint else Rose, { go("play/${daily.id}/daily") }, Modifier.weight(1f).height(128.dp), 9.dp, 28.dp, label = tr("Daily challenge")) {
             Column(Modifier.fillMaxSize().padding(17.dp, 14.dp), Arrangement.SpaceBetween) {
                 Big(if (doneToday) tr("Done!") else tr("Daily"), 21, Ink); Small(if (doneToday) tr("See you tomorrow") else tr(daily.kind.title), Ink, size = 15, bold = true)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { val live = if (save.lastDaily >= g.today - 1) save.streak else 0
                     for (i in 0 until 7) Box(Modifier.size(11.dp).clip(RoundedCornerShape(50)).background(if (i < min(live, 7)) Ink else Ink.copy(.22f))) }
             }
-        }
-        Toy(Aha, { go("duo") }, Modifier.weight(1f).height(150.dp), 9.dp, 28.dp, label = tr("Play as a duo")) {
-            Column(Modifier.fillMaxSize().padding(17.dp, 14.dp), Arrangement.SpaceBetween) { Big(tr("Duo"), 21, Paper); Small(tr("Two brains, one phone"), Paper, size = 15, bold = true)
-                Row(Modifier.clip(RoundedCornerShape(18.dp)).background(Paper).padding(horizontal = 6.dp)) { Hero(0, Huh, Modifier.size(40.dp, 58.dp)); Hero(1, Aha, Modifier.size(40.dp, 58.dp)) } }
         }
     }
     Toy(Sky, { go("me") }, Modifier.fillMaxWidth().height(96.dp), 8.dp, 28.dp, label = tr("My character")) {
@@ -229,11 +229,11 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
     Head(tr("Duo"), back)
     Row(Modifier.fillMaxWidth(), Arrangement.Center) { Hero(0, Huh, Modifier.size(150.dp, 210.dp), Offset(1f, 0f), tappable = true); Hero(1, Aha, Modifier.size(150.dp, 210.dp), Offset(-1f, 0f), tappable = true) }
     Panel { Big(tr("Sit close. Share the phone."), 23, Ink)
-    Small(tr("One of you is orange, the other is blue. Each of you has something the other one needs."), Ink, size = 18) }
-    var n by rememberSaveable { mutableIntStateOf(0) }
-    KeyText(tr("Surprise us"), Sun, { n++; val l = g.levels.filter { it.difficulty <= 2 && it.id !in save.stars }.ifEmpty { g.levels }; go("play/${l[Rng(System.nanoTime() + n).int(l.size)].id}/duo") }, Modifier.fillMaxWidth(), 22)
-    Worlds.forEach { k -> val l = g.levels.filter { it.kind == k }.let { a -> a.firstOrNull { it.id !in save.stars } ?: a[0] }; val c = k.world
-        Toy(c, { go("play/${l.id}/duo") }, Modifier.fillMaxWidth(), 7.dp, 24.dp, label = tr(k.title)) { Column(Modifier.fillMaxWidth().padding(18.dp, 14.dp)) { Big(tr(k.title), 17, c.ink); Small(tr(k.duo), c.ink, size = 15) } } }
+    Small(tr("Real puzzles for two, always at random. One moves the orange one, the other moves the blue one. Nobody gets home alone."), Ink, size = 18) }
+    KeyText(tr("Play together"), Huh, { go(g.deal(false)) }, Modifier.fillMaxWidth(), 24)
+    Toy(Violet, { go(g.deal(true)) }, Modifier.fillMaxWidth(), 9.dp, 26.dp, label = tr("The changing level")) { Column(Modifier.fillMaxWidth().padding(18.dp, 14.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
+        Loud(tr("The changing level"), 21, align = TextAlign.Center); Small(tr("Not solved after {0} seconds? Everything moves and it starts again.", EVERY), Color.White, size = 16, bold = true, align = TextAlign.Center) } }
+    Panel { Big(tr("{0} of {1} solved together", save.pairs, g.multi.size), 17, Ink) }
     Panel { Small(tr("Playing from two phones needs our online rooms, which are not open yet."), Ink, size = 15) }
     Spacer(Modifier.height(20.dp))
 }
@@ -264,9 +264,9 @@ private val SkinAt = listOf(0, 0, 4, 10, 18, 28, 40, 55); private val HatAt = li
     } }
     locked?.let { Panel { Small(it, Ink, size = 16, bold = true) } }
     Loud(tr("Badges"), 22, Modifier.padding(top = 8.dp))
-    val kinds = save.stars.keys.map { it.substringBefore("-") }.toSet().size
+    val kinds = (save.stars.keys.filter { !it.startsWith("multi-") }.map { it.substringBefore("-") } + listOf("team", "mix").flatMap { w -> save.on(w).road.keys.mapNotNull { n -> g.roads.getValue(w).getOrNull(n - 1)?.level?.kind?.name?.lowercase() } }).toSet().size
     listOf(
-        Triple("First Aha", "Solve your first puzzle", save.stars.isNotEmpty()), Triple("Curious", "Try every kind of puzzle", kinds == Kind.entries.size), Triple("Better Together", "Win 5 games as a duo", save.duoWins >= 5),
+        Triple("First Aha", "Solve your first puzzle", save.total > 0), Triple("Curious", "Try every kind of puzzle", kinds == Kind.entries.size), Triple("Better Together", "Win 5 games as a duo", save.duoWins >= 5),
         Triple("Regular", "Play the daily 3 days in a row", save.streak >= 3), Triple("Spotless", "Get 3 stars on 15 levels", save.stars.values.count { it == 3 } >= 15), Triple("Big Brain", "Solve a Master level", save.stars.keys.any { "-5-" in it }),
     ).forEachIndexed { i, (t, d, on) -> Row(Modifier.fillMaxWidth().plate(if (on) Paper else Sand.shade(.1f), 22.dp).padding(14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Canvas(Modifier.size(46.dp)) { drawCircle(if (on) Ink else Ink.copy(.2f)); shape(i, if (on) ShapeColors[i] else Color.White.copy(.5f), center, size.width * .28f) }

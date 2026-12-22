@@ -51,13 +51,13 @@ open "--es route home" 3; shot 20-home-after
 adb shell monkey -p $P --pct-syskeys 0 --throttle 60 -s 7 2500 > out/monkey.log 2>&1; tail -3 out/monkey.log
 adb shell dumpsys gfxinfo $P | grep -E "Total frames|Janky|percentile" > out/frames.log
 # The guided lessons, then the hand on a new game.
-for n in 4 10 24; do open "--es route trip/$n/duo --ez teach true" 5; shot 21-lesson-$n; tapon Skip; sleep 3; shot 22-lesson-$n-b; done
+for n in 4 10 24; do open "--es route trip/team/$n --ez teach true" 5; shot 21-lesson-$n; tapon Skip; sleep 3; shot 22-lesson-$n-b; done
 for k in tilt slide pulse flow prism pour fit clock thread; do open "--es route play/$k-1-1/solo --ez teach true" 5; shot 23-hand-$k; done
 # The other theme, on the same screens.
 for r in home me journey duo play/team-2-1/duo play/maze-2-1/duo play/tilt-2-1/solo play/slide-2-1/solo play/pour-2-1/solo play/fit-2-1/solo; do open "--es theme candy --es route $r" 6; shot 24-candy-${r//\//_}; done
 open "--es theme candy --es route play/team-1-1/duo --ez auto true" 9; shot 24-candy-won; open "--es theme clay --es route home" 4
 # Real fingers: solve the crate lesson by dragging, exactly as the hand shows it. The board is 5 x 3 squares.
-adb shell pm clear $P; open "--es lang en --es theme clay --es route trip/4/duo --ez teach true" 6; tapon Skip; sleep 3; shot 39-crate-lesson
+adb shell pm clear $P; open "--es lang en --es theme clay --es route trip/team/1 --ez teach true" 6; tapon Skip; sleep 3; shot 39-crate-lesson
 cat > /tmp/cells.py <<'PY'
 import re
 t=open('out/ui.xml',encoding='utf8',errors='ignore').read()
@@ -79,33 +79,38 @@ open "--es route play/maze-3-1/solo" 5; tapon Hint; sleep 2; shot 61-maze-tip; t
 for i in 1 2 3 4 5 6 7 8; do open "--es route play/tilt-1-$(( i % 3 + 1 ))/solo" 4; tapon Hint; sleep 1; done; shot 63-no-bulbs
 # The journey: the road, a win that moves the hero one stop, the question before a level for two, and far away places.
 open "--es route journey" 5; shot 70-journey
-open "--es route trip/1/solo --ez auto true" 9; shot 71-trip-won; tapon "Next?!"; sleep 3; shot 72-journey-after-next
+open "--es route trip/team/1 --ez auto true" 9; shot 71-trip-won; tapon "Next?!"; sleep 3; shot 72-journey-after-next
 open "--es route journey" 5; shot 73-journey-one-done
 open "--es route settings" 5; shot 74-settings-test
-for n in 5 10 337 1000; do open "--es route trip/$n/duo" 6; shot 75-trip-$n; done
-open "--es route trip/5/duo --ez auto true" 9; shot 76-trip-duo-won
+for n in 5 10 337 500; do open "--es route trip/team/$n" 6; shot 75-trip-$n; done
+open "--es route trip/mix/1 --ez auto true" 9; shot 76-mix-won
 open "--es lang en --es route home" 4; shot 78-home
 # Helping Hand at every difficulty, a pass used on the level one is stuck on, and the button that takes a push back.
 for d in 1 2 3 4 5; do open "--es route play/team-$d-2/duo" 5; shot 80-team-$d; done
-open "--es route trip/3/solo" 5; shot 81-trip-current; tapon "Skip this level"; sleep 2; shot 82-pass-question
+adb shell pm clear $P >/dev/null; open "--es lang en --es theme clay --es route trip/team/1" 6; shot 81-trip-current; tapon "Skip this level"; sleep 2; shot 82-pass-question
 tapon "Use a pass (3 left)"; sleep 3; shot 83-after-pass; open "--es route home" 5; shot 84-home-after-pass
-open "--es lang fr --es route trip/4/duo" 5; tapon "Passer ce niveau"; sleep 2; shot 85-fr-pass; open "--es lang en --es route next" 5; shot 86-next
+open "--es lang fr --es route trip/team/2" 5; tapon "Passer ce niveau"; sleep 2; shot 85-fr-pass
 adb shell monkey -p $P --pct-syskeys 0 --throttle 50 -s 23 1500 > out/monkey4.log 2>&1; tail -2 out/monkey4.log
 open "--es route home" 5; adb shell input swipe 540 2000 540 400 300; adb shell input swipe 540 2000 540 900 600; sleep 3; shot 47-home-middle
 # The whole game in French, the language of its owner, with longer words; then the menus in Spanish.
 F="--es lang fr --es theme clay"
-for r in language style hello home duo me settings journey next; do open "$F --es route $r" 5; shot 50-fr-$r; done
+for r in language style hello home duo me settings journey; do open "$F --es route $r" 5; shot 50-fr-$r; done
 open "$F --es route home" 4; for i in 1 2 3 4 5; do adb shell input swipe 540 2000 540 500 500; sleep 2; shot 51-fr-home-$i; done
 open "$F --es route settings" 4; adb shell input swipe 540 2000 540 500 500; sleep 2; shot 51-fr-settings-2
 open "$F --es route me" 4; adb shell input swipe 540 2000 540 500 500; sleep 2; shot 51-fr-me-2
 for k in twins tilt slide pulse flow prism echo vault balance spot pour fit clock thread maze team; do
   open "$F --es route play/$k-1-1/solo" 5; shot 52-fr-$k; open "$F --es route play/$k-2-1/duo" 5; shot 53-fr-$k-duo; open "$F --es route world/${k^^}" 4; shot 54-fr-$k-list
 done
-for n in 1 2 3 4 7 10 24 340; do open "$F --es route trip/$n/duo --ez teach true" 5; shot 55-fr-teach-$n; done
+for n in 1 2 3 4 7 10 24 340; do open "$F --es route trip/team/$n --ez teach true" 5; shot 55-fr-teach-$n; done
 open "$F --es route play/team-1-1/duo --ez auto true" 9; shot 56-fr-won
 # The ball rolls: pictures taken one after the other while it travels.
 open "$F --es route play/tilt-1-1/solo" 4; adb shell "input swipe 540 1500 540 900 120; for i in 1 2 3 4; do screencap /sdcard/r\$i.png; done"; for i in 1 2 3 4; do adb pull /sdcard/r$i.png $O/58-roll-$i.png >/dev/null; done
-adb shell pm clear $P >/dev/null; open "$F --es route trip/1/solo --ez teach true" 1; shot 59-new-game
+adb shell pm clear $P >/dev/null; open "$F --es route trip/mix/1 --ez teach true" 1; shot 59-new-game
+# For two: random levels, then one left alone until it changes, twice.
+for n in 3-1 3-150 4-100 5-200; do open "$F --es route multi/multi-$n/0" 5; shot 90-fr-multi-$n; done
+open "$F --es route multi/multi-3-5/0 --ez auto true" 11; shot 91-fr-multi-won; tapon "Next?!"; sleep 5; shot 92-fr-multi-next
+open "$F --es route multi/multi-4-9/1" 1; shot 93-fr-change-hello; sleep 6; shot 94-fr-change-start; sleep 80; for i in 1 2 3 4 5 6 7 8; do shot 95-fr-change-$i; sleep 2; done
+open "$F --es route duo" 4; tapon "Jouer à deux"; sleep 5; shot 96-fr-drawn
 open "$F --es route play/tilt-2-1/solo" 4; tapon Astuce; sleep 1; shot 56-fr-tip
 for r in language style hello home duo me settings journey; do open "--es lang es --es theme candy --es route $r" 5; shot 57-es-$r; done
 adb logcat -d | grep -o "CUT .*" | sort -u > out/cut.log

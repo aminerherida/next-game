@@ -44,10 +44,14 @@ private fun tip(k: Kind) = when (k) {
     Kind.THREAD -> "Corners have only two ways in and out. Never leave a square alone behind you."
 }
 
-@Composable fun GameScreen(g: Game, save: Save, l: Level, duo: Boolean, daily: Boolean, auto: Boolean, back: () -> Unit, stop: Int, skip: () -> Unit = {}, next: (Level) -> Unit) {
+/** A level for two that turns into another one every [EVERY] seconds. [turn] counts the changes, [hints] the moves already shown. */
+class Morph(val turn: Int, val hints: Int, val go: (Int) -> Unit)
+const val EVERY = 90
+
+@Composable fun GameScreen(g: Game, save: Save, l: Level, duo: Boolean, daily: Boolean, auto: Boolean, back: () -> Unit, road: String, stop: Int, skip: () -> Unit = {}, morph: Morph? = null, next: (Level) -> Unit) {
     val r = l.kind.rules; val feel = LocalFeel.current; val scope = rememberCoroutineScope(); val context = LocalContext.current
     var s by rememberSaveable(l.id) { mutableStateOf(r.initial(l)) }
-    var hints by rememberSaveable(l.id) { mutableIntStateOf(0) }; var strikes by rememberSaveable(l.id) { mutableIntStateOf(0) }
+    var hints by rememberSaveable(l.id) { mutableIntStateOf(morph?.hints ?: 0) }; var strikes by rememberSaveable(l.id) { mutableIntStateOf(0) }
     var seconds by rememberSaveable(l.id) { mutableIntStateOf(0) }; var moves by rememberSaveable(l.id) { mutableIntStateOf(0) }
     var stars by rememberSaveable(l.id) { mutableIntStateOf(0) }; var gain by rememberSaveable(l.id) { mutableIntStateOf(0) }; var lamps by rememberSaveable(l.id) { mutableIntStateOf(0) }
     var hint by remember(l.id) { mutableStateOf<Move?>(null) }; var trail by remember(l.id) { mutableStateOf(emptyList<Move>()) }; var say by remember(l.id) { mutableStateOf(tr(if (duo) l.kind.duo else l.kind.rule)) }; var talking by remember(l.id) { mutableStateOf(true) }
@@ -56,16 +60,28 @@ private fun tip(k: Kind) = when (k) {
     // New ideas are taught on little boards before the level; new games are shown by a hand on the level itself.
     var school by remember(l.id) { mutableStateOf(if (g.teach) lessons(l).filter { it.id !in save.seen } else emptyList()) }
     var guided by remember(l.id) { mutableIntStateOf(if (g.teach && l.kind.name !in save.seen) Shown[l.kind] ?: 0 else 0) }
-    val isNew = remember(l.id) { g.teach && l.kind.name !in save.seen }; val hello = remember(l.id) { Animatable(if (isNew) 0f else 1f) }
-    LaunchedEffect(l.id, school.isEmpty()) { if (isNew && school.isEmpty() && hello.value < 1f) { hello.animateTo(1f, tween(2300, easing = LinearEasing)); if (l.kind !in Shown) g.learned(l.kind.name) } }
+    val isNew = remember(l.id) { g.teach && l.kind.name !in save.seen }; 
+    // One short announcement: a game never played before, or a level that will change.
+    val shout = remember(l.id) { when { morph != null && morph.turn > 0 -> tr("Too late!") to tr("Everything changed"); morph != null -> tr("{0} seconds", EVERY) to tr("Then everything changes!"); isNew -> tr("New game!") to tr(l.kind.title); else -> null } }
+    val hello = remember(l.id) { Animatable(if (shout != null) 0f else 1f) }
+    LaunchedEffect(l.id, school.isEmpty()) { if (shout != null && school.isEmpty() && hello.value < 1f) { hello.animateTo(1f, tween(if (morph != null && morph.turn > 0) 1500 else 2300, easing = LinearEasing)); if (isNew && l.kind !in Shown) g.learned(l.kind.name) } }
     val won = stars > 0; val active by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
 
-    LaunchedEffect(l.id, won, active, school.isEmpty()) { while (!won && school.isEmpty() && active.isAtLeast(Lifecycle.State.RESUMED)) { delay(1000); seconds++ } }
+    LaunchedEffect(l.id, won, active, school.isEmpty()) { while (!won && school.isEmpty() && active.isAtLeast(Lifecycle.State.RESUMED)) { delay(1000); if (hello.value >= 1f) seconds++ } }
     LaunchedEffect(talking, say, guided > 0) { if (talking && guided == 0) { delay(4000L + 75 * say.length); talking = false } }
     // The board celebrates first, then the stars arrive.
     var party by remember(l.id) { mutableStateOf(false) }
     LaunchedEffect(won) { if (won) { delay(1300); party = true } else party = false }
     LaunchedEffect(oops) { if (oops > 0) { delay(900); oops = 0 } }
+
+    // The last ten seconds shake the board; then it turns around and another one is on the back.
+    val left = EVERY - seconds; val flip = remember(l.id) { Animatable(if (morph != null && morph.turn > 0) -90f else 0f) }; val shake = remember(l.id) { Animatable(0f) }; val calm = LocalCalm.current
+    if (morph != null) {
+        LaunchedEffect(l.id) { flip.animateTo(0f, spring(.6f, 200f)) }
+        LaunchedEffect(seconds, won) { if (won) return@LaunchedEffect
+            if (left in 1..10) { feel.play("tap", 1.5f - left * .05f); if (!calm) { for (x in listOf(1f, -1f, .6f, -.6f, 0f)) shake.animateTo(x * (12 - left) * 1.4f, tween(55)) } }
+            else if (left <= 0) { feel.play("open"); flip.animateTo(90f, tween(380, easing = FastOutLinearInEasing)); morph.go(hints) } }
+    }
 
     // Every crate pushed or floor broken can be taken back, one after the other, for free.
     val undo = remember(l.id) { mutableStateListOf<IntArray>() }; var ask by remember(l.id) { mutableStateOf(false) }
@@ -79,7 +95,7 @@ private fun tip(k: Kind) = when (k) {
         else if (round) feel.play("open")
         else when (l.kind) { Kind.ECHO -> {}; Kind.TILT, Kind.POUR -> feel.play("roll"); Kind.FIT -> feel.play("move", 1.1f); Kind.THREAD -> feel.play("tap", .8f + .02f * n.size.coerceAtMost(45)); Kind.TWINS, Kind.MAZE, Kind.TEAM, Kind.SLIDE -> feel.play("move", .9f + .08f * (moves % 4)); else -> feel.play("tap", .92f + .05f * (moves % 5)) }
         if (r.solved(l, n)) {
-            val q = Score.stars(hints, strikes); g.win(l, q, seconds, duo, daily, stop).let { gain = it.xp; lamps = it.bulbs }; talking = false; feel.play("win"); stars = q
+            val q = Score.stars(hints, strikes); g.win(l, q, seconds, duo, daily, road, stop).let { gain = it.xp; lamps = it.bulbs }; talking = false; feel.play("win"); stars = q
         }
         return true
     }
@@ -121,11 +137,12 @@ private fun tip(k: Kind) = when (k) {
                         Big(name, 16, Ink, lines = 2)
                         Small("${if (daily) tr("Daily") + "  " else if (duo) tr("Duo") + "  " else ""}${if (stop > 0) tr(l.kind.title) else tr(Levels[l.difficulty - 1])}", Ink.copy(.8f), size = 14, bold = true)
                     }
-                    Big(clock(seconds), 15, Ink, lines = 1)
+                    if (morph == null || won) Big(clock(seconds), 15, Ink, lines = 1)
+                    else Column(horizontalAlignment = Alignment.CenterHorizontally) { Small(tr("Changes in"), Ink.copy(.8f), size = 12, bold = true); Big(clock(max(0, left)), 21, if (left <= 10) Ruby else Ink, lines = 1) }
                 }
                 IconKey(Glyph.HINT, Sun, tr("Hint"), ::askHint, on = !won, badge = "${save.bulbs}", size = 54.dp)
             }
-            Board(Play(l, s, live = !won || demo, duo = duo, hint = hint, trail = trail, won = won && !demo, replay = replay, coach = guided > 0, onMove = { if (won || demo) false else act(it) }), Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp))
+            Board(Play(l, s, live = !won || demo, duo = duo, hint = hint, trail = trail, won = won && !demo, replay = replay, coach = guided > 0, onMove = { if (won || demo) false else act(it) }), Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp).graphicsLayer { rotationY = flip.value; translationX = shake.value.dp.toPx(); cameraDistance = 14f * density })
             Row(Modifier.fillMaxWidth().height(108.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.Bottom) {
                 val o = save.outfit; val mood = if (oops > 0) Mood.OOPS else if (won && !demo) Mood.HAPPY else Mood.CALM
                 Hero(o.hero, Skins[o.color], Modifier.size(82.dp, 108.dp), if (talking) Offset(.8f, -.3f) else Offset(.2f, -1f), mood, o.hat, o.eyes, tappable = true, onTap = ::tell)
@@ -144,13 +161,12 @@ private fun tip(k: Kind) = when (k) {
                 IconKey(Glyph.RESET, Mint, tr("Start over"), ::restart, on = !won, size = 58.dp)
                 IconKey(Glyph.HELP, Violet, tr("How to play"), { if (lessons(l).isEmpty()) { say = tr(if (duo) l.kind.duo else l.kind.rule); talking = true } else school = lessons(l) }, on = !won, size = 58.dp)
                 // Only the level one is stuck on can be skipped.
-                if (stop > 0 && stop == save.reached + 1) IconKey(Glyph.SKIP, Rose, tr("Skip this level"), { ask = true }, on = !won, badge = "${save.skips}", size = 58.dp)
+                if (stop > 0 && stop == save.on(road).reached + 1) IconKey(Glyph.SKIP, Rose, tr("Skip this level"), { ask = true }, on = !won, badge = "${save.skips}", size = 58.dp)
             }
         }
-        // A game that was never played before says its name first, so nobody takes it for a variant of another one.
-        if (school.isEmpty() && hello.value < 1f) { val v = hello.value; val a = min(1f, min(v / .08f, (1 - v) / .15f))
+        if (shout != null && school.isEmpty() && hello.value < 1f) { val v = hello.value; val a = min(1f, min(v / .08f, (1 - v) / .15f))
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = a }.background(Ink.copy(.45f)), Alignment.Center) { Column(Modifier.graphicsLayer { val z = 1f + .25f * (1 - min(1f, v / .1f)); scaleX = z; scaleY = z }.padding(24.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
-                Loud(tr("New game!"), 24, align = TextAlign.Center); Loud(tr(l.kind.title), 46, color = Sun, align = TextAlign.Center) } } }
+                Loud(shout.first, if (morph != null) 38 else 24, align = TextAlign.Center); Loud(shout.second, if (morph != null) 34 else 46, color = Sun, align = TextAlign.Center) } } }
         if (ask && !won) Sheet({ ask = false }) {
             Big(tr("Stuck on level {0}?", stop), 24, Ink, align = TextAlign.Center)
             Small(if (save.skips > 0) tr("A pass takes you to the next level. No XP and no stars, but you can come back and win them.") else tr("You have no passes left. Take a break, start over, or ask a friend to have a look!"), Ink, size = 17, align = TextAlign.Center)

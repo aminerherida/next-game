@@ -460,6 +460,20 @@ Grid. Drag from number 1.|Grille. Fais glisser depuis le numéro 1.|Cuadrícula.
 Pick your world|Choisis ton monde|Elige tu mundo
 You can switch worlds later in Settings.|Tu pourras changer de monde dans les réglages.|Podrás cambiar de mundo en Ajustes.
 New game!|Nouveau jeu !|¡Juego nuevo!
+Adventure|Aventure|Aventura
+Mix|Mélange|Mezcla
+For two|À deux|Para dos
+With a friend|Avec un ami|Con un amigo
+Play together|Jouer à deux|Jugar juntos
+The changing level|Le niveau qui change|El nivel que cambia
+Not solved after {0} seconds? Everything moves and it starts again.|Pas fini en {0} secondes ? Tout change de place et ça recommence.|¿Sin resolver en {0} segundos? Todo cambia de sitio y vuelta a empezar.
+{0} of {1} solved together|{0} sur {1} réussis à deux|{0} de {1} resueltos juntos
+Real puzzles for two, always at random. One moves the orange one, the other moves the blue one. Nobody gets home alone.|De vrais casse-têtes à deux, toujours au hasard. L'un déplace le personnage orange, l'autre le bleu. Personne ne rentre seul.|Rompecabezas de verdad para dos, siempre al azar. Uno mueve al naranja y el otro al azul. Nadie llega solo a casa.
+Changes in|Change dans|Cambia en
+Too late!|Trop tard !|¡Tarde!
+Everything changed|Tout a changé|Todo ha cambiado
+{0} seconds|{0} secondes|{0} segundos
+Then everything changes!|Puis tout change !|¡Y luego todo cambia!
 Your world|Ton monde|Tu mundo
 Clay|Pâte à modeler|Plastilina
 Candy|Bonbon|Caramelo

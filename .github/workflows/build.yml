@@ -5,7 +5,7 @@ permissions: { contents: write }
 jobs:
   all:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -23,7 +23,8 @@ jobs:
           if [ -f $F ]; then A="verify $PWD/$F"; else A="generate $PWD/$F 2026 $PWD/content/team.txt"; fi
           gradle --console=plain -q :content:run --args="$A" 2>&1 | tee out/pack.log
           case "$A" in generate*) python3 scripts/journey.py;; esac; cp app/src/main/assets/journey.txt out/
-          cp $F out/; python3 scripts/journey.py check | tee out/journey.log
+          cp $F out/; python3 scripts/roads.py check | tee out/roads.log
+          gradle --console=plain -q :content:run --args="verify $PWD/app/src/main/assets/multi.txt" 2>&1 | tee out/multi.log
       - name: Build the app
         env: { TEST_KEY: "${{ secrets.TEST_KEY }}", TEST_KEY_PASS: "${{ secrets.TEST_KEY_PASS }}" }
         run: |
