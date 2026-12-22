@@ -1,0 +1,55 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :puzzle-engine:kmpPartiallyResolvedDependenciesChecker
+> Task :puzzle-engine:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :puzzle-engine:jvmProcessResources NO-SOURCE
+> Task :puzzle-engine:processJvmMainResources SKIPPED
+> Task :puzzle-engine:jvmTestProcessResources NO-SOURCE
+> Task :puzzle-engine:processJvmTestResources SKIPPED
+> Task :kotlinKotlinNpmCachesSetup
+> Task :kotlinNodeJsSetup
+> Task :kotlinRestoreYarnLock SKIPPED
+> Task :kotlinYarnSetup
+> Task :puzzle-engine:jsPackageJson
+> Task :puzzle-engine:jsTestPackageJson
+> Task :puzzle-engine:jsPublicPackageJson
+> Task :puzzle-engine:jsTestPublicPackageJson
+> Task :kotlinPackageJsonUmbrella
+> Task :rootPackageJson
+> Task :kotlinNpmInstall
+> Task :kotlinStoreYarnLock
+> Task :puzzle-engine:jsProcessResources NO-SOURCE
+> Task :puzzle-engine:jsTestProcessResources NO-SOURCE
+> Task :puzzle-engine:compileKotlinJvm
+> Task :puzzle-engine:kotlinNodeJsSetup
+> Task :puzzle-engine:compileJvmMainJava NO-SOURCE
+> Task :puzzle-engine:jvmMainClasses
+> Task :puzzle-engine:jvmJar
+> Task :puzzle-engine:compileTestKotlinJvm
+> Task :puzzle-engine:compileJvmTestJava NO-SOURCE
+> Task :puzzle-engine:jvmTestClasses
+> Task :puzzle-engine:compileKotlinJs
+
+> Task :puzzle-engine:jvmTest
+
+EngineTest[jvm] > fingerprint[jvm] STANDARD_OUT
+    FINGERPRINT=1475339600
+
+EngineTest[jvm] > hintsFinishFromAMessyBoard[jvm] FAILED
+    java.lang.AssertionError at EngineTest.kt:17
+
+8 tests completed, 1 failed
+
+> Task :puzzle-engine:jvmTest FAILED
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797905002815.json
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':puzzle-engine:jvmTest'.
+> There were failing tests. See the report at: file:///home/runner/work/next-game/next-game/puzzle-engine/build/reports/tests/jvmTest/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 51s
+17 actionable tasks: 17 executed
