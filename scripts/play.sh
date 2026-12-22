@@ -4,6 +4,16 @@ P=game.next.app; O=out/shots; mkdir -p $O
 adb install -r debug.apk
 # The launcher of the emulator is slow to start; its complaints must not cover our screens.
 adb shell settings put global hide_error_dialogs 1; adb shell settings put secure anr_show_background 0
+# Nothing may wait for ever: a silent device is written down with its last messages, then the visit goes on, or stops when it is dead.
+adb() {
+  timeout 300 adb "$@"; local r=$?
+  if [ $r = 124 ]; then
+    echo "STALL adb $*" | tee -a out/stall.log >&2
+    timeout 30 adb logcat -d -t 400 >> out/stall.log 2>&1
+    timeout 30 adb shell true || { echo "DEVICE DEAD" | tee -a out/stall.log >&2; exit 1; }
+  fi
+  return $r
+}
 shot() { adb exec-out screencap -p > $O/$1.png; }
 open() { adb shell am force-stop $P; adb shell "am start -W -n $P/.MainActivity $1" >/dev/null; sleep ${2:-5}; }
 adb logcat -c
@@ -40,6 +50,15 @@ for d in 1 2 4 5; do open "--es route play/maze-$d-1/duo" 5; shot 60-maze-$d; do
 # Two presses on the bulb: a tip, then the way to walk.
 open "--es route play/maze-3-1/solo" 5; adb shell input tap 975 170; sleep 2; shot 61-maze-tip; adb shell input tap 975 170; sleep 3; shot 62-maze-trail
 for i in 1 2 3 4 5 6 7 8; do open "--es route play/tilt-1-$(( i % 3 + 1 ))/solo" 4; adb shell input tap 975 170; sleep 1; done; shot 63-no-bulbs
+# The journey: the road, a win that moves the hero one stop, the question before a level for two, and far away places.
+open "--es route journey" 5; shot 70-journey
+open "--es route trip/1/solo --ez auto true" 9; shot 71-trip-won; adb shell input tap 540 1740; sleep 3; shot 72-journey-after-next
+open "--es route journey" 5; shot 73-journey-one-done
+open "--es route settings" 5; shot 74-settings-test
+for n in 5 10 337 1000; do open "--es route trip/$n/duo" 6; shot 75-trip-$n; done
+open "--es route trip/5/duo --ez auto true" 9; shot 76-trip-duo-won
+for g in fr es; do open "--es lang $g --es route journey" 5; shot 77-$g-journey; done; open "--es lang en --es route home" 4; shot 78-home
+adb shell monkey -p $P --pct-syskeys 0 --throttle 50 -s 23 1500 > out/monkey4.log 2>&1; tail -2 out/monkey4.log
 open "--es route home" 5; adb shell input swipe 540 2000 540 400 300; adb shell input swipe 540 2000 540 900 600; sleep 3; shot 47-home-middle
 open "--es route world/HIDE" 6; shot 48-world-hide
 # Every screen in French and Spanish: longer words must still fit.

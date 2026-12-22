@@ -24,7 +24,7 @@ object Generator {
     )
 
     fun pack(seed: Long, perCell: Int, log: (String) -> Unit = {}): List<Level> = Kind.entries.flatMap { k ->
-        val titles = names.getValue(k).split(","); val seen = HashSet<Any>(); var n = 0
+        val titles = names.getValue(k).split(","); val seen = HashSet<Any>()
         (1..5).flatMap { d ->
             (0 until perCell).map { i ->
                 val rng = Rng(seed * 1_000_003 + k.ordinal * 10_007 + d * 101 + i)
@@ -32,7 +32,8 @@ object Generator {
                 while (!seen.add(x.grid to x.extra)) x = level(k, d, rng)
                 x
             }.sortedBy { it.quality }.mapIndexed { i, x -> // Easier ones first inside each difficulty.
-                val t = titles.getOrElse(n) { "${titles[n % titles.size]} ${n / titles.size + 1}" }; n++
+                // The first, middle and last of each difficulty are shown by name; the journey only shows numbers.
+                val shown = listOf(0, perCell / 2, perCell - 1).indexOf(i); val t = titles[(if (shown >= 0) (d - 1) * 3 + shown else d * 5 + i) % titles.size]
                 Level("${k.name.lowercase()}-$d-${i + 1}", k, d, t, x.w, x.h, x.grid, x.extra, x.solution)
             }.also { log("$k $d ready") }
         }

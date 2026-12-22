@@ -44,14 +44,15 @@ private fun tip(k: Kind) = when (k) {
     Kind.THREAD -> "Corners have only two ways in and out. Never leave a square alone behind you."
 }
 
-@Composable fun GameScreen(g: Game, save: Save, l: Level, duo: Boolean, daily: Boolean, auto: Boolean, back: () -> Unit, next: (Level) -> Unit) {
+@Composable fun GameScreen(g: Game, save: Save, l: Level, duo: Boolean, daily: Boolean, auto: Boolean, back: () -> Unit, stop: Int, next: (Level) -> Unit) {
     val r = l.kind.rules; val feel = LocalFeel.current; val world = l.kind.world; val ink = world.ink; val scope = rememberCoroutineScope(); val context = LocalContext.current
     var s by rememberSaveable(l.id) { mutableStateOf(r.initial(l)) }
     var hints by rememberSaveable(l.id) { mutableIntStateOf(0) }; var tipped by rememberSaveable(l.id) { mutableStateOf(false) }; var strikes by rememberSaveable(l.id) { mutableIntStateOf(0) }
     var seconds by rememberSaveable(l.id) { mutableIntStateOf(0) }; var moves by rememberSaveable(l.id) { mutableIntStateOf(0) }
-    var stars by rememberSaveable(l.id) { mutableIntStateOf(0) }; var gain by rememberSaveable(l.id) { mutableIntStateOf(0) }
+    var stars by rememberSaveable(l.id) { mutableIntStateOf(0) }; var gain by rememberSaveable(l.id) { mutableIntStateOf(0) }; var lamps by rememberSaveable(l.id) { mutableIntStateOf(0) }
     var hint by remember(l.id) { mutableStateOf<Move?>(null) }; var trail by remember(l.id) { mutableStateOf(emptyList<Move>()) }; var say by remember(l.id) { mutableStateOf(tr(if (duo) l.kind.duo else l.kind.rule)) }; var talking by remember(l.id) { mutableStateOf(true) }
     var demo by remember(l.id) { mutableStateOf(false) }; var replay by remember(l.id) { mutableIntStateOf(0) }; var oops by remember(l.id) { mutableIntStateOf(0) }
+    val name = if (stop > 0) tr("Level {0}", stop) else tr(l.title)
     val won = stars > 0; val active by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
 
     LaunchedEffect(l.id, won, active) { while (!won && active.isAtLeast(Lifecycle.State.RESUMED)) { delay(1000); seconds++ } }
@@ -70,7 +71,7 @@ private fun tip(k: Kind) = when (k) {
         else if (round) feel.play("open")
         else when (l.kind) { Kind.ECHO -> {}; Kind.TILT, Kind.POUR -> feel.play("roll"); Kind.FIT -> feel.play("move", 1.1f); Kind.THREAD -> feel.play("tap", .8f + .02f * n.size.coerceAtMost(45)); Kind.TWINS, Kind.MAZE, Kind.SLIDE -> feel.play("move", .9f + .08f * (moves % 4)); else -> feel.play("tap", .92f + .05f * (moves % 5)) }
         if (r.solved(l, n)) {
-            val q = Score.stars(hints, strikes); gain = g.win(l, q, seconds, duo, daily); talking = false; feel.play("win"); stars = q
+            val q = Score.stars(hints, strikes); g.win(l, q, seconds, duo, daily, stop).let { gain = it.xp; lamps = it.bulbs }; talking = false; feel.play("win"); stars = q
         }
         return true
     }
@@ -100,8 +101,8 @@ private fun tip(k: Kind) = when (k) {
             Row(Modifier.fillMaxWidth().padding(14.dp, 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 IconKey(Glyph.BACK, Paper, tr("Back"), back)
                 Column(Modifier.weight(1f)) {
-                    Big(tr(l.title), 17, ink, lines = 2)
-                    Small("${if (daily) tr("Daily") + "  " else if (duo) tr("Duo") + "  " else ""}${tr(Levels[l.difficulty - 1])}  ${clock(seconds)}", ink.copy(.85f), size = 14, bold = true)
+                    Big(name, 17, ink, lines = 2)
+                    Small("${if (daily) tr("Daily") + "  " else if (duo) tr("Duo") + "  " else ""}${if (stop > 0) tr(l.kind.title) else tr(Levels[l.difficulty - 1])}  ${clock(seconds)}", ink.copy(.85f), size = 14, bold = true)
                 }
                 if (l.kind == Kind.ECHO && !duo) IconKey(Glyph.EYE, Paper, tr("Watch again"), { replay++; s = intArrayOf(0, s[1]) }, on = !won)
                 IconKey(Glyph.RESET, Paper, tr("Start over"), ::restart, on = !won)
@@ -120,8 +121,8 @@ private fun tip(k: Kind) = when (k) {
             }
         }
         AnimatedVisibility(party && won && !demo, enter = slideInVertically(spring(.72f, 260f)) { it } + fadeIn(), exit = slideOutVertically { it }) {
-            Result(l, save, stars, gain, seconds, hints, duo, daily, onAgain = { stars = 0; seconds = 0; hints = 0; strikes = 0; moves = 0; restart() }, onSolution = ::solution, onNext = { next(g.after(l)) }, onShare = {
-                val t = "NEXT?! ${if (daily) tr("Daily") else tr(l.kind.title)} \"${tr(l.title)}\"\n${"★".repeat(stars)}${"☆".repeat(3 - stars)}  ${clock(seconds)}${if (duo) "  " + tr("as a duo") else ""}\n${if (hints == 0) tr("No hints. Can you do better?") else tr("Your turn!")}"
+            Result(l, save, stars, gain, lamps, seconds, hints, duo, daily, onAgain = { stars = 0; seconds = 0; hints = 0; strikes = 0; moves = 0; restart() }, onSolution = ::solution, onNext = { next(g.after(l)) }, onShare = {
+                val t = "NEXT?! ${if (daily) tr("Daily") else tr(l.kind.title)} \"$name\"\n${"★".repeat(stars)}${"☆".repeat(3 - stars)}  ${clock(seconds)}${if (duo) "  " + tr("as a duo") else ""}\n${if (hints == 0) tr("No hints. Can you do better?") else tr("Your turn!")}"
                 context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null))
             })
         }
@@ -131,7 +132,8 @@ private fun tip(k: Kind) = when (k) {
 val Levels = listOf("Easy", "Normal", "Hard", "Expert", "Master")
 private val Cheers = listOf("Got there!", "Nice one!", "Brilliant!")
 
-@Composable private fun Result(l: Level, save: Save, stars: Int, gain: Int, seconds: Int, hints: Int, duo: Boolean, daily: Boolean, onAgain: () -> Unit, onSolution: () -> Unit, onNext: () -> Unit, onShare: () -> Unit) {
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun Result(l: Level, save: Save, stars: Int, gain: Int, lamps: Int, seconds: Int, hints: Int, duo: Boolean, daily: Boolean, onAgain: () -> Unit, onSolution: () -> Unit, onNext: () -> Unit, onShare: () -> Unit) {
     val feel = LocalFeel.current; val calm = LocalCalm.current; val fall = remember { Animatable(0f) }; val pops = List(3) { remember { Animatable(0f) } }; val count = remember { Animatable(0f) }
     LaunchedEffect(Unit) { if (!calm) launch { fall.animateTo(1f, tween(3200, easing = LinearEasing)) }
         delay(450); for (i in 0 until stars) { feel.play("star", 1f + i * .12f); launch { pops[i].animateTo(1f, spring(.38f, 320f)) }; delay(260) }; count.animateTo(gain.toFloat(), tween(600)) }
@@ -149,8 +151,8 @@ private val Cheers = listOf("Got there!", "Nice one!", "Brilliant!")
             Big(if (duo) tr("Together!") else tr(Cheers[stars - 1]), 34, Ink, align = TextAlign.Center)
             Canvas(Modifier.size(250.dp, 84.dp)) { for (i in 0..2) { val q = Offset(size.width * (.18f + .32f * i), size.height * if (i == 1) .45f else .58f); val z = size.height * .42f
                 shape(3, Ink.copy(.13f), q, z); val v = pops[i].value; if (v > 0f) rotate((1 - v) * -90f, q) { shape(3, Ruby.shade(.3f), q + Offset(0f, z * .13f), z * v); shape(3, Ruby, q, z * v) } } }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Chip("+${count.value.roundToInt()} XP"); Chip(clock(seconds)); if (hints > 0) Chip(if (hints > 1) tr("{0} hints", hints) else tr("{0} hint", hints)); if (daily) Chip(tr("Day {0}", max(1, save.streak)))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip("+${count.value.roundToInt()} XP"); if (duo && gain > 0) Chip("x$DUO_XP", Aha); if (lamps > 0) Chip(tr(if (lamps > 1) "+{0} bulbs" else "+{0} bulb", lamps), Ruby); Chip(clock(seconds)); if (hints > 0) Chip(if (hints > 1) tr("{0} hints", hints) else tr("{0} hint", hints)); if (daily) Chip(tr("Day {0}", max(1, save.streak)))
             }
             Spacer(Modifier.height(4.dp))
             KeyText(tr("Next?!"), Huh, onNext, Modifier.fillMaxWidth(), 24)

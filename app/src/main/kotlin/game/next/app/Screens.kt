@@ -107,6 +107,12 @@ val Worlds = listOf(Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TWINS - Kind.M
         Hero(0, if (o.hero == 0) Skins[o.color] else if (o.color == 0) Aha else Huh, Modifier.offset(x = (-4).dp).size(70.dp, 116.dp), hat = if (o.hero == 0) o.hat else 0, eyes = if (o.hero == 0) o.eyes else 0, poke = poke, tappable = true)
         Hero(1, if (o.hero == 1) Skins[o.color] else if (o.color == 1) Huh else Aha, Modifier.offset(x = (-14).dp).size(78.dp, 128.dp), hat = if (o.hero == 1) o.hat else 0, eyes = if (o.hero == 1) o.eyes else 0, poke = poke, tappable = true)
     }
+    Toy(Ink, { go("journey") }, Modifier.fillMaxWidth().height(116.dp), 10.dp, 30.dp, label = tr("The journey")) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Column { Big(tr("Level {0}", (save.reached + 1).coerceAtMost(g.trip.size)), 30, Sun); Small(tr("The journey: {0} levels", g.trip.size), Paper, size = 16, bold = true) }
+            Canvas(Modifier.size(40.dp)) { glyph(Glyph.PLAY, Sun) }
+        }
+    }
     Toy(Huh, { go("play/${next.id}/solo") }, Modifier.fillMaxWidth().height(104.dp), 10.dp, 30.dp, label = tr("Play")) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Column { Big(tr("Play"), 32, Ink); Small(tr("{0}: {1}", tr(next.kind.title), tr(next.title)), Ink, size = 15, bold = true) }
@@ -129,9 +135,9 @@ val Worlds = listOf(Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TWINS - Kind.M
     Toy(Paper, { go("me") }, Modifier.fillMaxWidth().height(96.dp), 8.dp, 28.dp, label = tr("My character")) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Hero(save.outfit.hero, Skins[save.outfit.color], Modifier.size(56.dp, 76.dp), hat = save.outfit.hat, eyes = save.outfit.eyes)
-            Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) { Big(tr("Level {0}", save.rank), 17, Ink)
-                Box(Modifier.fillMaxWidth().height(13.dp).clip(RoundedCornerShape(50)).background(Ink.copy(.14f))) { Box(Modifier.fillMaxHeight().fillMaxWidth(((save.xp % 300) / 300f).coerceAtLeast(.04f)).clip(RoundedCornerShape(50)).background(Mint)) }
-                Small(tr("{0} XP to go", 300 - save.xp % 300), Ink, size = 14, bold = true) }
+            Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) { Big(tr("Rank {0}", save.rank), 17, Ink)
+                Box(Modifier.fillMaxWidth().height(13.dp).clip(RoundedCornerShape(50)).background(Ink.copy(.14f))) { Box(Modifier.fillMaxHeight().fillMaxWidth((save.into / Score.need(save.rank).toFloat()).coerceAtLeast(.04f)).clip(RoundedCornerShape(50)).background(Mint)) }
+                Small(tr("{0} XP to go", Score.need(save.rank) - save.into), Ink, size = 14, bold = true) }
         }
     }
     Big(tr("Sixteen ways to get stuck"), 22, Ink, Modifier.padding(top = 8.dp))
@@ -139,11 +145,11 @@ val Worlds = listOf(Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TWINS - Kind.M
     Spacer(Modifier.height(20.dp))
 }
 
-@Composable private fun Bulbs(n: Int) = Row(Modifier.clip(RoundedCornerShape(50)).background(Paper).padding(12.dp, 7.dp), verticalAlignment = Alignment.CenterVertically) {
+@Composable fun Bulbs(n: Int) = Row(Modifier.clip(RoundedCornerShape(50)).background(Paper).padding(12.dp, 7.dp), verticalAlignment = Alignment.CenterVertically) {
     Canvas(Modifier.size(18.dp)) { glyph(Glyph.HINT, Ink) }; Small(" $n", Ink, size = 16, bold = true)
 }
 
-@Composable private fun Stars1(n: Int) = Row(Modifier.clip(RoundedCornerShape(50)).background(Ink).padding(12.dp, 7.dp), verticalAlignment = Alignment.CenterVertically) {
+@Composable fun Stars1(n: Int) = Row(Modifier.clip(RoundedCornerShape(50)).background(Ink).padding(12.dp, 7.dp), verticalAlignment = Alignment.CenterVertically) {
     Canvas(Modifier.size(20.dp)) { shape(3, Sun, center, size.width * .5f) }; Small(" $n", Paper, size = 16, bold = true)
 }
 
@@ -255,6 +261,7 @@ private val SkinAt = listOf(0, 0, 4, 10, 18, 28, 40, 55); private val HatAt = li
     Switch(tr("Sound"), save.sound) { g.options(it, save.touch, save.calm) }
     Switch(tr("Vibration"), save.touch) { g.options(save.sound, it, save.calm) }
     Switch(tr("Less motion"), save.calm) { g.options(save.sound, save.touch, it) }
+    Switch(tr("Test: open every level"), save.open) { g.openAll(it) }
     Toy(if (sure) Ruby else Paper, { if (sure) { g.wipe(); back() } else sure = true }, Modifier.fillMaxWidth()) { Small(if (sure) tr("Tap again to erase stars, name and outfit") else tr("Erase my progress"), if (sure) Color.White else Ink, Modifier.padding(18.dp), 17, true) }
     if (sure) KeyText(tr("Keep it"), Paper, { sure = false }, size = 15)
     Small(tr("Everything stays on this phone. No account, no ads, no tracking in this test version {0}.", BuildConfig.VERSION_NAME), Ink, size = 15)

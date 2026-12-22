@@ -353,6 +353,16 @@ Play as a duo|Jouer en duo|Jugar en dúo
 Two brains, one phone|Deux cerveaux, un téléphone|Dos cerebros, un móvil
 My character|Mon personnage|Mi personaje
 Level {0}|Niveau {0}|Nivel {0}
+Rank {0}|Rang {0}|Rango {0}
+World {0}|Monde {0}|Mundo {0}
+The journey|Le voyage|El viaje
+The journey: {0} levels|Le voyage : {0} niveaux|El viaje: {0} niveles
+This one is made for two|Celui-ci se joue à deux|Este es para dos
+With a friend: XP x{0}|Avec un ami : XP x{0}|Con un amigo: XP x{0}
+Alone: normal XP|En solo : XP normale|A solas: XP normal
++{0} bulb|+{0} ampoule|+{0} bombilla
++{0} bulbs|+{0} ampoules|+{0} bombillas
+Test: open every level|Test : ouvrir tous les niveaux|Prueba: abrir todos los niveles
 {0} XP to go|Encore {0} XP|Faltan {0} XP
 Sixteen ways to get stuck|Seize façons de se creuser la tête|Dieciséis formas de romperse la cabeza
 Maze|Labyrinthe|Laberinto

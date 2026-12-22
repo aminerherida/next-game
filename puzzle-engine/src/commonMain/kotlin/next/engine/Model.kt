@@ -66,6 +66,10 @@ class Rng(seed: Long) {
 }
 
 object Score {
+    /** Points needed to leave rank [r]: every rank asks for a little more. */
+    fun need(r: Int) = 200 + 100 * r
+    /** The rank, and the points already earned inside it. */
+    fun rank(xp: Int): Pair<Int, Int> { var r = 1; var left = xp; while (left >= need(r)) { left -= need(r); r++ }; return r to left }
     fun stars(hints: Int, strikes: Int) = (3 - hints - strikes / 3).coerceIn(1, 3)
     fun xp(l: Level, stars: Int, seconds: Int) = l.difficulty * 20 * stars + if (seconds <= l.parSeconds) l.difficulty * 10 else 0
 }
