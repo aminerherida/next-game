@@ -103,6 +103,9 @@ for k in twins tilt slide pulse flow prism echo vault balance spot pour fit cloc
 done
 for n in 1 2 3 4 7 10 24 340; do open "$F --es route trip/$n/duo --ez teach true" 5; shot 55-fr-teach-$n; done
 open "$F --es route play/team-1-1/duo --ez auto true" 9; shot 56-fr-won
+# The ball rolls: pictures taken one after the other while it travels.
+open "$F --es route play/tilt-1-1/solo" 4; adb shell "input swipe 540 1500 540 900 120; for i in 1 2 3 4; do screencap /sdcard/r\$i.png; done"; for i in 1 2 3 4; do adb pull /sdcard/r$i.png $O/58-roll-$i.png >/dev/null; done
+adb shell pm clear $P >/dev/null; open "$F --es route trip/1/solo --ez teach true" 1; shot 59-new-game
 open "$F --es route play/tilt-2-1/solo" 4; tapon Astuce; sleep 1; shot 56-fr-tip
 for r in language style hello home duo me settings journey; do open "--es lang es --es theme candy --es route $r" 5; shot 57-es-$r; done
 adb logcat -d | grep -o "CUT .*" | sort -u > out/cut.log

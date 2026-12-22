@@ -459,6 +459,7 @@ Wheel {0}|Roue {0}|Rueda {0}
 Grid. Drag from number 1.|Grille. Fais glisser depuis le numéro 1.|Cuadrícula. Arrastra desde el número 1.
 Pick your world|Choisis ton monde|Elige tu mundo
 You can switch worlds later in Settings.|Tu pourras changer de monde dans les réglages.|Podrás cambiar de mundo en Ajustes.
+New game!|Nouveau jeu !|¡Juego nuevo!
 Your world|Ton monde|Tu mundo
 Clay|Pâte à modeler|Plastilina
 Candy|Bonbon|Caramelo

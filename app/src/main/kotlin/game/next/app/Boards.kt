@@ -170,8 +170,28 @@ private val Gates get() = listOf(Ruby, Mint, Violet, Rose, Sun)
 
 private fun isOpen(l: Level, s: IntArray, c: Int) = if (l.kind == Kind.TEAM) Team.open(l, s, c) else Twins.open(l, s, c)
 
-/** The first two balls belong to the heroes and carry their marks; the others have shapes. */
-private fun DrawScope.badge(i: Int, c: Color, o: Offset, r: Float) = if (i < 2) mark(i, c, o, r * 1.25f) else shape(i, c, o, r * .8f)
+/** Every ball has a pattern that is easy to follow while it rolls: a star first, never a plain dot. */
+private fun pattern(i: Int) = intArrayOf(3, 2, 1, 4, 5, 0)[i % 6]
+/** A real ball: six patches on a sphere that turns with the way it travels, half a turn for each square. */
+private class Marble {
+    private var at: Offset? = null; private val axes = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f); private val flat = Matrix()
+    fun roll(p: Offset) {
+        val d = p - (at ?: p); at = p; if (d == Offset.Zero) return
+        for ((k, a) in listOf(0 to d.x * PI.toFloat(), 1 to d.y * PI.toFloat())) if (a != 0f) { val c = cos(a); val q = sin(a)
+            for (j in 0..2) { val v = axes[j * 3 + k]; val z = axes[j * 3 + 2]; axes[j * 3 + k] = v * c + z * q; axes[j * 3 + 2] = -v * q + z * c } }
+    }
+    fun draw(g: DrawScope, o: Offset, r: Float, c: Color, i: Int) = with(g) {
+        bead(o, r, c)
+        clipPath(Path().apply { addOval(Rect(o, r)) }) { for (j in 0..2) for (side in listOf(1f, -1f)) {
+            val z = axes[j * 3 + 2] * side; if (z < .04f) continue
+            val u = (j + 1) % 3 * 3; val v = (j + 2) % 3 * 3
+            flat.values.let { m -> m[0] = axes[u]; m[1] = axes[u + 1]; m[4] = axes[v]; m[5] = axes[v + 1]; m[12] = o.x + axes[j * 3] * side * r * .9f; m[13] = o.y + axes[j * 3 + 1] * side * r * .9f }
+            withTransform({ transform(flat) }) { shape(pattern(i), Color.White.copy(min(1f, .35f + z)), Offset.Zero, r * .5f) }
+        } }
+        drawCircle(Brush.radialGradient(.55f to Color.Transparent, 1f to c.shade(.6f).copy(.5f), center = o - Offset(r * .15f, r * .2f), radius = r * 1.25f), r, o)
+        drawCircle(Color.White.copy(if (Art.glossy) .8f else .4f), r * .13f, o - Offset(r * .42f, r * .5f))
+    }
+}
 private fun DrawScope.mark(who: Int, c: Color, o: Offset, r: Float) {
     if (who == 1) drawLine(c, o - Offset(0f, r * .65f), o + Offset(0f, r * .1f), r * .32f, StrokeCap.Round)
     else drawPath(Path().apply {
@@ -183,13 +203,13 @@ private fun DrawScope.mark(who: Int, c: Color, o: Offset, r: Float) {
 
 @Composable private fun TiltBoard(p: Play, m: Modifier) {
     val l = p.l; val n = p.s.size; val b by beat()
-    var lean by remember { mutableStateOf(Offset.Zero) }
+    var lean by remember { mutableStateOf(Offset.Zero) }; val marbles = remember(l.id) { List(n) { Marble() } }
     LaunchedEffect(lean) { if (lean != Offset.Zero) { delay(260); lean = Offset.Zero } }
     val t by animateOffsetAsState(lean, spring(.4f, 260f), label = "lean")
     val pos = List(n) { i ->
         val target = Offset((p.s[i] % l.w).toFloat(), (p.s[i] / l.w).toFloat())
         val a = remember(l.id) { Animatable(target, Offset.VectorConverter) }
-        LaunchedEffect(target) { a.animateTo(target, tween((90 + 65 * (target - a.value).getDistance()).toInt(), easing = CubicBezierEasing(.5f, 0f, .9f, .8f))) }
+        LaunchedEffect(target) { a.animateTo(target, tween((150 + 105 * (target - a.value).getDistance()).toInt(), easing = CubicBezierEasing(.45f, 0f, .8f, .85f))) }
         a.value
     }
     val go: (Int) -> Unit = { d -> lean = Offset(DX[d].toFloat(), DY[d].toFloat()); p.onMove(Move(d)) }
@@ -211,12 +231,12 @@ private fun DrawScope.mark(who: Int, c: Color, o: Offset, r: Float) {
                     val q = l.extra[n + i]; val o = Offset((q % l.w + .5f) * c, (q / l.w + .5f) * c)
                     drawCircle(ShapeColors[i].copy(.25f), c * .4f, o)
                     drawCircle(ShapeColors[i], c * (.36f + if (p.s[i] == q) .06f * b else 0f), o, style = Stroke(c * .08f))
-                    badge(i, ShapeColors[i], o, c * .17f)
+                    shape(pattern(i), ShapeColors[i], o, c * .19f)
                 }
                 for (i in 0 until n) {
                     val o = Offset((pos[i].x + .5f) * c, (pos[i].y + .5f) * c); val k = ShapeColors[i]
                     drawCircle(Color.Black.copy(.24f), c * .33f, o + Offset(c * (.06f + t.x * .06f), c * (.12f + t.y * .06f)))
-                    bead(o - Offset(0f, c * .05f), c * .35f, k); badge(i, Color.White, o - Offset(0f, c * .04f), c * .19f)
+                    marbles[i].roll(pos[i]); marbles[i].draw(this, o - Offset(0f, c * .05f), c * .36f, k, i)
                 }
                 for (i in l.grid.indices) if (l.grid[i] == 1) piece("wall_wood", i % l.w * c, i / l.w * c, c)
                 if (!p.coach) p.hint?.let { arrow(center + Offset(DX[it.a] * c * b * .3f, DY[it.a] * c * b * .3f), it.a, c * .8f, Ink.copy(.85f)) }

@@ -56,6 +56,8 @@ private fun tip(k: Kind) = when (k) {
     // New ideas are taught on little boards before the level; new games are shown by a hand on the level itself.
     var school by remember(l.id) { mutableStateOf(if (g.teach) lessons(l).filter { it.id !in save.seen } else emptyList()) }
     var guided by remember(l.id) { mutableIntStateOf(if (g.teach && l.kind.name !in save.seen) Shown[l.kind] ?: 0 else 0) }
+    val isNew = remember(l.id) { g.teach && l.kind.name !in save.seen }; val hello = remember(l.id) { Animatable(if (isNew) 0f else 1f) }
+    LaunchedEffect(l.id, school.isEmpty()) { if (isNew && school.isEmpty() && hello.value < 1f) { hello.animateTo(1f, tween(2300, easing = LinearEasing)); if (l.kind !in Shown) g.learned(l.kind.name) } }
     val won = stars > 0; val active by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
 
     LaunchedEffect(l.id, won, active, school.isEmpty()) { while (!won && school.isEmpty() && active.isAtLeast(Lifecycle.State.RESUMED)) { delay(1000); seconds++ } }
@@ -145,6 +147,10 @@ private fun tip(k: Kind) = when (k) {
                 if (stop > 0 && stop == save.reached + 1) IconKey(Glyph.SKIP, Rose, tr("Skip this level"), { ask = true }, on = !won, badge = "${save.skips}", size = 58.dp)
             }
         }
+        // A game that was never played before says its name first, so nobody takes it for a variant of another one.
+        if (school.isEmpty() && hello.value < 1f) { val v = hello.value; val a = min(1f, min(v / .08f, (1 - v) / .15f))
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = a }.background(Ink.copy(.45f)), Alignment.Center) { Column(Modifier.graphicsLayer { val z = 1f + .25f * (1 - min(1f, v / .1f)); scaleX = z; scaleY = z }.padding(24.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
+                Loud(tr("New game!"), 24, align = TextAlign.Center); Loud(tr(l.kind.title), 46, color = Sun, align = TextAlign.Center) } } }
         if (ask && !won) Sheet({ ask = false }) {
             Big(tr("Stuck on level {0}?", stop), 24, Ink, align = TextAlign.Center)
             Small(if (save.skips > 0) tr("A pass takes you to the next level. No XP and no stars, but you can come back and win them.") else tr("You have no passes left. Take a break, start over, or ask a friend to have a look!"), Ink, size = 17, align = TextAlign.Center)
