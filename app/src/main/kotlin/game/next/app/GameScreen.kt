@@ -1,5 +1,6 @@
 package game.next.app
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
@@ -146,8 +147,9 @@ const val EVERY = 90
                         Big(name, 16, Ink, lines = 2)
                         Small("${if (daily) tr("Daily") + "  " else if (duo) tr("Duo") + "  " else ""}${if (stop > 0) tr(l.kind.title) else tr(Levels[l.difficulty - 1])}", Ink.copy(.8f), size = 14, bold = true)
                     }
-                    if (morph == null || won) Big(clock(seconds), 15, Ink, lines = 1)
-                    else Column(horizontalAlignment = Alignment.CenterHorizontally) { Small(tr("Changes in"), Ink.copy(.8f), size = 12, bold = true); Big(clock(max(0, left)), 21, if (left <= 10) Ruby else Ink, lines = 1) }
+                    // A clock that speaks every second would never let a screen reader, or the test robot, finish a sentence.
+                    if (morph == null || won) Big(clock(seconds), 15, Ink, Modifier.clearAndSetSemantics {}, lines = 1)
+                    else Column(horizontalAlignment = Alignment.CenterHorizontally) { Small(tr("Changes in"), Ink.copy(.8f), size = 12, bold = true); Big(clock(max(0, left)), 21, if (left <= 10) Ruby else Ink, Modifier.clearAndSetSemantics {}, lines = 1) }
                 }
                 IconKey(Glyph.HINT, Sun, tr("Hint"), ::askHint, on = !won, badge = "${save.bulbs}", size = 54.dp)
             }

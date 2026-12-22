@@ -159,7 +159,10 @@ class MainActivity : ComponentActivity() {
     val still = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
     LaunchedEffect(lang) { if (lang != null) g.speak(lang); if (theme != null) g.wear(theme) }
     LaunchedEffect(save.ready) { if (save.ready) withContext(Dispatchers.IO) { Art.warm(Art.theme) } }
-    if (!save.ready || (theme != null && save.theme != theme) || (lang != null && save.lang != lang)) return
+    // A language or a theme asked by a test is waited for once; after that the player may change it.
+    var set by remember { mutableStateOf(false) }
+    if (!set && (!save.ready || (theme != null && save.theme != theme) || (lang != null && save.lang != lang))) return
+    SideEffect { set = true }
     CompositionLocalProvider(LocalFeel provides g.feel, LocalCalm provides (save.calm || still)) {
         val nav = rememberNavController(); val start = remember { test ?: if (save.lang.isEmpty()) "language" else if (save.theme.isEmpty()) "style" else if (save.met) "home" else "hello" }
         val go: (String) -> Unit = { nav.navigate(it) { launchSingleTop = true } }

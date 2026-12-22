@@ -16,10 +16,11 @@ adb() {
 }
 shot() { adb exec-out screencap -p > $O/$1.png; }
 open() { adb shell am force-stop $P; adb shell "am start -W -n $P/.MainActivity $1" >/dev/null; sleep ${2:-5}; }
+# Writes down what is on the page. A page that moves too much is asked again, and an old answer is never used.
+look() { rm -f out/ui.xml; for t in 1 2 3; do adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml 2>/dev/null > out/ui.xml; grep -q "<node" out/ui.xml && return; sleep 1; done; echo "NO PAGE" >> out/taps.log; }
 # Taps the thing that carries this name (its text or its spoken label), wherever the page puts it.
 tapon() {
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > out/ui.xml
-  local at=$(python3 - "$1" <<'PY'
+  look; local at=$(python3 - "$1" <<'PY'
 import re,sys
 t=open('out/ui.xml',encoding='utf8',errors='ignore').read(); w=sys.argv[1]
 for n in re.findall(r'<node [^>]*>',t):
@@ -64,7 +65,7 @@ t=open('out/ui.xml',encoding='utf8',errors='ignore').read()
 for n in re.findall(r'<node [^>]*>',t):
     if 'Board. Drag' in n: print(*re.findall(r'\d+',re.search(r'bounds="([^"]*)"',n)[1])); break
 PY
-adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > out/ui.xml; read x0 y0 x1 y1 <<< "$(python3 /tmp/cells.py)"
+look; read x0 y0 x1 y1 <<< "$(python3 /tmp/cells.py)"
 if [ -n "$y1" ]; then c=$(( (x1 - x0) / 5 )); X() { echo $(( x0 + c * $1 + c / 2 )); }; Y() { echo $(( y0 + c * $1 + c / 2 )); }
   drag() { adb shell input swipe $(X $1) $(Y $2) $(X $3) $(Y $4) 700; sleep 1; }
   drag 0 2 2 2; shot 40-crate-pushed; drag 2 2 1 2; drag 1 2 1 0; shot 41-crate-won; sleep 3; shot 42-next-lesson
@@ -80,16 +81,16 @@ A='app/src/main/assets/'; t=open('out/ui.xml',encoding='utf8',errors='ignore').r
 l=[l.rstrip('\n').split('|') for f in ('levels.txt','thread.txt') for l in open(A+f,encoding='utf8') if l.startswith(want+'|')][0]; w=int(l[4]); m=[int(a.split(':')[0]) for a in l[8].split(',')]
 box=lambda n:list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]*)"',n)[1]))); nodes=re.findall(r'<node [^>]*>',t)
 if l[1]=='FLOW':
-    p=[box(n) for n in nodes if 'content-desc="Pipe"' in n]
+    p=sorted((box(n) for n in nodes if 'content-desc="Pipe"' in n),key=lambda b:(b[1]//20,b[0]))
     for i in m: print('tap',(p[i][0]+p[i][2])//2,(p[i][1]+p[i][3])//2)
 else:
     b=box([n for n in nodes if 'Drag from number 1' in n][0]); c=(b[2]-b[0])/w; at=lambda i:(int(b[0]+(i%w+.5)*c),int(b[1]+(i//w+.5)*c)); p=[int(l[7].split(',')[0])]+m; a=0
     for i in range(1,len(p)):
         if i==len(p)-1 or p[i+1]-p[i]!=p[i]-p[i-1]: print('swipe',*at(p[a]),*at(p[i]),350); a=i
 PY
-for id in flow-2-1 flow-3-1 thread-2-1 fil-1-1 fil-2-90; do open "--es lang en --es theme clay --es route play/$id/solo" 5; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > out/ui.xml
+for id in flow-2-1 flow-3-1 thread-2-1 fil-1-1 fil-2-90; do open "--es lang en --es theme clay --es route play/$id/solo" 5; look
   python3 /tmp/win.py $id > /tmp/do.txt; while read -r line; do adb shell input $line </dev/null; sleep .4; done < /tmp/do.txt; sleep 4; shot 47-fingers-$id
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; if adb exec-out cat /sdcard/ui.xml | grep -q "Next?!"; then echo "WON BY FINGERS $id" >> out/fingers.log; else echo "NOT WON $id" >> out/fingers.log; fi; done
+  look; if grep -q "Next?!" out/ui.xml; then echo "WON BY FINGERS $id" >> out/fingers.log; else echo "NOT WON $id" >> out/fingers.log; fi; done
 for d in 1 2 4 5; do open "--es route play/maze-$d-1/duo" 5; shot 60-maze-$d; done
 # Two presses on the bulb: a tip, then the way to walk.
 open "--es route play/maze-3-1/solo" 5; tapon Hint; sleep 2; shot 61-maze-tip; tapon Hint; sleep 3; shot 62-maze-trail
@@ -122,7 +123,7 @@ for n in 1 2 3 4 7 10 24 340; do open "$F --es route trip/team/$n --ez teach tru
 open "$F --es route play/team-1-1/duo --ez auto true" 9; shot 56-fr-won
 # The ball rolls: pictures taken one after the other while it travels.
 open "$F --es route play/tilt-1-1/solo" 4; adb shell "input swipe 540 1500 540 900 120; for i in 1 2 3 4; do screencap /sdcard/r\$i.png; done"; for i in 1 2 3 4; do adb pull /sdcard/r$i.png $O/58-roll-$i.png >/dev/null; done
-adb shell pm clear $P >/dev/null; open "$F --es route trip/mix/1 --ez teach true" 1; shot 59-new-game
+adb shell pm clear $P >/dev/null; open "$F --es route trip/mix/1 --ez teach true" 0; for i in 1 2 3 4 5; do shot 59-new-game-$i; done
 for n in 1 30 90 170 400; do open "$F --es route trip/thread/$n" 5; shot 97-fr-thread-$n; done; open "$F --es route threads" 5; shot 98-fr-threads
 open "$F --es route trip/thread/60 --ez auto true" 9; shot 99-fr-thread-won
 # For two: random levels, then one left alone until it changes, twice.

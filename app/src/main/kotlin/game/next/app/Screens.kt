@@ -294,7 +294,7 @@ private val SkinAt = listOf(0, 0, 4, 10, 18, 28, 40, 55); private val HatAt = li
 
 @Composable private fun Switch(t: String, on: Boolean, set: (Boolean) -> Unit) = Toy(Paper, { set(!on) }, Modifier.fillMaxWidth(), label = "$t ${tr(if (on) "on" else "off")}") {
     val x by animateFloatAsState(if (on) 1f else 0f, Bouncy, label = "switch")
-    Row(Modifier.fillMaxWidth().padding(18.dp, 15.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Big(t, 17, Ink)
+    Row(Modifier.fillMaxWidth().padding(18.dp, 15.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Big(t, 17, Ink, Modifier.weight(1f), lines = 2)
         Canvas(Modifier.size(66.dp, 36.dp)) { drawRoundRect(lerp(Ink.copy(.3f), Huh, x.coerceIn(0f, 1f)), cornerRadius = CornerRadius(size.height)); drawCircle(Color.White, size.height * .39f, Offset(size.height * .5f + (size.width - size.height) * x, size.height / 2)) } }
 }
 
