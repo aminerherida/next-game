@@ -28,11 +28,11 @@ drag 0 2 0 1; shot 40-touch-plate
 drag 0 0 3 0; shot 41-touch-huh-home
 drag 0 1 0 2; drag 0 2 3 2; shot 42-touch-won
 # Fingers on the new boards: thread, picture, pieces, glasses.
-open "--es route play/thread-1-1/solo" 6; adb shell input swipe 200 600 880 600 500; adb shell input swipe 880 600 880 1400 500; shot 43-touch-thread
+open "--es route play/thread-1-1/solo" 6; adb shell input swipe 648 850 648 1490 700; sleep 1; shot 43-touch-thread
 open "--es route play/hide-1-1/solo" 6; adb shell input swipe 450 1200 950 1200 500; adb shell input tap 700 1400; shot 44-touch-hide
 open "--es route play/fit-1-1/solo" 6; adb shell input swipe 180 1700 400 900 700; sleep 1; shot 45-touch-fit
 open "--es route play/pour-1-1/solo" 6; adb shell input tap 200 1000; sleep 1; shot 46-touch-pour
-open "--es route home" 5; for i in 1 2 3 4; do adb shell input swipe 540 2000 540 400 300; done; sleep 2; shot 47-home-end
+open "--es route home" 5; adb shell input swipe 540 2000 540 400 300; adb shell input swipe 540 2000 540 900 600; sleep 3; shot 47-home-middle
 open "--es route world/HIDE" 6; shot 48-world-hide
 # Random fingers on every kind of board.
 for k in twins tilt slide pulse flow prism echo vault balance spot pour fit clock hide thread; do

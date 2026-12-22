@@ -139,7 +139,10 @@ private val Boo = Level("boo", Kind.HIDE, 1, "", 7, 7, "010001001111101111111111
         Kind.HIDE -> l.grid.toIntArray()
         else -> it
     } } }
-    Box(m.clipToBounds()) { Board(Play(l, s, false), Modifier.fillMaxSize().padding(bottom = 8.dp)) }
+    if (l.kind == Kind.VAULT || l.kind == Kind.BALANCE) BoxWithConstraints(m.clipToBounds(), Alignment.Center) {
+        // Boards with text keep their real size and are shown smaller, like a photo.
+        val z = minOf(maxWidth / 330.dp, 1f); Board(Play(l, s, false), Modifier.requiredSize(330.dp, maxHeight / z).graphicsLayer { scaleX = z; scaleY = z })
+    } else Box(m.clipToBounds()) { Board(Play(l, s, false), Modifier.fillMaxSize().padding(bottom = 8.dp)) }
 }
 
 @Composable private fun WorldTile(g: Game, save: Save, k: Kind, ready: Boolean, m: Modifier, open: () -> Unit) {
