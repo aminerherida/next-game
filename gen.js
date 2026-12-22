@@ -1,0 +1,46 @@
+// Writes team levels: node gen.js <difficulty> <seed> <count> <file>. Slow on purpose: every level climbs, then loses all that is useless.
+const fs=require('fs');
+const T=require('./team.js');const D=+process.argv[2],N=+process.argv[4]||2,OUT=process.argv[5];let sd=(+process.argv[3]||1)*7919+D;
+const R=n=>{sd^=sd<<13;sd^=sd>>>17;sd^=sd<<5;return(sd>>>1)%n},pick=a=>a[R(a.length)];
+const C={1:{w:5,h:6,wall:20,cr:1,col:1,doors:1,hole:0,crack:0,own:0,goal:17},2:{w:6,h:7,wall:25,cr:2,col:1,doors:1,hole:1,crack:0,own:1,goal:28},3:{w:6,h:8,wall:27,cr:2,col:2,doors:1,hole:1,crack:1,own:1,goal:38},4:{w:7,h:8,wall:28,cr:2,col:2,doors:2,hole:1,crack:2,own:2,goal:48},5:{w:7,h:9,wall:29,cr:3,col:3,doors:1,hole:2,crack:2,own:2,goal:60},
+ 6:{w:5,h:5,wall:22,cr:1,col:1,doors:1,hole:0,crack:0,own:0,goal:9},7:{w:5,h:5,wall:26,cr:1,col:0,doors:0,hole:1,crack:0,own:0,goal:7},8:{w:5,h:5,wall:24,cr:1,col:1,doors:1,hole:0,crack:1,own:0,goal:13},9:{w:5,h:6,wall:24,cr:1,col:1,doors:1,hole:1,crack:0,own:0,goal:14},
+ // Multiplayer: two or three crates that all have a job, and both players have to help each other.
+ 10:{w:6,h:7,wall:24,cr:2,col:2,doors:1,hole:0,crack:0,own:0,goal:34},11:{w:6,h:7,wall:24,cr:2,col:1,doors:1,hole:1,crack:0,own:0,goal:32},12:{w:7,h:7,wall:26,cr:3,col:2,doors:1,hole:1,crack:0,own:0,goal:40},
+ 13:{w:7,h:8,wall:28,cr:3,col:2,doors:1,hole:1,crack:1,own:1,goal:42},14:{w:6,h:8,wall:26,cr:2,col:2,doors:1,hole:1,crack:1,own:1,goal:38},15:{w:7,h:8,wall:28,cr:3,col:3,doors:1,hole:0,crack:0,own:0,goal:42}}[D];
+const MULTI=D>=10;
+const EASY=D>5&&!MULTI;
+const LIM=MULTI?(C.cr>2?40000:20000):EASY?3000:[0,4000,12000,25000,30000,40000][D];
+// What happens along the way: pushes in different directions, crates put down for good, doors passed thanks to the other one.
+function read(L,y){let s=L.start,ev={used:new Set(),runs:0,pushH:0,pushA:0,helpH:0,helpA:0,fill:0,crack:0,park:0};let last='';
+ for(const[who,d]of y.moves){const r=T.apply(L,s,who,d);let c=-1;for(let i=2;i<L.k;i++)if(r[i]!=s[i])c=i;
+  if(c>=0){ev.used.add(c);const k=who+'.'+c+'.'+d;if(k!=last)ev.runs++;last=k;ev[who?'pushA':'pushH']++;if(r[c]<0)ev.fill++;else if(L.g[r[c]]>=10&&L.g[r[c]]<20)ev.park++}else last='';
+  const g=L.g[r[who]];if(g>=20&&T.open(L,s,g-20,who,-1)){const o=s[1-who];if(L.g[o]==g-10)ev[who?'helpA':'helpH']++}
+  for(let i=L.k;i<s.length;i++)if(s[i]==0&&r[i]==1)ev.crack++;s=r}
+ return ev}
+function worth(L,y){if(!y||y.over)return 0;const e=read(L,y);if(!e.runs||!(e.helpH+e.helpA+e.park+e.fill))return 1+Math.min(e.runs,5);
+ let v=y.turns*2+Math.min(e.runs,12)*2.5+(e.fill+e.park)*2+e.crack*1.5+(e.helpH&&e.helpA?6:0)+(e.pushH&&e.pushA?4:0);const long=EASY?14:MULTI?40:20+8*D;if(EASY&&y.turns>(D>7?5:4))return 1;if(y.moves.length>long)v-=(y.moves.length-long);return v}
+const mk=(g,x)=>T.make(C.w,C.h,g,x);
+// Everything that can be taken away without making the level easier is taken away.
+function prune(g,x){let L=mk(g,x),y=T.solve(L,L.start,LIM*2);if(!y||y.over)return null;let v=worth(L,y);
+ for(let again=true;again;){again=false;const tries=[];
+  for(let c=2;c<x.length;c++){tries.push([g,x.filter((_,i)=>i!=c)]);const q=g.slice();if(q[x[c]]==0){q[x[c]]=1;tries.push([q,x.filter((_,i)=>i!=c)])}}
+  g.forEach((t,i)=>{if(t>=4&&t!=5||t==5){for(const z of[0,1]){const q=g.slice();q[i]=z;if(!x.includes(i)||z==0)tries.push([q,x])}}});
+  for(const[a,b]of tries){const M=mk(a,b),z=T.solve(M,M.start,LIM*2);if(z&&!z.over){const u=worth(M,z);if(u>=v-.01||(z.turns==y.turns&&z.moves.length==y.moves.length)){g=a;x=b;v=u;y=z;L=M;again=true;break}}}}
+ return{g,x,L,y,v}}
+function attempt(){const n=C.w*C.h;let g=Array(n).fill(0),x=[];const free=()=>{for(;;){const i=R(n);if(g[i]==0&&!x.includes(i))return i}};
+ for(let i=0;i<n*C.wall/100;i++)g[R(n)]=1;g[free()]=2;g[free()]=3;x=[];x.push(free());x.push(free());for(let i=0;i<C.cr;i++)x.push(free());
+ for(let c=0;c<C.col;c++){g[free()]=10+c;for(let i=0;i<C.doors;i++)g[free()]=20+c}for(let i=0;i<C.hole;i++)g[free()]=7;for(let i=0;i<C.crack;i++)g[free()]=6;for(let i=0;i<C.own;i++)g[free()]=4+i%2;
+ let L=mk(g,x),y=T.solve(L,L.start,LIM),v=worth(L,y),stale=0;
+ for(let t=0;t<700&&stale<220&&v<C.goal*(EASY?1.02:1.1);t++){const G=g.slice(),X=x.slice();
+  for(let r=0;r<1+R(3);r++){const z=R(10);if(z<4){const i=R(x.length);x[i]=-9;x[i]=free()}else if(z<8){const s=g.map((q,i)=>q>1?i:-1).filter(i=>i>=0);const i=pick(s);if(x.includes(i))continue;const q=g[i];g[i]=0;g[free()]=q}
+   else{const i=R(n);if(g[i]==1){g[i]=0;g[free()]=1}else if(g[i]==0&&!x.includes(i)&&R(2))g[i]=1}}
+  const M=mk(g,x),z=T.solve(M,M.start,LIM),u=worth(M,z);if(u>v)stale=0;else stale++;if(u>=v){v=u;y=z;L=M}else{g=G;x=X}}
+ return v>=C.goal*.8?prune(g,x):null}
+// Floor nobody can ever stand on or push to is only noise.
+function tidy(r){const seen=new Set([r.L.start[0],r.L.start[1]]),q=[...seen];while(q.length){const p=q.pop();for(let d=0;d<4;d++){const t=r.L.near[p*4+d];if(t>=0&&r.g[t]!=1&&!seen.has(t)){seen.add(t);q.push(t)}}}
+ const g=r.g.map((v,i)=>v==0&&!seen.has(i)&&!r.x.includes(i)?1:v);if(g.every((v,i)=>v==r.g[i]))return r;const L=mk(g,r.x),y=T.solve(L,L.start,LIM*2);return y&&!y.over&&worth(L,y)>=r.v-.01?{g,x:r.x,L,y,v:r.v}:null}
+const t0=Date.now();let got=0,a=0;
+const END=t0+(+process.argv[6]||1e9)*1000;
+while(got<N&&Date.now()<END){a++;let r=attempt();if(!r||r.v<C.goal*.8)continue;r=tidy(r);if(!r)continue;const e=read(r.L,r.y);if(!e.pushH&&!e.pushA||r.y.turns<(EASY?2:D>1?5:3)||MULTI&&(e.used.size<2||r.x.length<4||!(e.pushH+e.helpH)||!(e.pushA+e.helpA)||!(e.helpH+e.helpA)||r.y.moves.length<18||r.y.moves.length>48||r.y.turns>13)||EASY&&(r.y.moves.length>20||r.y.moves.length<7))continue;got++;
+ fs.appendFileSync(OUT,[Math.round(r.v*10),D,C.w,C.h,r.g.join(','),r.x.join(','),r.y.moves.map(m=>m[0]+':'+m[1]).join(',')].join('|')+'\n')}
+console.log(`difficulty ${D}: ${got} levels, ${a} attempts, ${(Date.now()-t0)/1000|0}s`);
