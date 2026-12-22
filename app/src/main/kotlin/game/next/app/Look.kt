@@ -201,11 +201,11 @@ fun DrawScope.hero(who: Int, c: Color, o: Offset, u: Float, look: Offset = Offse
         }
     } else for (side in listOf(-1, 1)) { val y = if (mood == Mood.OOPS) .02f * side else 0f; drawLine(Ink, p(.5f + side * .1f, -.06f - y), p(.5f + side * .27f, -.08f + y), u * .04f, StrokeCap.Round) }
     val t = p(.5f, if (who == 0) -.08f else -.04f); fun h(x: Float, y: Float) = t + Offset(x * u, y * u)
-    fun tri(col: Color, vararg q: Offset) = drawPath(Path().apply { q.forEachIndexed { i, v -> if (i == 0) moveTo(v.x, v.y) else lineTo(v.x, v.y) }; close() }, col)
+    fun tri(col: Color, q: List<Offset>) = drawPath(Path().apply { q.forEachIndexed { i, v -> if (i == 0) moveTo(v.x, v.y) else lineTo(v.x, v.y) }; close() }, col)
     when (hat) {
         1 -> { drawArc(Ruby, 180f, 180f, true, h(-.34f, -.24f), Size(u * .68f, u * .56f)); drawRoundRect(Ruby.tint(.4f), h(-.37f, -.02f), Size(u * .74f, u * .12f), CornerRadius(u * .06f)); drawCircle(Paper, u * .09f, h(0f, -.27f)) }
-        2 -> { tri(Sun, h(-.3f, .06f), h(-.36f, -.28f), h(-.15f, -.1f), h(0f, -.36f), h(.15f, -.1f), h(.36f, -.28f), h(.3f, .06f)); drawCircle(Ruby, u * .045f, h(0f, -.03f)) }
-        3 -> { tri(Mint, h(-.24f, .05f), h(.05f, -.52f), h(.24f, .05f)); drawCircle(Sun, u * .08f, h(.05f, -.52f)); drawLine(Paper, h(-.14f, -.14f), h(.19f, -.08f), u * .05f) }
+        2 -> { tri(Sun, listOf(h(-.3f, .06f), h(-.36f, -.28f), h(-.15f, -.1f), h(0f, -.36f), h(.15f, -.1f), h(.36f, -.28f), h(.3f, .06f))); drawCircle(Ruby, u * .045f, h(0f, -.03f)) }
+        3 -> { tri(Mint, listOf(h(-.24f, .05f), h(.05f, -.52f), h(.24f, .05f))); drawCircle(Sun, u * .08f, h(.05f, -.52f)); drawLine(Paper, h(-.14f, -.14f), h(.19f, -.08f), u * .05f) }
         4 -> { drawArc(Aha.shade(.2f), 180f, 180f, true, h(-.32f, -.2f), Size(u * .64f, u * .48f)); drawRoundRect(Aha.shade(.45f), h(-.02f, -.02f), Size(u * .56f, u * .09f), CornerRadius(u * .05f)) }
         5 -> drawOval(Sun, h(-.27f, -.34f), Size(u * .54f, u * .16f), style = Stroke(u * .06f))
         6 -> { drawLine(Ink, h(0f, 0f), h(.08f, -.32f), u * .04f, StrokeCap.Round); drawCircle(Rose, u * .09f, h(.08f, -.36f)) }

@@ -1,7 +1,7 @@
 plugins { id("com.android.application"); kotlin("plugin.compose") }
 android {
     namespace = "game.next.app"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig { applicationId = "game.next.app"; minSdk = 26; targetSdk = 36; versionCode = 1; versionName = "0.1.0" }
     buildTypes {
         release { isMinifyEnabled = true; isShrinkResources = true; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt")) }
