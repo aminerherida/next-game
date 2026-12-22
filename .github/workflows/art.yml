@@ -1,0 +1,18 @@
+name: Art
+on: { push: { branches: [gen-art] } }
+permissions: { contents: write }
+jobs:
+  art:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { style: [candy, clay, night] } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.11' }
+      - run: |
+          sudo apt-get update -q; sudo apt-get install -yq libxkbcommon0 libsm6 libxi6 libxxf86vm1 libxfixes3 libgl1 libegl1 libxrender1 >/dev/null
+          pip install -q bpy --extra-index-url https://download.blender.org/pypi/
+          mkdir -p o/r; for s in level home; do python art.py ${{ matrix.style }} $s $PWD/o/r/${{ matrix.style }}-$s.png > o/r/${{ matrix.style }}-$s.log 2>&1 || true; tail -5 o/r/${{ matrix.style }}-$s.log; done
+          cd o/r; git init -q; git add -A; git -c user.name=ci -c user.email=ci@localhost commit -qm art
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} HEAD:refs/heads/art-${{ matrix.style }}
