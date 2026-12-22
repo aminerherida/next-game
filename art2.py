@@ -119,7 +119,7 @@ def cell(name, build, shadow=True):
         if o != e and not o.parent: o.parent = e
     e.scale = (1, 1 / math.sin(EL), 1)
     if shadow: catcher()
-    world('EAF3FF', .8); light('SUN', (-5, 4, 9), 2.9, .25, 'FFF6E8'); light('AREA', (3, -6, 5), 130, 5, 'DCE8FF')
+    world('EAF3FF', .8); light('SUN', (-2.6, 1.6, 9), 2.9, .3, 'FFF6E8'); light('AREA', (3, -6, 5), 130, 5, 'DCE8FF')
     d = Vector((0, -math.cos(EL), math.sin(EL))); up = Vector((0, math.sin(EL), math.cos(EL))); t = up * (.65 - .5) * SPR[1]
     camera(t + d * 20, t, SPR[1]); render(name, int(SPR[0] * PX), int(SPR[1] * PX))
 def front(name, build, w, h, top, px, shadow=False):
@@ -183,7 +183,7 @@ def hat(i):
         for a in range(8): x, y = math.cos(a * math.pi / 4) * .27, math.sin(a * math.pi / 4) * .27; tube([(x, y, 1.6), (x * 1.15, y * 1.15, 1.84)], [.07, .03], S_); ball((x * 1.17, y * 1.17, 1.87), .05, R)
     if i == 3:
         tube([(0, 0, 1.52), (.02, 0, 1.75), (.05, 0, 2.02)], [.24, .13, .02], M('12C98A')); ball((.05, 0, 2.05), .08, S_); ring((0, 0, 1.53), .24, .04, W_)
-    if i == 4: ball((0, 0, 1.5), .34, B_, s=(1, 1, .75)); box((0, -.34, 1.51), (.56, .42, .06), .028, B_); ball((0, 0, 1.76), .04, W_)
+    if i == 4: ball((0, 0, 1.5), .34, B_, s=(1, 1, .75)); box((0, -.36, 1.43), (.66, .5, .11), .05, B_); ball((0, 0, 1.76), .04, W_)
     if i == 5: tube([(math.cos(a * math.pi / 8) * .28, math.sin(a * math.pi / 8) * .28, 1.86) for a in range(16)], .05, M('FFD23F', glow=1.), closed=True, n=5)
     if i == 6: tube([(0, 0, 1.55), (.04, 0, 1.75), (.1, 0, 1.88)], .03, T_); ball((.1, 0, 1.95), .1, M('FF7DC0', glow=.5))
     if i == 7: cyl((0, 0, 1.53), .4, .06, .025, T_); cyl((0, 0, 1.75), .25, .42, .04, T_); cyl((0, 0, 1.6), .26, .09, .02, R)
@@ -201,8 +201,8 @@ def logo():
     f = bpy.data.fonts.load('black.ttf')
     for i, (ch, k) in enumerate(zip('NEXT', (Skin[0], Gate[4], Skin[3], Skin[2]))):
         for grow, dy, kk, ex in ((.075, .1, Pale, .1), (0, 0, k, .2)):
-            c = bpy.data.curves.new('n', 'FONT'); c.body = ch; c.font = f; c.size = 1.5; c.extrude = ex; c.offset = grow; c.bevel_depth = .05; c.bevel_resolution = 6; c.align_x = 'CENTER'
-            o = add(c, M(kk), (-1.98 + i * 1.32, dy, .5 + (.1 if i % 2 else 0))); o.rotation_euler = (math.radians(88), math.radians((-6, 4, -4, 7)[i]), 0)
+            c = bpy.data.curves.new('n', 'FONT'); c.body = ch; c.font = f; c.size = 1.86; c.extrude = ex; c.offset = grow * (.62 if ch == 'E' else 1); c.bevel_depth = .05; c.bevel_resolution = 6; c.align_x = 'CENTER'
+            o = add(c, M(kk), (-2.0 + i * 1.33 + (.06 if ch == 'E' else 0), dy, .36 + (.1 if i % 2 else 0))); o.rotation_euler = (math.radians(88), math.radians((-6, 4, -4, 7)[i]), 0)
 # Six lands. sky low, sky high, ground, hills, decor, what grows there.
 Lands = dict(
  candy=('FFE1F3', '58B9FF', '8FDCFF', ('B7E8FF', 'FFC7E6', 'C9F5DF'), ('FF7DC0', 'FFFFFF', '4FE0B0', 'FFD23F', '9A7BFF'), 'lolly'),
@@ -243,8 +243,8 @@ jobs = []
 def J(f, *a): jobs.append((f, a))
 Mine = ('meadow', 'dune', 'reef') if CLAY else ('candy', 'crystal', 'night')
 for n in Mine: J(land, n, False)
-J(land, Mine[0], True); J(front, 'logo', logo, 5.9, 2.0, 2.0, 170); J(front, 'chest', chest, 2.0, 1.8, 1.6, 180); J(front, 'bulb', bulb, 1.4, 2.0, 1.8, 130)
-for n, k in (('star', 'FFC21F'), ('star_off', '8C86A8')): J(front, n, star3(k), 1.8, 1.8, 1.9, 150)
+J(land, Mine[0], True); J(front, 'logo', logo, 5.9, 2.0, 2.0, 170); J(front, 'chest', chest, 2.5, 1.9, 1.62, 150); J(front, 'bulb', bulb, 1.4, 2.0, 1.8, 130)
+for n, k in (('star', 'FFC21F'), ('star_off', '8C86A8')): J(front, n, star3(k), 2.1, 2.1, 2.05, 140)
 for w in (0, 1):
     for i, k in enumerate(Skin): J(front, f'body_{w}_{i}', (lambda w=w, k=k: body(w, k)), 1.3, 2.2, 2.15, 200)
 for i in range(1, 8): J(front, f'hat_{i}', (lambda i=i: hat(i)), 1.3, 2.2, 2.15, 200)
