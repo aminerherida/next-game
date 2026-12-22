@@ -35,6 +35,11 @@ private fun almost(l: Level, s: IntArray): String? = when (l.kind) {
 
 fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
 
+/** Games where a move can spoil the board. */
+private val Traps = listOf(Kind.TEAM, Kind.TILT, Kind.POUR, Kind.TWINS, Kind.MAZE)
+/** Seconds on a level before a bulb is offered. */
+const val GIFT = 90
+
 private fun tip(k: Kind) = when (k) {
     Kind.TWINS -> "Work backwards. Which door is last, and who has to stand still for it?"
     Kind.MAZE -> "Start at the two homes and go back. Which plate is needed last, and can its keeper still get home?"
@@ -110,18 +115,25 @@ const val EVERY = 90
         return true
     }
     LaunchedEffect(l.id, s, guided > 0) { if (guided > 0 && !won) { val m = withContext(Dispatchers.Default) { r.next(l, s) }; if (m == null) guided = 0 else hint = m } }
+    // Nobody stays blocked: after a while on a level a bulb is offered, then another one every minute.
+    var gift by rememberSaveable(l.id) { mutableIntStateOf(GIFT) }; val free = morph == null && seconds >= gift
+    LaunchedEffect(free) { if (free && !won && save.bulbs == 0) { say = tr("Stuck? Tap the bulb, this one is on me!"); talking = true } }
     fun askHint() {
         if (hint != null) { talking = true; return }
         // The bulb shows a move and costs one bulb and one star. The written tip is free: it belongs to the hero.
-        if (save.bulbs == 0) { feel.play("no"); say = tr("No bulbs left. Win the daily challenge to earn one, or ask a friend to have a look!"); talking = true; return }
+        if (save.bulbs == 0 && !free) { feel.play("no"); say = tr("No bulbs left. Keep trying: I offer you one after {0} seconds on a level.", GIFT); talking = true; return }
         scope.launch {
             val way = withContext(Dispatchers.Default) { if (r == Twins || r == Team) (if (r == Team) Team.solve(l, s) else Walk.solve(l, s))?.moves.orEmpty().let { w -> w.takeWhile { it.a == w.first().a } } else listOfNotNull(r.next(l, s)) }; val m = way.firstOrNull()
             if (m == null && !withContext(Dispatchers.Default) { Solver.stuck(l, s) }) { say = tr(tip(l.kind)); talking = true }
-            else if (m == null) { say = tr("This one is a dead end. Start over, it's free!"); talking = true } else if (hint == null) { g.useBulb(); hint = m; trail = way; hints++; say = tr(if (way.size > 1) "Follow the line, then stop and think." else "Try this one."); talking = true }
+            else if (m == null) { say = tr("This one is a dead end. Start over, it's free!"); talking = true } else if (hint == null) { if (free) gift = seconds + 60 else g.useBulb(); hint = m; trail = way; hints++; say = tr(if (way.size > 1) "Follow the line, then stop and think." else "Try this one."); talking = true }
         }
     }
     /** The free tip, as often as one likes. */
-    fun tell() { if (!won) { say = tr(tip(l.kind)); talking = true } }
+    fun tell() { if (won) return
+        say = tr(tip(l.kind)); talking = true; if (l.kind !in Traps) return
+        // The hero really checks the board as it is now, so nobody searches for an answer that is gone.
+        val here = s; scope.launch { val lost = withContext(Dispatchers.Default) { Solver.stuck(l, here) }; if (won || !s.contentEquals(here)) return@launch
+            say = if (lost) tr(if (l.kind == Kind.TEAM) "That push closed the way. Undo it, it's free!" else "This one is a dead end. Start over, it's free!") else tr("I checked: it can still be solved from here.") + " " + tr(tip(l.kind)); talking = true } }
     fun restart() { undo.clear(); s = r.initial(l); hint = null; trail = emptyList(); replay++; feel.play("move") }
     fun solution() { demo = true; scope.launch {
         s = r.initial(l); hint = null; trail = emptyList(); delay(700)
@@ -130,7 +142,7 @@ const val EVERY = 90
     } }
     if (auto) LaunchedEffect(l.id) { delay(1200); for (m in l.solution) { act(m); delay(60) } }
     // A spoiled board is told for free, but only after some thinking, and only when it is certain.
-    if (l.kind in listOf(Kind.TEAM, Kind.TILT, Kind.POUR, Kind.TWINS, Kind.MAZE)) LaunchedEffect(s) { if (moves > 0 && !won && !demo) { delay(if (l.kind == Kind.TEAM) 12_000 else 5_000); val here = s
+    if (l.kind in Traps) LaunchedEffect(s) { if (moves > 0 && !won && !demo) { delay(if (l.kind == Kind.TEAM) 12_000 else 5_000); val here = s
         if (withContext(Dispatchers.Default) { Solver.stuck(l, here) } && !won) { say = tr(if (l.kind == Kind.TEAM) "That push closed the way. Undo it, it's free!" else "This one is a dead end. Start over, it's free!"); talking = true } } }
     BackHandler { if (ask) ask = false else back() }
     if (school.isNotEmpty()) { School(school, { g.learned(it) }) { school = emptyList(); talking = true }; return }
@@ -151,7 +163,7 @@ const val EVERY = 90
                     if (morph == null || won) Big(clock(seconds), 15, Ink, Modifier.clearAndSetSemantics {}, lines = 1)
                     else Column(horizontalAlignment = Alignment.CenterHorizontally) { Small(tr("Changes in"), Ink.copy(.8f), size = 12, bold = true); Big(clock(max(0, left)), 21, if (left <= 10) Ruby else Ink, Modifier.clearAndSetSemantics {}, lines = 1) }
                 }
-                IconKey(Glyph.HINT, Sun, tr("Hint"), ::askHint, on = !won, badge = "${save.bulbs}", size = 54.dp)
+                IconKey(Glyph.HINT, Sun, tr("Hint"), ::askHint, on = !won, badge = if (free) "+1" else "${save.bulbs}", size = 54.dp)
             }
             Board(Play(l, s, live = !won || demo, duo = duo, hint = hint, trail = trail, won = won && !demo, replay = replay, coach = guided > 0, onMove = { if (won || demo) false else act(it) }), Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp).graphicsLayer { rotationY = flip.value; translationX = shake.value.dp.toPx(); cameraDistance = 14f * density })
             Row(Modifier.fillMaxWidth().height(108.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.Bottom) {

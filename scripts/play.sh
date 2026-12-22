@@ -78,17 +78,22 @@ open "--es route play/pour-1-1/solo" 6; adb shell input tap 200 1000; sleep 1; s
 cat > /tmp/win.py <<'PY'
 import re,sys
 A='app/src/main/assets/'; t=open('out/ui.xml',encoding='utf8',errors='ignore').read(); want=sys.argv[1]
-l=[l.rstrip('\n').split('|') for f in ('levels.txt','thread.txt') for l in open(A+f,encoding='utf8') if l.startswith(want+'|')][0]; w=int(l[4]); m=[int(a.split(':')[0]) for a in l[8].split(',')]
+l=[l.rstrip('\n').split('|') for f in ('levels.txt','thread.txt','multi.txt') for l in open(A+f,encoding='utf8') if l.startswith(want+'|')][0]; w=int(l[4]); m=[int(a.split(':')[0]) for a in l[8].split(',')]
 box=lambda n:list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]*)"',n)[1]))); nodes=re.findall(r'<node [^>]*>',t)
 if l[1]=='FLOW':
     p=sorted((box(n) for n in nodes if 'content-desc="Pipe"' in n),key=lambda b:(b[1]//20,b[0]))
     for i in m: print('tap',(p[i][0]+p[i][2])//2,(p[i][1]+p[i][3])//2)
+elif l[1]=='TEAM':
+    # One drag for every step, starting on the hero who has to move.
+    b=box([n for n in nodes if 'Drag Huh or Aha' in n][0]); c=(b[2]-b[0])/w; at=[int(a) for a in l[7].split(',')][:2]; P=lambda i:(int(b[0]+(i%w+.5)*c),int(b[1]+(i//w+.5)*c))
+    for q in l[8].split(','):
+        who,d=map(int,q.split(':')); n=at[who]+(-w,1,w,-1)[d]; print('swipe',*P(at[who]),*P(n),300); at[who]=n
 else:
     b=box([n for n in nodes if 'Drag from number 1' in n][0]); c=(b[2]-b[0])/w; at=lambda i:(int(b[0]+(i%w+.5)*c),int(b[1]+(i//w+.5)*c)); p=[int(l[7].split(',')[0])]+m; a=0
     for i in range(1,len(p)):
         if i==len(p)-1 or p[i+1]-p[i]!=p[i]-p[i-1]: print('swipe',*at(p[a]),*at(p[i]),350); a=i
 PY
-for id in flow-2-1 flow-3-1 thread-2-1 fil-1-1 fil-2-90; do open "--es lang en --es theme clay --es route play/$id/solo" 5; look
+for id in flow-2-1 flow-3-1 thread-2-1 fil-1-1 fil-2-90 team-1-1 team-2-17 multi-3-5; do open "--es lang en --es theme clay --es route play/$id/solo" 5; look
   python3 /tmp/win.py $id > /tmp/do.txt; while read -r line; do adb shell input $line </dev/null; sleep .4; done < /tmp/do.txt; sleep 4; shot 47-fingers-$id
   look; if grep -q "Next?!" out/ui.xml; then echo "WON BY FINGERS $id" >> out/fingers.log; else echo "NOT WON $id" >> out/fingers.log; fi; done
 for d in 1 2 4 5; do open "--es route play/maze-$d-1/duo" 5; shot 60-maze-$d; done
@@ -131,7 +136,8 @@ for n in 3-1 3-150 4-100 5-200; do open "$F --es route multi/multi-$n/0" 5; shot
 open "$F --es route multi/multi-3-5/0 --ez auto true" 11; shot 91-fr-multi-won; tapon "Next?!"; sleep 5; shot 92-fr-multi-next
 open "$F --es route multi/multi-4-9/1" 1; shot 93-fr-change-hello; sleep 6; shot 94-fr-change-start; sleep 80; for i in 1 2 3 4 5 6 7 8; do shot 95-fr-change-$i; sleep 2; done
 open "$F --es route duo" 4; tapon "Jouer à deux"; sleep 5; shot 96-fr-drawn
-open "$F --es route play/tilt-2-1/solo" 4; tapon Astuce; sleep 1; shot 56-fr-tip
+open "$F --es route play/tilt-2-1/solo" 16; tapon Astuce; sleep 2; shot 56-fr-tip
+open "$F --es route play/team-2-17/duo" 16; tapon Astuce; sleep 2; shot 56-fr-tip-team; sleep 90; shot 56-fr-gift; tapon Indice; sleep 3; shot 56-fr-gift-used
 for r in language style hello home duo me settings journey; do open "--es lang es --es theme candy --es route $r" 5; shot 57-es-$r; done
 adb logcat -d | grep -o "CUT .*" | sort -u > out/cut.log
 # Change the language by hand in the settings, then restart: it must be remembered.
