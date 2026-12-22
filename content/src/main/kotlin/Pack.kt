@@ -2,11 +2,12 @@ import next.engine.*
 import java.io.File
 import kotlin.system.exitProcess
 
-/** `generate <file> <seed> <per kind and difficulty>` or `verify <file>` */
+/** `generate <file> <seed> <team levels>` or `verify <file>` */
 fun main(args: Array<String>) {
     val file = File(args[1])
     if (args[0] == "generate") {
-        val levels = Generator.pack(args[2].toLong(), args[3].toInt()) { println(it) }
+        val team = File(args[3]).readLines().filter { it.isNotBlank() }.map { Level.decode(it) }.groupBy { it.difficulty }.toSortedMap().values.flatMap { c -> c.mapIndexed { i, l -> l.copy(title = Generator.title(l.kind, l.difficulty, i, c.size)) } }
+        val levels = Generator.pack(args[2].toLong()) { println(it) } + team
         file.parentFile.mkdirs()
         file.writeText(levels.joinToString("\n") { it.encode() } + "\n")
     }

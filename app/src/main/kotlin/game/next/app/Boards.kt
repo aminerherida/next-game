@@ -26,7 +26,7 @@ class Play(
 )
 
 @Composable fun Board(p: Play, m: Modifier = Modifier) = when (p.l.kind) {
-    Kind.TWINS, Kind.MAZE -> TwinsBoard(p, m)
+    Kind.TWINS, Kind.MAZE, Kind.TEAM -> TwinsBoard(p, m)
     Kind.TILT -> TiltBoard(p, m)
     Kind.SLIDE -> SlideBoard(p, m)
     Kind.PULSE -> PulseBoard(p, m)
@@ -110,11 +110,12 @@ private val HedgeGates = listOf(Ruby, Color(0xFF1FA7C9), Color(0xFF8A5BE8), Rose
 @Composable private fun TwinsBoard(p: Play, m: Modifier) = Grid(p.l.w, p.l.h, m) { cell ->
     val l = p.l; val s = p.s; val feel = LocalFeel.current; val b by beat()
     val c = with(LocalDensity.current) { cell.toPx() }
-    val maze = l.kind == Kind.MAZE; val gates = if (maze) HedgeGates else Gates; val wall = if (maze) Color(0xFF2C7A54) else Color(0xFF4A4172)
-    val open = List(5) { animateFloatAsState(if (Twins.open(l, s, it)) 1f else 0f, spring(.6f, 350f), label = "door").value }
-    val anyOpen = (0..4).filter { Twins.open(l, s, it) }
+    val maze = l.kind == Kind.MAZE; val team = l.kind == Kind.TEAM; val gates = if (maze) HedgeGates else Gates; val wall = if (maze) Color(0xFF2C7A54) else if (team) Color(0xFF2F6F86) else Color(0xFF4A4172)
+    val open = List(5) { animateFloatAsState(if (isOpen(l, s, it)) 1f else 0f, spring(.6f, 350f), label = "door").value }
+    val anyOpen = (0..4).filter { isOpen(l, s, it) }
     LaunchedEffect(anyOpen) { if (anyOpen.isNotEmpty() && p.live) feel.play("open") }
     val pos = List(2) { animateOffsetAsState(Offset((s[it] % l.w).toFloat(), (s[it] / l.w).toFloat()), spring(.62f, 700f), label = "hero").value }
+    val crates = if (team) (2 until l.extra.size).filter { s[it] >= 0 }.map { i -> key(i) { animateOffsetAsState(Offset((s[i] % l.w).toFloat(), (s[i] / l.w).toFloat()), spring(.75f, 700f), label = "crate").value } } else emptyList()
     val colors = listOf(Huh, Aha)
     fun middle(i: Int) = Offset((s[i] % l.w + .5f) * c, (s[i] / l.w + .5f) * c)
     Canvas(Modifier.fillMaxSize().tray(Paper).semantics { contentDescription = tr("Board. Drag Huh or Aha.") }
@@ -131,6 +132,7 @@ private val HedgeGates = listOf(Ruby, Color(0xFF1FA7C9), Color(0xFF8A5BE8), Rose
             val x = i % l.w * c; val y = i / l.w * c; val o = Offset(x + c / 2, y + c / 2); val g = l.grid[i]
             if (g != 1) drawRoundRect(if ((i % l.w + i / l.w) % 2 == 0) Sand else Sand.shade(.05f), Offset(x + c * .03f, y + c * .03f), Size(c * .94f, c * .94f), CornerRadius(c * .18f))
             when {
+                g in 4..7 && team -> ground(g, if (g > 5) Team.ground(l, s, i) else -1, x, y, c, colors)
                 g == 1 -> brick(x + c * .03f, y - c * .04f, c * .94f, c * .92f, wall, c * .2f, c * .12f)
                 g == 2 || g == 3 -> {
                     val k = colors[g - 2]; val r = c * (.36f + .03f * b)
@@ -139,7 +141,7 @@ private val HedgeGates = listOf(Ruby, Color(0xFF1FA7C9), Color(0xFF8A5BE8), Rose
                     mark(g - 2, k, o, c * .3f)
                 }
                 g in 10..19 -> {
-                    val on = s[0] == i || s[1] == i
+                    val on = (0 until if (team) l.extra.size else 2).any { s[it] == i }
                     brick(x + c * .16f, y + if (on) c * .19f else c * .11f, c * .68f, c * .64f, gates[g - 10], c * .16f, if (on) c * .03f else c * .11f)
                     shape(g - 10 + 1, Color.White.copy(.9f), Offset(o.x, y + if (on) c * .52f else c * .44f), c * .16f)
                 }
@@ -151,6 +153,7 @@ private val HedgeGates = listOf(Ruby, Color(0xFF1FA7C9), Color(0xFF8A5BE8), Rose
                 }
             }
         }
+        for (q in crates) { val at = l.grid[(q.y.roundToInt() * l.w + q.x.roundToInt()).coerceIn(l.grid.indices)]; crate(q.x * c, q.y * c, c, if (at in 10..19) at - 10 else -1, gates) }
         for (i in if (s[0] / l.w <= s[1] / l.w) listOf(0, 1) else listOf(1, 0)) {
             val gap = pos[1 - i] - pos[i]
             hero(i, colors[i], Offset((pos[i].x + .5f) * c, (pos[i].y + .42f) * c), c * .72f, if (gap.getDistance() > 0) gap / gap.getDistance() else gap,
@@ -163,6 +166,29 @@ private val HedgeGates = listOf(Ruby, Color(0xFF1FA7C9), Color(0xFF8A5BE8), Rose
         }
         p.hint?.let { h -> arrow(Offset((pos[h.a].x + .5f + DX[h.b] * (.75f + b * .15f)) * c, (pos[h.a].y + .5f + DY[h.b] * (.75f + b * .15f)) * c), h.b, c * .32f, Ink) }
     }
+}
+
+private fun isOpen(l: Level, s: IntArray, c: Int) = if (l.kind == Kind.TEAM) Team.open(l, s, c) else Twins.open(l, s, c)
+
+/** Reserved passages, thin floor, holes and the crates that filled them. [state] comes from [Team.ground]. */
+private fun DrawScope.ground(g: Int, state: Int, x: Float, y: Float, c: Float, colors: List<Color>) {
+    val o = Offset(x + c / 2, y + c / 2); val at = Offset(x + c * .03f, y + c * .03f); val z = Size(c * .94f, c * .94f); val r = CornerRadius(c * .18f)
+    when {
+        g < 6 -> { val k = colors[g - 4]; drawRoundRect(k.copy(.28f), at, z, r); drawRoundRect(k, at + Offset(c * .05f, c * .05f), Size(c * .84f, c * .84f), CornerRadius(c * .14f), style = Stroke(c * .06f)); mark(g - 4, k, o, c * .3f) }
+        state == 0 -> { val k = Color(0xFF8A6A3C); val w = c * .045f
+            for (l in listOf(listOf(.12f, .3f, .4f, .42f, .5f, .7f, .84f, .86f), listOf(.4f, .42f, .62f, .2f, .74f, .1f), listOf(.5f, .7f, .28f, .88f), listOf(.44f, .5f, .9f, .52f)))
+                for (i in 0 until l.size - 2 step 2) drawLine(k, Offset(x + l[i] * c, y + l[i + 1] * c), Offset(x + l[i + 2] * c, y + l[i + 3] * c), w, StrokeCap.Round) }
+        state == 1 -> { drawRoundRect(Color(0xFF062F3C), at, z, r); drawRoundRect(Color(0xFF021A22), at + Offset(0f, c * .14f), Size(c * .94f, c * .8f), r) }
+        else -> { drawRoundRect(Wood.shade(.35f), at, z, r); for (i in 0..2) drawRoundRect(Wood.shade(.12f), Offset(x + c * .09f, y + c * (.1f + i * .275f)), Size(c * .82f, c * .23f), CornerRadius(c * .05f)) }
+    }
+}
+private val Wood = Color(0xFFD9964A)
+/** On a plate, a crate shows the color it is holding down. */
+private fun DrawScope.crate(x: Float, y: Float, c: Float, plate: Int, gates: List<Color>) {
+    brick(x + c * .1f, y + c * .02f, c * .8f, c * .76f, Wood, c * .12f, c * .13f)
+    val k = Wood.shade(.3f); drawRoundRect(k, Offset(x + c * .2f, y + c * .12f), Size(c * .6f, c * .56f), CornerRadius(c * .06f), style = Stroke(c * .06f))
+    drawLine(k, Offset(x + c * .24f, y + c * .64f), Offset(x + c * .76f, y + c * .16f), c * .07f, StrokeCap.Round)
+    if (plate >= 0) { val o = Offset(x + c * .5f, y + c * .4f); drawCircle(gates[plate], c * .24f, o); shape(plate + 1, Color.White, o, c * .13f) }
 }
 
 private fun DrawScope.mark(who: Int, c: Color, o: Offset, r: Float) {

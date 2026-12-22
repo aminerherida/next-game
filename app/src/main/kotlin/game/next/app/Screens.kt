@@ -96,11 +96,11 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
     }
 }
 
-/** The two big teamwork games come first. */
-val Worlds = listOf(Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TWINS - Kind.MAZE)
+/** The big teamwork games come first. */
+val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEAM - Kind.TWINS - Kind.MAZE)
 
 @Composable fun HomeScreen(g: Game, save: Save, go: (String) -> Unit) = Page(Sun) {
-    var poke by remember { mutableIntStateOf(0) }; val next = remember(save.stars) { g.after(null) }; val daily = remember(g.today) { g.daily() }; val doneToday = save.lastDaily == g.today
+    var poke by remember { mutableIntStateOf(0) }; val next = g.trip[save.reached.coerceAtMost(g.trip.size - 1)]; val daily = remember(g.today) { g.daily() }; val doneToday = save.lastDaily == g.today
     // The real boards arrive one by one, so the screen itself opens at once.
     var boards by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { delay(250); while (boards < Kind.entries.size) { boards++; withFrameNanos {}; withFrameNanos {} }; poke++ }
@@ -115,16 +115,16 @@ val Worlds = listOf(Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TWINS - Kind.M
         Hero(0, if (o.hero == 0) Skins[o.color] else if (o.color == 0) Aha else Huh, Modifier.offset(x = (-4).dp).size(70.dp, 116.dp), hat = if (o.hero == 0) o.hat else 0, eyes = if (o.hero == 0) o.eyes else 0, poke = poke, tappable = true)
         Hero(1, if (o.hero == 1) Skins[o.color] else if (o.color == 1) Huh else Aha, Modifier.offset(x = (-14).dp).size(78.dp, 128.dp), hat = if (o.hero == 1) o.hat else 0, eyes = if (o.hero == 1) o.eyes else 0, poke = poke, tappable = true)
     }
-    Toy(Ink, { go("journey") }, Modifier.fillMaxWidth().height(116.dp), 10.dp, 30.dp, label = tr("The journey")) {
+    Toy(Huh, { go(if (next.duo) "next" else "trip/${next.n}/solo") }, Modifier.fillMaxWidth().height(104.dp), 10.dp, 30.dp, label = tr("Play")) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Column { Big(tr("Level {0}", (save.reached + 1).coerceAtMost(g.trip.size)), 30, Sun); Small(tr("The journey: {0} levels", g.trip.size), Paper, size = 16, bold = true) }
-            Canvas(Modifier.size(40.dp)) { glyph(Glyph.PLAY, Sun) }
+            Column { Big(tr("Play"), 32, Ink); Small(tr("Level {0}", next.n) + "  " + tr(next.level.kind.title), Ink, size = 15, bold = true) }
+            Canvas(Modifier.size(40.dp)) { glyph(Glyph.PLAY, Ink) }
         }
     }
-    Toy(Huh, { go("play/${next.id}/solo") }, Modifier.fillMaxWidth().height(104.dp), 10.dp, 30.dp, label = tr("Play")) {
+    Toy(Ink, { go("journey") }, Modifier.fillMaxWidth().height(116.dp), 10.dp, 30.dp, label = tr("The journey")) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Column { Big(tr("Play"), 32, Ink); Small(tr("{0}: {1}", tr(next.kind.title), tr(next.title)), Ink, size = 15, bold = true) }
-            Canvas(Modifier.size(40.dp)) { glyph(Glyph.PLAY, Ink) }
+            Column { Big(tr("My levels"), 27, Sun); Small(tr("{0} of {1}. Replay any of them.", save.reached, g.trip.size), Paper, size = 15, bold = true) }
+            Canvas(Modifier.size(40.dp)) { glyph(Glyph.PLAY, Sun) }
         }
     }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
@@ -148,7 +148,7 @@ val Worlds = listOf(Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TWINS - Kind.M
                 Small(tr("{0} XP to go", Score.need(save.rank) - save.into), Ink, size = 14, bold = true) }
         }
     }
-    Big(tr("Sixteen ways to get stuck"), 22, Ink, Modifier.padding(top = 8.dp))
+    Big(tr("Pick a game"), 22, Ink, Modifier.padding(top = 8.dp))
     Worlds.chunked(2).forEach { row -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) { row.forEach { WorldTile(g, save, it, boards > Worlds.indexOf(it), Modifier.weight(1f)) { go("world/${it.name}") } } } }
     Spacer(Modifier.height(20.dp))
 }

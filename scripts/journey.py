@@ -1,41 +1,42 @@
 """Writes the order of the journey (app/src/main/assets/journey.txt), or checks it with `check`.
 One line is one level: the id of a puzzle, then "duo" when it is made for two. Lines can be moved by hand."""
-import math, random, sys
-F = 'app/src/main/assets/journey.txt'; N = 1000; PER = 13
-if 'check' in sys.argv:
-    ids = {l.split('|')[0] for l in open('app/src/main/assets/levels.txt', encoding='utf8')}
-    trip = [l.split() for l in open(F, encoding='utf8') if l.strip()]
-    bad = [t for t in trip if t[0] not in ids]; twice = len(trip) - len({t[0] for t in trip})
-    near = sum(a[0].split('-')[0] == b[0].split('-')[0] for a, b in zip(trip, trip[1:]))
+import random, sys
+from collections import Counter, defaultdict
+F = 'app/src/main/assets/journey.txt'; L = 'app/src/main/assets/levels.txt'; N = 1000
+ids = [l.split('|')[0] for l in open(L, encoding='utf8') if l.strip()]
+kind = lambda s: s.split('-')[0]
+cell = Counter(i.rsplit('-', 1)[0] for i in ids)
+# 2.5 is the middle of difficulty 2, counted inside its own game.
+rate = {i: int(i.split('-')[1]) + (int(i.split('-')[2]) - 1) / cell[i.rsplit('-', 1)[0]] for i in ids}
+def check():
+    trip = [l.split() for l in open(F, encoding='utf8') if l.strip()]; have = set(ids)
+    bad = [t for t in trip if t[0] not in have]; twice = len(trip) - len({t[0] for t in trip}); near = sum(kind(a[0]) == kind(b[0]) for a, b in zip(trip, trip[1:]))
     print(len(trip), 'levels in the journey,', len(bad), 'unknown,', twice, 'twice,', near, 'same kind in a row,', sum(len(t) > 1 for t in trip), 'for two')
-    sys.exit(bool(bad or twice or len(trip) < N))
+    r = [rate.get(t[0], 0) for t in trip]; cut = [0, 10, 20, 40, 70, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]
+    print('difficulty:', ' '.join(f'{a + 1}-{b}:{sum(r[a:b]) / (b - a):.1f}' for a, b in zip(cut, cut[1:])))
+    print(dict(Counter(kind(t[0]) for t in trip)))
+    sys.exit(bool(bad or twice or near or len(trip) < N))
+if 'check' in sys.argv: check()
 R = random.Random(2026)
-# Every new kind of puzzle arrives as a surprise; the last one at level 57.
-arrive = ['twins', 'tilt', 'pour', 'slide', 'maze', 'pulse', 'spot', 'flow', 'fit', 'echo', 'thread', 'prism', 'hide', 'clock', 'vault', 'balance']
-since = {k: 1 + 4 * i if i else 1 for i, k in enumerate(arrive)}; since.update(tilt=2, pour=3, slide=4, maze=10, echo=15)
-# It gets harder in waves: a rise, a boss for two at every tenth level, then a rest.
-hard = lambda n: n / N * 5 + (n % 10 or 10) * .09 + (.35 if n % 10 == 0 else 0) + R.random() * .35 - (.5 if n % 10 in (1, 2) else 0)
-order = sorted(range(1, N + 1), key=hard); want = {n: 1 + i * 5 // N for i, n in enumerate(order)}
-left = {(k, d): list(range(1, PER + 1)) for k in arrive for d in range(1, 6)}
-two = ['vault', 'balance', 'hide', 'spot', 'echo', 'thread', 'clock', 'slide', 'fit', 'pour']
-out = []; past = []
+# One new rule at a time, further and further apart. The weaker games (spot, echo, clock, balance) are left out.
+since = dict(tilt=1, pour=2, slide=3, team=4, pulse=6, twins=7, flow=9, prism=12, thread=16, maze=20, fit=25, hide=33, vault=43)
+curve = [(1, 1.0), (8, 1.9), (40, 3.0), (170, 4.0), (520, 5.0), (N, 6.0)]
+def goal(n):
+    for (a, x), (b, y) in zip(curve, curve[1:]):
+        if n <= b: return x + (y - x) * (n - a) / (b - a) + (.3 if n % 10 == 0 else -.25 if n % 10 in (1, 2) and n > 10 else 0)
+left = defaultdict(list)
+for i in sorted(ids, key=rate.get): left[kind(i)].append(i)
+size = {k: len(v) for k, v in left.items()}; used = Counter(); out = []; past = []
 for n in range(1, N + 1):
-    boss = n % 10 == 0; duo = n % 5 == 0
-    pools = [['maze'], ['twins'], two] if boss else [two, arrive] if duo else [[k for k in arrive if k != 'maze'], arrive]
-    pick = None
-    for d in sorted(range(1, 6), key=lambda d: (abs(d - want[n]), d)):
-        for pool in pools:
-            for gap in (5, 3, 1):
-                c = [k for k in pool if since[k] <= n and left[k, d] and k not in past[-gap:]]
-                if c: pick = (max(c, key=lambda k: (since[k] == n, len(left[k, d]) + R.random() * 3)), d); break
-            if pick: break
-        if pick: break
-    k, d = pick; out.append(f'{k}-{d}-{left[k, d].pop(0)}' + (' duo' if duo else '')); past.append(k)
-# The very last level is a great maze for two, taken from an earlier boss.
-kind = lambda i: out[i].split('-')[0]
-if kind(N - 1) != 'maze':
-    i = max(i for i in range(9, N - 1, 10) if out[i].startswith('maze-5') and kind(N - 1) not in (kind(i - 1), kind(i + 1))); out[i], out[-1] = out[-1], out[i]
+    duo = n % 10 in (4, 7, 0) and any(left[k] and since[k] <= n for k in ('team', 'twins', 'maze')); two = ['team', 'team', 'team', 'twins', 'maze']; best = None
+    for gap in ((1, 0) if duo else (4, 2, 1)):
+        for k in sorted(set(two)) if duo else [k for k in since if k not in two]:
+            if since[k] > n or not left[k] or k in past[-gap:] and gap: continue
+            # The first levels of a game teach it, whatever the number of the level.
+            want = min(goal(n), 1 + used[k] * (.3 if k == 'team' else .45)); i = min(left[k], key=lambda i: abs(rate[i] - want))
+            cost = abs(rate[i] - want) * 3 + (1 - len(left[k]) / size[k]) * 6 + R.random() * .5 - (9 if since[k] == n else 0) - (1.5 if duo and k == 'team' else 0)
+            if best is None or cost < best[0]: best = (cost, i)
+        if best: break
+    i = best[1]; k = kind(i); left[k].remove(i); used[k] += 1; past.append(k); out.append(i + (' duo' if duo else ''))
 open(F, 'w', encoding='utf8', newline='\n').write('\n'.join(out) + '\n')
-from collections import Counter
-print(out[:20]); print([sum(int(x.split('-')[1]) for x in out[i:i + 100]) / 100 for i in range(0, N, 100)]); print(Counter(x.split('-')[0] for x in out))
-print('boss:', Counter(x.split('-')[0] for x in out[9::10]))
+print(out[:30]); check()

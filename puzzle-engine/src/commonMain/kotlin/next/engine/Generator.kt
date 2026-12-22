@@ -21,20 +21,34 @@ object Generator {
         Kind.HIDE to "Who's There?,Peekaboo,Boo!,Shy One,Under the Bed,Tiny Terror,Closet,Moon Guy,Gatecrasher,Grumpy,Night Visitor,Old Friend,Big Ears,Deep Sleeper,The Boss",
         Kind.THREAD to "First Stitch,Shoelace,Yarn,Needlework,Zigzag Stitch,Loose End,Spool,Sweater,Tangle,Long Yarn,Hem,Embroidery,Ball of Wool,Cat and Yarn,Last Stitch",
         Kind.MAZE to "Garden Gate,Left or Right,Breadcrumbs,Split Up,Which Way?,Dead End,Lost and Found,No Map,Round Trip,Far Apart,Getting Warmer,After Dark,Long Way Home,Heart of the Maze,Way Out",
+        Kind.TEAM to "Heave Ho,Lend a Hand,Bridge Builders,Special Delivery,Mind the Gap,Thin Ice,Dead Weight,Handle with Care,No Way Back,Room for One,Leap of Faith,Chain of Favors,The Big Push,Burning Bridges,Home at Last",
     )
 
-    fun pack(seed: Long, perCell: Int, log: (String) -> Unit = {}): List<Level> = Kind.entries.flatMap { k ->
-        val titles = names.getValue(k).split(","); val seen = HashSet<Any>()
-        (1..5).flatMap { d ->
+    /** Team levels take too long to build here: scripts/team writes them, and the build only checks them. */
+    val built = Kind.entries - Kind.TEAM
+    fun title(k: Kind, d: Int, i: Int, count: Int): String {
+        // The first, middle and last of each difficulty are shown by name; the journey only shows numbers.
+        val t = names.getValue(k).split(","); val shown = listOf(0, count / 2, count - 1).indexOf(i); return t[(if (shown >= 0) (d - 1) * 3 + shown else d * 5 + i) % t.size]
+    }
+    /** The best games fill the journey; the others only stay on the first screen. */
+    private fun amount(k: Kind, d: Int) = when (k) {
+        Kind.SPOT, Kind.ECHO, Kind.CLOCK, Kind.BALANCE -> 3
+        Kind.MAZE -> listOf(4, 6, 8, 3, 3)[d - 1]
+        Kind.TWINS -> listOf(4, 6, 12, 12, 10)[d - 1]
+        Kind.HIDE, Kind.VAULT -> listOf(3, 5, 12, 14, 14)[d - 1]
+        else -> listOf(4, 9, 20, 34, 42)[d - 1]
+    }
+
+    fun pack(seed: Long, log: (String) -> Unit = {}): List<Level> = built.flatMap { k ->
+        val seen = HashSet<Any>()
+        (1..5).flatMap { d -> val perCell = amount(k, d)
             (0 until perCell).map { i ->
                 val rng = Rng(seed * 1_000_003 + k.ordinal * 10_007 + d * 101 + i)
                 var x = level(k, d, rng)
                 while (!seen.add(x.grid to x.extra)) x = level(k, d, rng)
                 x
             }.sortedBy { it.quality }.mapIndexed { i, x -> // Easier ones first inside each difficulty.
-                // The first, middle and last of each difficulty are shown by name; the journey only shows numbers.
-                val shown = listOf(0, perCell / 2, perCell - 1).indexOf(i); val t = titles[(if (shown >= 0) (d - 1) * 3 + shown else d * 5 + i) % titles.size]
-                Level("${k.name.lowercase()}-$d-${i + 1}", k, d, t, x.w, x.h, x.grid, x.extra, x.solution)
+                Level("${k.name.lowercase()}-$d-${i + 1}", k, d, title(k, d, i, perCell), x.w, x.h, x.grid, x.extra, x.solution)
             }.also { log("$k $d ready") }
         }
     }
@@ -62,7 +76,7 @@ object Generator {
                 Kind.TWINS -> twins(d, g); Kind.TILT -> tilt(d, g); Kind.SLIDE -> slide(d, g); Kind.PULSE -> pulse(d, g)
                 Kind.FLOW -> flow(d, g); Kind.PRISM -> prism(d, g); Kind.ECHO -> echo(d, g); Kind.VAULT -> vault(d, g)
                 Kind.BALANCE -> balance(d, g); Kind.SPOT -> spot(d, g)
-                Kind.POUR -> pour(d, g); Kind.FIT -> fit(d, g); Kind.CLOCK -> clock(d, g); Kind.HIDE -> hide(d, g); Kind.THREAD -> thread(d, g); Kind.MAZE -> maze(d, g)
+                Kind.POUR -> pour(d, g); Kind.FIT -> fit(d, g); Kind.CLOCK -> clock(d, g); Kind.HIDE -> hide(d, g); Kind.THREAD -> thread(d, g); Kind.MAZE -> maze(d, g); Kind.TEAM -> error("built by scripts/team")
             } ?: continue
             if (best == null || x.quality > best.quality) best = x
             if (x.quality >= goal) return x

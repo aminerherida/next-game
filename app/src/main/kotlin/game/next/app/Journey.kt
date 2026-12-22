@@ -27,8 +27,9 @@ private fun land(n: Int) = Lands[(n - 1).coerceAtLeast(0) / WORLD % Lands.size]
 /** Where stop [n] stands on the winding road, from 0 to 1. */
 private fun side(n: Int) = .5f + .28f * sin(n * .8f)
 
-@Composable fun JourneyScreen(g: Game, save: Save, go: (String) -> Unit, back: () -> Unit) {
-    val now = (save.reached + 1).coerceAtMost(g.trip.size); val road = rememberLazyListState((now - 3).coerceAtLeast(0)); var ask by remember { mutableStateOf<Stop?>(null) }
+@Composable fun JourneyScreen(g: Game, save: Save, go: (String) -> Unit, back: () -> Unit, start: Boolean = false) {
+    val now = (save.reached + 1).coerceAtMost(g.trip.size); val road = rememberLazyListState((now - 3).coerceAtLeast(0)); var ask by remember { mutableStateOf(if (start) g.trip[now - 1].takeIf { it.duo } else null) }
+    LaunchedEffect(now) { road.animateScrollToItem((now - 3).coerceAtLeast(0)) }
     BackHandler(ask != null) { ask = null }
     Bars(Aha)
     Box(Modifier.fillMaxSize().background(Aha)) {
@@ -46,18 +47,22 @@ private fun side(n: Int) = .5f + .28f * sin(n * .8f)
             }
         }
         ask?.let { s ->
-            Box(Modifier.fillMaxSize().background(Ink.copy(.6f)).clickable(remember { MutableInteractionSource() }, null, onClickLabel = tr("Back")) { ask = null }, Alignment.BottomCenter) {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(34.dp, 34.dp)).background(Paper).clickable(remember { MutableInteractionSource() }, null) {}.navigationBarsPadding().padding(22.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
-                    Pair(save, 92.dp, Mood.HAPPY)
-                    Big(tr("This one is made for two"), 24, Ink, align = TextAlign.Center)
-                    Small(tr(s.level.kind.duo), Ink, size = 17, align = TextAlign.Center)
-                    KeyText(tr("With a friend: XP x{0}", DUO_XP), Huh, { ask = null; go("trip/${s.n}/duo") }, Modifier.fillMaxWidth(), 19)
-                    KeyText(tr("Alone: normal XP"), Sand, { ask = null; go("trip/${s.n}/solo") }, Modifier.fillMaxWidth(), 15)
-                }
+            Sheet({ ask = null }) {
+                Pair(save, 92.dp, Mood.HAPPY)
+                Big(tr("This one is made for two"), 24, Ink, align = TextAlign.Center)
+                Small(tr(s.level.kind.duo), Ink, size = 17, align = TextAlign.Center)
+                KeyText(tr("With a friend: XP x{0}", DUO_XP), Huh, { ask = null; go("trip/${s.n}/duo") }, Modifier.fillMaxWidth(), 19)
+                KeyText(tr("Alone: normal XP"), Sand, { ask = null; go("trip/${s.n}/solo") }, Modifier.fillMaxWidth(), 15)
             }
         }
     }
 }
+
+/** A question that rises from the bottom; a tap outside closes it. */
+@Composable fun Sheet(close: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
+    Box(Modifier.fillMaxSize().background(Ink.copy(.6f)).clickable(remember { MutableInteractionSource() }, null, onClickLabel = tr("Back"), onClick = close), Alignment.BottomCenter) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(34.dp, 34.dp)).background(Paper).clickable(remember { MutableInteractionSource() }, null) {}.navigationBarsPadding().padding(22.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally, content)
+    }
 
 @Composable private fun Place(s: Stop, save: Save, w: Dp, now: Boolean, open: Boolean, enter: () -> Unit) {
     val c = land(s.n); val x = side(s.n); val z = if (s.chest) 92.dp else if (s.duo) 84.dp else 72.dp; val done = s.n <= save.reached; val feel = LocalFeel.current
@@ -74,7 +79,7 @@ private fun side(n: Int) = .5f + .28f * sin(n * .8f)
         Toy(face, { if (open) enter() else feel.play("no") }, Modifier.offset(w * x - z / 2, (108.dp - z) / 2).size(z, z + 6.dp), 8.dp, z * .4f, label = tr("Level {0}", s.n)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Big("${s.n}", if (s.n > 999) 16 else if (now) 26 else 21, if (open) face.ink else Paper.copy(.75f), lines = 1)
-                val st = save.stars[s.level.id] ?: 0
+                val st = save.road[s.n] ?: 0
                 if (done) Canvas(Modifier.size(48.dp, 14.dp)) { for (i in 0..2) shape(3, if (i < st) Color(0xFFE79A00) else Ink.copy(.15f), Offset(size.width * (.17f + .33f * i), size.height * .5f), size.height * .5f) }
             }
         }

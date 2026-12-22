@@ -13,6 +13,21 @@ Room Mates|Colocs|Compañeros de piso
 Night Shift|Équipe de nuit|Turno de noche
 Trapdoor|Trappe|Trampilla
 See You Soon|À tout à l'heure|Hasta pronto
+Heave Ho|Oh hisse|Arriba
+Lend a Hand|Donne un coup de main|Echa una mano
+Bridge Builders|Bâtisseurs de ponts|Constructores de puentes
+Special Delivery|Livraison spéciale|Entrega especial
+Mind the Gap|Attention au trou|Cuidado con el hueco
+Thin Ice|Glace fine|Hielo fino
+Dead Weight|Poids mort|Peso muerto
+Handle with Care|À manier avec soin|Manejar con cuidado
+No Way Back|Sans retour|Sin vuelta atrás
+Room for One|Place pour un|Sitio para uno
+Leap of Faith|Grand saut|Salto de fe
+Chain of Favors|Service pour service|Favor por favor
+The Big Push|La grande poussée|El gran empujón
+Burning Bridges|Brûler les ponts|Quemar puentes
+Home at Last|Enfin chez soi|Por fin en casa
 Marble Run|Course de billes|Carrera de canicas
 Sea Legs|Pied marin|Pie marinero
 Slippery|Ça glisse|Resbaladizo
@@ -356,7 +371,6 @@ Level {0}|Niveau {0}|Nivel {0}
 Rank {0}|Rang {0}|Rango {0}
 World {0}|Monde {0}|Mundo {0}
 The journey|Le voyage|El viaje
-The journey: {0} levels|Le voyage : {0} niveaux|El viaje: {0} niveles
 This one is made for two|Celui-ci se joue à deux|Este es para dos
 With a friend: XP x{0}|Avec un ami : XP x{0}|Con un amigo: XP x{0}
 Alone: normal XP|En solo : XP normale|A solas: XP normal
@@ -364,7 +378,21 @@ Alone: normal XP|En solo : XP normale|A solas: XP normal
 +{0} bulbs|+{0} ampoules|+{0} bombillas
 Test: open every level|Test : ouvrir tous les niveaux|Prueba: abrir todos los niveles
 {0} XP to go|Encore {0} XP|Faltan {0} XP
-Sixteen ways to get stuck|Seize façons de se creuser la tête|Dieciséis formas de romperse la cabeza
+Pick a game|Choisis un jeu|Elige un juego
+Helping Hand|Coup de main|Échame una mano
+Push crates onto plates or into holes, open doors for each other, and get both of them home.|Pousse les caisses sur les plaques ou dans les trous, ouvrez-vous les portes, et ramène les deux à la maison.|Empuja las cajas a las placas o a los agujeros, abríos las puertas y lleva a los dos a casa.
+One of you is Huh, the other is Aha. One wrong push can spoil it, so talk first.|L'un est Huh, l'autre est Aha. Une caisse mal poussée peut tout gâcher, alors parlez avant.|Uno es Huh, el otro es Aha. Un mal empujón puede estropearlo, así que hablad antes.
+Before you push: where does this crate end up, and who gets shut out? Every crate has one best job.|Avant de pousser : où finit cette caisse, et qui reste enfermé ? Chaque caisse a sa mission.|Antes de empujar: ¿dónde acaba esta caja y quién se queda fuera? Cada caja tiene su misión.
+Undo|Annuler|Deshacer
+Skip this level|Passer ce niveau|Saltar este nivel
+Stuck on level {0}?|Bloqué au niveau {0} ?|¿Atascado en el nivel {0}?
+A pass takes you to the next level. No XP and no stars, but you can come back and win them.|Un passe t'emmène au niveau suivant. Pas d'XP ni d'étoiles, mais tu peux revenir les gagner.|Un pase te lleva al siguiente nivel. Sin XP ni estrellas, pero puedes volver a ganarlas.
+You have no passes left. Take a break, start over, or ask a friend to have a look!|Tu n'as plus de passe. Fais une pause, recommence, ou demande à un ami de regarder !|No te quedan pases. Descansa, empieza de nuevo o pide a un amigo que eche un vistazo.
+Use a pass ({0} left)|Utiliser un passe (reste {0})|Usar un pase (quedan {0})
+That push closed the way. Undo it, it's free!|Ce coup a bloqué le chemin. Annule-le, c'est gratuit !|Ese empujón cerró el camino. ¡Deshazlo, es gratis!
+Keep trying|Je continue|Sigo intentando
+My levels|Mes niveaux|Mis niveles
+{0} of {1}. Replay any of them.|{0} sur {1}. Rejoue ceux que tu veux.|{0} de {1}. Repite los que quieras.
 Maze|Labyrinthe|Laberinto
 Get both of them out. A door shuts as soon as nobody stands on its plate, so plan who waits and who walks.|Ramène-les tous les deux. Une porte se ferme dès que sa plaque est vide. Prévois qui attend et qui marche.|Llévalos a los dos a casa. Una puerta se cierra en cuanto nadie pisa su placa. Decide quién espera y quién anda.
 One of you is Huh, the other is Aha. Look at the whole map and plan it out loud.|L'un joue Huh, l'autre joue Aha. Regardez toute la carte et préparez votre plan à voix haute.|Uno es Huh, el otro es Aha. Mirad todo el mapa y planeadlo en voz alta.

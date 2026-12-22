@@ -20,7 +20,7 @@ interface Rules {
 val Kind.rules: Rules get() = when (this) {
     Kind.TWINS, Kind.MAZE -> Twins; Kind.TILT -> Tilt; Kind.SLIDE -> Slide; Kind.PULSE -> Pulse; Kind.FLOW -> Flow
     Kind.PRISM -> Prism; Kind.ECHO -> Echo; Kind.VAULT -> Vault; Kind.BALANCE -> Balance; Kind.SPOT -> Spot
-    Kind.POUR -> Pour; Kind.FIT -> Fit; Kind.CLOCK -> Clock; Kind.HIDE -> Hide; Kind.THREAD -> Thread
+    Kind.POUR -> Pour; Kind.FIT -> Fit; Kind.CLOCK -> Clock; Kind.HIDE -> Hide; Kind.THREAD -> Thread; Kind.TEAM -> Team
 }
 
 private fun step(l: Level, p: Int, d: Int): Int {

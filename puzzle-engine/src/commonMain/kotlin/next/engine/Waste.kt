@@ -60,6 +60,7 @@ object Waste {
         Kind.SLIDE -> (1 until Slide.count(l)).filter { i -> without(l, i)?.let { idle(l, it) } == true }.map { "block $it is in nobody's way" }
         Kind.PRISM -> listOfNotNull("a mirror is out of reach".takeIf { !reached(l) }, "one player is enough".takeIf { lonely(l) })
         Kind.PULSE -> listOfNotNull("one player is enough".takeIf { lonely(l) })
+        Kind.TEAM -> Team.useless(l)
         else -> emptyList()
     }
 }

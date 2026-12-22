@@ -3,7 +3,8 @@ package next.engine
 import kotlin.test.*
 
 class EngineTest {
-    private val levels = Kind.entries.flatMap { k -> listOf(1, 2).map { Generator.one(k, it, 42L + it) } }
+    private val levels = Generator.built.flatMap { k -> listOf(1, 2).map { Generator.one(k, it, 42L + it) } } + team
+    private val team get() = Level.decode("team-1-1|TEAM|1|t|5|5|2,0,0,10,1,1,0,1,0,0,1,3,1,1,0,1,20,0,1,0,1,1,0,0,0|8,14,2|0:0,1:2,1:2,1:3,1:3,1:0,1:3,1:0,1:0,1:0,0:2,0:1,0:2,0:2,0:2,0:3,0:3,0:0,1:1,0:3,0:0,0:0,0:0,0:3,1:3,1:2,1:2")
 
     @Test fun everyLevelIsValidAndSurvivesEncoding() = levels.forEach {
         assertEquals(emptyList(), Verifier.check(it), it.id)
@@ -17,7 +18,7 @@ class EngineTest {
         while (!r.solved(l, s)) {
             val m = r.next(l, s)
             // Rolling balls, full glasses and a door that shuts behind you can end in a dead end; the game then offers a fresh start.
-            if (m == null && (l.kind == Kind.TILT || l.kind == Kind.POUR || r == Twins)) return@forEach
+            if (m == null && (l.kind == Kind.TILT || l.kind == Kind.POUR || l.kind == Kind.TEAM || r == Twins)) return@forEach
             s = assertNotNull(r.apply(l, s, assertNotNull(m, "${l.id} stuck"))); assertTrue(++n < 300, l.id)
         }
     }

@@ -28,6 +28,7 @@ fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
 private fun tip(k: Kind) = when (k) {
     Kind.TWINS -> "Work backwards. Which door is last, and who has to stand still for it?"
     Kind.MAZE -> "Start at the two homes and go back. Which plate is needed last, and can its keeper still get home?"
+    Kind.TEAM -> "Before you push: where does this crate end up, and who gets shut out? Every crate has one best job."
     Kind.TILT -> "Look for a wall that stops the ball next to its ring, then find a way to that wall."
     Kind.SLIDE -> "What blocks the striped block? And what blocks that?"
     Kind.PULSE -> "The order never matters, and pressing twice does nothing. Think in sets."
@@ -44,7 +45,7 @@ private fun tip(k: Kind) = when (k) {
     Kind.THREAD -> "Corners have only two ways in and out. Never leave a square alone behind you."
 }
 
-@Composable fun GameScreen(g: Game, save: Save, l: Level, duo: Boolean, daily: Boolean, auto: Boolean, back: () -> Unit, stop: Int, next: (Level) -> Unit) {
+@Composable fun GameScreen(g: Game, save: Save, l: Level, duo: Boolean, daily: Boolean, auto: Boolean, back: () -> Unit, stop: Int, skip: () -> Unit = {}, next: (Level) -> Unit) {
     val r = l.kind.rules; val feel = LocalFeel.current; val world = l.kind.world; val ink = world.ink; val scope = rememberCoroutineScope(); val context = LocalContext.current
     var s by rememberSaveable(l.id) { mutableStateOf(r.initial(l)) }
     var hints by rememberSaveable(l.id) { mutableIntStateOf(0) }; var tipped by rememberSaveable(l.id) { mutableStateOf(false) }; var strikes by rememberSaveable(l.id) { mutableIntStateOf(0) }
@@ -62,14 +63,17 @@ private fun tip(k: Kind) = when (k) {
     LaunchedEffect(won) { if (won) { delay(1300); party = true } else party = false }
     LaunchedEffect(oops) { if (oops > 0) { delay(900); oops = 0 } }
 
+    // Every crate pushed or floor broken can be taken back, one after the other, for free.
+    val undo = remember(l.id) { mutableStateListOf<IntArray>() }; var ask by remember(l.id) { mutableStateOf(false) }
     fun act(m: Move): Boolean {
         val n = r.apply(l, s, m) ?: return false
+        if (r == Team && !demo && Team.lasting(s, n)) undo.add(s)
         val bad = r.strikes(l, n) > r.strikes(l, s); val round = l.kind == Kind.SPOT && n[0] > s[0]
         s = n; trail = if (trail.firstOrNull() == m) trail.drop(1) else emptyList(); hint = trail.firstOrNull(); if (demo) return true
         moves++
         if (bad) { strikes++; oops++; feel.play("no") }
         else if (round) feel.play("open")
-        else when (l.kind) { Kind.ECHO -> {}; Kind.TILT, Kind.POUR -> feel.play("roll"); Kind.FIT -> feel.play("move", 1.1f); Kind.THREAD -> feel.play("tap", .8f + .02f * n.size.coerceAtMost(45)); Kind.TWINS, Kind.MAZE, Kind.SLIDE -> feel.play("move", .9f + .08f * (moves % 4)); else -> feel.play("tap", .92f + .05f * (moves % 5)) }
+        else when (l.kind) { Kind.ECHO -> {}; Kind.TILT, Kind.POUR -> feel.play("roll"); Kind.FIT -> feel.play("move", 1.1f); Kind.THREAD -> feel.play("tap", .8f + .02f * n.size.coerceAtMost(45)); Kind.TWINS, Kind.MAZE, Kind.TEAM, Kind.SLIDE -> feel.play("move", .9f + .08f * (moves % 4)); else -> feel.play("tap", .92f + .05f * (moves % 5)) }
         if (r.solved(l, n)) {
             val q = Score.stars(hints, strikes); g.win(l, q, seconds, duo, daily, stop).let { gain = it.xp; lamps = it.bulbs }; talking = false; feel.play("win"); stars = q
         }
@@ -80,18 +84,22 @@ private fun tip(k: Kind) = when (k) {
         if (save.bulbs == 0) { feel.play("no"); say = tr("No bulbs left. Win the daily challenge to earn one, or ask a friend to have a look!"); talking = true; return }
         if (!tipped) { g.useBulb(); tipped = true; say = tr(tip(l.kind)) + " " + tr("Next time I'll show you a move, for one star."); talking = true; return }
         scope.launch {
-            val way = withContext(Dispatchers.Default) { if (r == Twins) Walk.solve(l, s)?.moves.orEmpty().let { w -> w.takeWhile { it.a == w[0].a } } else listOfNotNull(r.next(l, s)) }; val m = way.firstOrNull()
-            if (m == null) { say = tr("This one is a dead end. Start over, it's free!"); talking = true } else if (hint == null) { g.useBulb(); hint = m; trail = way; hints++; say = tr(if (way.size > 1) "Follow the line, then stop and think." else "Try this one."); talking = true }
+            val way = withContext(Dispatchers.Default) { if (r == Twins || r == Team) (if (r == Team) Team.solve(l, s) else Walk.solve(l, s))?.moves.orEmpty().let { w -> w.takeWhile { it.a == w.first().a } } else listOfNotNull(r.next(l, s)) }; val m = way.firstOrNull()
+            if (m == null && r == Team && withContext(Dispatchers.Default) { Team.solve(l, s) } != null) { say = tr(tip(l.kind)); talking = true }
+            else if (m == null) { say = tr("This one is a dead end. Start over, it's free!"); talking = true } else if (hint == null) { g.useBulb(); hint = m; trail = way; hints++; say = tr(if (way.size > 1) "Follow the line, then stop and think." else "Try this one."); talking = true }
         }
     }
-    fun restart() { s = r.initial(l); hint = null; trail = emptyList(); replay++; feel.play("move") }
+    fun restart() { undo.clear(); s = r.initial(l); hint = null; trail = emptyList(); replay++; feel.play("move") }
     fun solution() { demo = true; scope.launch {
         s = r.initial(l); hint = null; trail = emptyList(); delay(700)
         for (m in l.solution) { act(m); delay((12_000L / l.solution.size).coerceIn(70, 380)) }
         delay(700); demo = false
     } }
     if (auto) LaunchedEffect(l.id) { delay(1200); for (m in l.solution) { act(m); delay(60) } }
-    BackHandler { back() }
+    // A spoiled board is told for free, but only after some thinking.
+    if (l.kind == Kind.TEAM) LaunchedEffect(undo.size) { if (undo.isNotEmpty() && !won) { delay(12_000); val here = s
+        if (withContext(Dispatchers.Default) { Team.solve(l, here) } == null && !won) { say = tr("That push closed the way. Undo it, it's free!"); talking = true } } }
+    BackHandler { if (ask) ask = false else back() }
 
     Bars(if (party && won && !demo) Sun else world)
     Box(Modifier.fillMaxSize().background(world)) {
@@ -105,10 +113,15 @@ private fun tip(k: Kind) = when (k) {
                     Small("${if (daily) tr("Daily") + "  " else if (duo) tr("Duo") + "  " else ""}${if (stop > 0) tr(l.kind.title) else tr(Levels[l.difficulty - 1])}  ${clock(seconds)}", ink.copy(.85f), size = 14, bold = true)
                 }
                 if (l.kind == Kind.ECHO && !duo) IconKey(Glyph.EYE, Paper, tr("Watch again"), { replay++; s = intArrayOf(0, s[1]) }, on = !won)
+                if (l.kind == Kind.TEAM) IconKey(Glyph.UNDO, Paper, tr("Undo"), { undo.removeLastOrNull()?.let { s = it; hint = null; trail = emptyList(); feel.play("move") } }, on = !won && undo.isNotEmpty())
                 IconKey(Glyph.RESET, Paper, tr("Start over"), ::restart, on = !won)
                 IconKey(Glyph.HINT, Sun.let { if (world == it) Rose else it }, tr("Hint"), ::askHint, on = !won, badge = "${save.bulbs}")
             }
             Board(Play(l, s, live = !won || demo, duo = duo, hint = hint, trail = trail, won = won && !demo, replay = replay, onMove = { if (won || demo) false else act(it) }), Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp))
+            // Only the level one is stuck on can be skipped.
+            if (stop > 0 && stop == save.reached + 1 && !won) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Alignment.CenterEnd) {
+                Small(tr("Skip this level"), Ink, Modifier.clip(RoundedCornerShape(50)).background(Paper).clickable { ask = true }.padding(16.dp, 10.dp), 14, bold = true)
+            }
             Row(Modifier.fillMaxWidth().height(116.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.Bottom) {
                 val o = save.outfit; val mood = if (oops > 0) Mood.OOPS else if (won && !demo) Mood.HAPPY else Mood.CALM
                 Hero(o.hero, Skins[o.color], Modifier.size(82.dp, 108.dp), if (talking) Offset(.8f, -.3f) else Offset(.2f, -1f), mood, o.hat, o.eyes, tappable = true)
@@ -119,6 +132,12 @@ private fun tip(k: Kind) = when (k) {
                 }
                 if (duo) Hero(1 - o.hero, if (o.color == 1 - o.hero) Skins[o.hero] else Skins[1 - o.hero], Modifier.size(62.dp, 92.dp), Offset(-.6f, -.8f), mood, tappable = true)
             }
+        }
+        if (ask && !won) Sheet({ ask = false }) {
+            Big(tr("Stuck on level {0}?", stop), 24, Ink, align = TextAlign.Center)
+            Small(if (save.skips > 0) tr("A pass takes you to the next level. No XP and no stars, but you can come back and win them.") else tr("You have no passes left. Take a break, start over, or ask a friend to have a look!"), Ink, size = 17, align = TextAlign.Center)
+            if (save.skips > 0) KeyText(tr("Use a pass ({0} left)", save.skips), Huh, { ask = false; skip() }, Modifier.fillMaxWidth(), 19)
+            KeyText(tr("Keep trying"), Sand, { ask = false }, Modifier.fillMaxWidth(), 15)
         }
         AnimatedVisibility(party && won && !demo, enter = slideInVertically(spring(.72f, 260f)) { it } + fadeIn(), exit = slideOutVertically { it }) {
             Result(l, save, stars, gain, lamps, seconds, hints, duo, daily, onAgain = { stars = 0; seconds = 0; hints = 0; strikes = 0; moves = 0; restart() }, onSolution = ::solution, onNext = { next(g.after(l)) }, onShare = {

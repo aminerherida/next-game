@@ -39,7 +39,7 @@ val Kind.world: Color get() = when (this) {
     Kind.TWINS -> Sun; Kind.TILT -> Color(0xFF12966F); Kind.SLIDE -> Color(0xFFFF7A3D); Kind.PULSE -> Color(0xFF231C48)
     Kind.FLOW -> Color(0xFF2B55F0); Kind.PRISM -> Color(0xFF571238); Kind.ECHO -> Rose; Kind.VAULT -> Color(0xFF0E5552)
     Kind.BALANCE -> Color(0xFFE9CF9A); Kind.SPOT -> Color(0xFFD93247)
-    Kind.POUR -> Color(0xFFB79CFF); Kind.FIT -> Color(0xFFB5DB3F); Kind.CLOCK -> Color(0xFF8A3E1F); Kind.HIDE -> Color(0xFF4A1E8C); Kind.THREAD -> Color(0xFFA9DEFF); Kind.MAZE -> Color(0xFF0F3D2E)
+    Kind.POUR -> Color(0xFFB79CFF); Kind.FIT -> Color(0xFFB5DB3F); Kind.CLOCK -> Color(0xFF8A3E1F); Kind.HIDE -> Color(0xFF4A1E8C); Kind.THREAD -> Color(0xFFA9DEFF); Kind.TEAM -> Color(0xFF0B4F63); Kind.MAZE -> Color(0xFF0F3D2E)
 }
 
 @OptIn(ExperimentalTextApi::class)
@@ -91,7 +91,7 @@ val Bouncy = spring<Float>(dampingRatio = .45f, stiffness = 500f)
 @Composable fun KeyText(t: String, color: Color, onClick: () -> Unit, m: Modifier = Modifier, size: Int = 18) =
     Toy(color, onClick, m) { Big(t, size, color.ink, Modifier.padding(horizontal = 22.dp, vertical = 17.dp), TextAlign.Center, 1) }
 
-enum class Glyph { BACK, HINT, RESET, PLAY, GEAR, SHARE, PLUS, MINUS, EYE, UP, DOWN, LEFT, RIGHT, CHECK }
+enum class Glyph { BACK, HINT, UNDO, RESET, PLAY, GEAR, SHARE, PLUS, MINUS, EYE, UP, DOWN, LEFT, RIGHT, CHECK }
 @Composable fun IconKey(g: Glyph, color: Color, label: String, onClick: () -> Unit, m: Modifier = Modifier, size: Dp = 50.dp, on: Boolean = true, badge: String? = null) =
     Toy(color, onClick, m.size(size, size + 6.dp), 6.dp, size * .34f, on, label) {
         androidx.compose.foundation.Canvas(Modifier.size(size * .5f)) { glyph(g, color.ink) }
@@ -102,6 +102,7 @@ fun DrawScope.glyph(g: Glyph, c: Color) {
     val w = size.width; val st = Stroke(w * .17f, cap = StrokeCap.Round, join = StrokeJoin.Round)
     fun line(vararg p: Float) = drawPath(Path().apply { moveTo(p[0] * w, p[1] * w); for (i in 2 until p.size step 2) lineTo(p[i] * w, p[i + 1] * w) }, c, style = st)
     when (g) {
+        Glyph.UNDO -> { line(.34f, .1f, .12f, .34f, .36f, .58f); drawPath(Path().apply { moveTo(.14f * w, .34f * w); lineTo(.6f * w, .34f * w); cubicTo(.98f * w, .34f * w, .98f * w, .88f * w, .6f * w, .88f * w); lineTo(.34f * w, .88f * w) }, c, style = st) }
         Glyph.BACK, Glyph.LEFT -> line(.62f, .12f, .24f, .5f, .62f, .88f)
         Glyph.RIGHT -> line(.38f, .12f, .76f, .5f, .38f, .88f)
         Glyph.UP -> line(.12f, .66f, .5f, .28f, .88f, .66f)
