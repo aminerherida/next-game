@@ -5,7 +5,7 @@ enum class Kind(val title: String, val rule: String, val duo: String) {
     TWINS("Side by Side", "Bring Huh and Aha home. A door stays open only while a friend stands on its plate.", "One of you is Huh, the other is Aha. Nobody gets home alone."),
     TILT("Tilt", "Tilt the tray. Every ball rolls until something stops it. Park each ball on its own ring.", "One tilts left and right. The other tilts up and down."),
     SLIDE("Jam", "Slide the blocks out of the way and drive the striped block to the exit.", "One moves the lying blocks. The other moves the standing ones."),
-    PULSE("Pulse", "A tap flips a light and its direct neighbours. Light them all.", "Each of you can only tap your own colour."),
+    PULSE("Pulse", "A tap flips a light and its direct neighbors. Light them all.", "Each of you can only tap your own colour."),
     FLOW("Flow", "Turn the pipes until every single one is fed, with no open end.", "Each of you can only turn your own pipes."),
     PRISM("Prism", "Tap the mirrors to bend the beam through every crystal.", "Each of you controls half of the mirrors."),
     ECHO("Echo", "Watch the pads light up, then play them back in order.", "One watches and calls it out. The other plays without looking."),

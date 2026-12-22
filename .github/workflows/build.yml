@@ -23,10 +23,14 @@ jobs:
           gradle --console=plain -q :content:run --args="$A" 2>&1 | tee out/pack.log
           cp $F out/
       - name: Build the app
+        env: { TEST_KEY: "${{ secrets.TEST_KEY }}", TEST_KEY_PASS: "${{ secrets.TEST_KEY_PASS }}" }
         run: |
           set -o pipefail
-          gradle --console=plain :app:assembleDebug :app:lintDebug 2>&1 | tee out/app.log
-          cp app/build/outputs/apk/debug/app-debug.apk next-test.apk; ls -l next-test.apk | tee -a out/app.log
+          echo "$TEST_KEY" | base64 -d > "$RUNNER_TEMP/test.p12"; export TEST_KEY_FILE="$RUNNER_TEMP/test.p12"
+          gradle --console=plain :app:assembleDebug :app:assembleRelease :app:lintDebug 2>&1 | tee out/app.log
+          rm "$TEST_KEY_FILE"
+          cp app/build/outputs/apk/debug/app-debug.apk debug.apk
+          cp app/build/outputs/apk/release/app-release.apk next-test.apk; ls -l *.apk | tee -a out/app.log
       - name: Play on an emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

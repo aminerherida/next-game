@@ -8,7 +8,7 @@ object Generator {
         Kind.TWINS to "Hold the Door,After You,Two Keys,Left Behind,Trust Me,Meet Me There,My Turn,The Long Way,Stay Put,Swap,Backstage,Room Mates,Night Shift,Trapdoor,See You Soon",
         Kind.TILT to "Marble Run,Sea Legs,Slippery,Corner Pocket,Landslide,Rough Seas,Off Balance,Pinball,Downhill,Domino,Wobble,Spill,Heavy Weather,Snowball,Last Ring",
         Kind.SLIDE to "Rush Hour?,Double Parked,Excuse Me,Tight Squeeze,Moving Day,One Way Out,Bottleneck,Reverse,Traffic Jam?,Valet,Inch by Inch,Detour,Gridlock,Backing Up,Rear View",
-        Kind.PULSE to "First Light,Ripple,Night Light,Neighbours,Blink,Domino Glow,Afterglow,Flicker,Lanterns,Power Cut,Fireflies,Chain Reaction,Switchboard,Daybreak,All Lit",
+        Kind.PULSE to "First Light,Ripple,Night Light,Neighbors,Blink,Domino Glow,Afterglow,Flicker,Lanterns,Power Cut,Fireflies,Chain Reaction,Switchboard,Daybreak,All Lit",
         Kind.FLOW to "Leaky,Plumb Line,Garden Hose,Spaghetti,Junction,Overflow,Water Works,Knot,Roundabout,Deep End,Drip,Branches,Main Line,Whirlpool,Every Last Drop",
         Kind.PRISM to "Bounce,Zigzag,Hall of Mirrors,Side Glance,Sunbeam,Ricochet,Lighthouse,Corner Shot,Bent,Laser Show,Reflections,Long Shot,Kaleidoscope,Glimmer,Bank Shot",
         Kind.ECHO to "Say Again?,Copycat,Earworm,Repeat After Me,Déjà Vu,Drum Lesson,Chorus,Hum Along,Encore,Playback,Second Verse,Total Recall?,Tip of My Tongue,Remix,Grand Finale",

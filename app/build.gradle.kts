@@ -3,8 +3,11 @@ android {
     namespace = "game.next.app"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig { applicationId = "game.next.app"; minSdk = 26; targetSdk = 36; versionCode = 1; versionName = "0.1.0" }
+    // Test key only, kept in the repository secrets. The store key will never be here.
+    val key = System.getenv("TEST_KEY_FILE")?.takeIf { it.isNotBlank() }
+    if (key != null) signingConfigs.create("test") { storeFile = file(key); storePassword = System.getenv("TEST_KEY_PASS"); keyAlias = "test"; keyPassword = System.getenv("TEST_KEY_PASS"); storeType = "PKCS12" }
     buildTypes {
-        release { isMinifyEnabled = true; isShrinkResources = true; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt")) }
+        release { signingConfig = signingConfigs.findByName("test"); isMinifyEnabled = true; isShrinkResources = true; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt")) }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     buildFeatures { compose = true; buildConfig = true }

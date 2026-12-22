@@ -35,7 +35,7 @@ private fun tip(k: Kind) = when (k) {
     Kind.ECHO -> "Hum it, or trace the shape with your finger."
     Kind.VAULT -> "Start with the clue with the most or the fewest matches. Zeros are gold."
     Kind.BALANCE -> "Compare two scales that look alike. The difference tells you a lot."
-    Kind.SPOT -> "Pick one colour and compare only its marks. Then the next colour."
+    Kind.SPOT -> "Pick one color and compare only its marks. Then the next color."
 }
 
 @Composable fun GameScreen(g: Game, save: Save, l: Level, duo: Boolean, daily: Boolean, auto: Boolean, back: () -> Unit, next: (Level) -> Unit) {
@@ -81,9 +81,10 @@ private fun tip(k: Kind) = when (k) {
     if (auto) LaunchedEffect(l.id) { delay(1200); for (m in l.solution) { act(m); delay(60) } }
     BackHandler { back() }
 
+    Bars(if (won && !demo) Sun else world)
     Box(Modifier.fillMaxSize().background(world)) {
         // One giant cropped mark gives every world its own poster.
-        Canvas(Modifier.fillMaxSize()) { rotate(-14f) { hero(l.kind.ordinal % 2, world.shade(if (world == Kind.PULSE.world) .3f else .09f), Offset(size.width * .72f, size.height * .42f), size.width * 1.35f, blink = 1f) } }
+        Canvas(Modifier.fillMaxSize()) { rotate(-14f) { hero(l.kind.ordinal % 2, world.shade(if (world.luminance() < .1f) .22f else .07f), Offset(size.width * .66f, size.height * .5f), size.width * 1.25f, face = false) } }
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(14.dp, 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 IconKey(Glyph.BACK, Paper, "Back", back)
@@ -95,7 +96,7 @@ private fun tip(k: Kind) = when (k) {
                 IconKey(Glyph.RESET, Paper, "Start over", ::restart, on = !won)
                 IconKey(Glyph.HINT, Sun.let { if (world == it) Rose else it }, "Hint", ::askHint, on = !won)
             }
-            Board(Play(l, s, live = !won || demo, duo = duo, hint = hint, won = won && !demo, replay = replay, onMove = { if (won || demo) false else act(it) }), Modifier.weight(1f).fillMaxWidth())
+            Board(Play(l, s, live = !won || demo, duo = duo, hint = hint, won = won && !demo, replay = replay, onMove = { if (won || demo) false else act(it) }), Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp))
             Row(Modifier.fillMaxWidth().height(116.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.Bottom) {
                 val o = save.outfit; val mood = if (oops > 0) Mood.OOPS else Mood.CALM
                 Hero(o.hero, Skins[o.color], Modifier.size(82.dp, 108.dp), if (talking) Offset(.8f, -.3f) else Offset(.2f, -1f), mood, o.hat, o.eyes, tappable = true)
@@ -131,8 +132,8 @@ private val Cheers = listOf("Got there!", "Nice one!", "Brilliant!")
         }
         Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(22.dp), Arrangement.spacedBy(12.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.Bottom) {
-                Hero(o.hero, Skins[o.color], Modifier.size(132.dp, 178.dp), mood = Mood.HAPPY, hat = o.hat, eyes = o.eyes, tappable = true)
-                if (duo) Hero(1 - o.hero, if (o.color == 1 - o.hero) Skins[o.hero] else Skins[1 - o.hero], Modifier.size(132.dp, 178.dp), mood = Mood.HAPPY, tappable = true)
+                Hero(o.hero, Skins[o.color], if (duo) Modifier.size(150.dp, 200.dp) else Modifier.size(190.dp, 250.dp), mood = Mood.HAPPY, hat = o.hat, eyes = o.eyes, tappable = true)
+                if (duo) Hero(1 - o.hero, if (o.color == 1 - o.hero) Skins[o.hero] else Skins[1 - o.hero], Modifier.size(150.dp, 200.dp), mood = Mood.HAPPY, tappable = true)
             }
             Big(if (duo) "Together!" else Cheers[stars - 1], 34, Ink, align = TextAlign.Center)
             Canvas(Modifier.size(250.dp, 84.dp)) { for (i in 0..2) { val q = Offset(size.width * (.18f + .32f * i), size.height * if (i == 1) .45f else .58f); val z = size.height * .42f

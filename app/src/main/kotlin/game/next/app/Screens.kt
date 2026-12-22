@@ -21,6 +21,7 @@ import next.engine.*
 import kotlin.math.*
 
 @Composable private fun Page(color: Color, scroll: Boolean = true, content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize().background(color)) {
+    Bars(color)
     val s = rememberScrollState()
     Column(Modifier.fillMaxSize().then(if (scroll) Modifier.verticalScroll(s) else Modifier).systemBarsPadding().padding(20.dp, 12.dp).widthIn(max = 620.dp).align(Alignment.TopCenter), Arrangement.spacedBy(16.dp), content = content)
 }
@@ -41,6 +42,7 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
 @Composable fun HelloScreen(done: (String) -> Unit) {
     var step by rememberSaveable { mutableIntStateOf(0) }; var name by rememberSaveable { mutableStateOf("") }; val feel = LocalFeel.current
     val bg by animateColorAsState(listOf(Sun, Rose, Color(0xFF58B7FF))[step], tween(450), label = "bg")
+    Bars(bg)
     Box(Modifier.fillMaxSize().background(bg)) {
         AnimatedContent(step, transitionSpec = { (slideInHorizontally(spring(.8f, 300f)) { it } + fadeIn()) togetherWith (slideOutHorizontally(tween(260)) { -it } + fadeOut()) }, label = "hello") { n ->
             Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(24.dp), Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
@@ -85,8 +87,8 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
         Big("NEXT", 56, Ink, Modifier.padding(bottom = 10.dp), lines = 1)
         val o = save.outfit
         // The logo is alive: the question mark and the exclamation mark are the two heroes.
-        Hero(0, if (o.hero == 0) Skins[o.color] else if (o.color == 0) Aha else Huh, Modifier.size(62.dp, 104.dp), hat = if (o.hero == 0) o.hat else 0, eyes = if (o.hero == 0) o.eyes else 0, poke = poke, tappable = true)
-        Hero(1, if (o.hero == 1) Skins[o.color] else if (o.color == 1) Huh else Aha, Modifier.size(56.dp, 104.dp), hat = if (o.hero == 1) o.hat else 0, eyes = if (o.hero == 1) o.eyes else 0, poke = poke, tappable = true)
+        Hero(0, if (o.hero == 0) Skins[o.color] else if (o.color == 0) Aha else Huh, Modifier.offset(x = (-4).dp).size(70.dp, 116.dp), hat = if (o.hero == 0) o.hat else 0, eyes = if (o.hero == 0) o.eyes else 0, poke = poke, tappable = true)
+        Hero(1, if (o.hero == 1) Skins[o.color] else if (o.color == 1) Huh else Aha, Modifier.offset(x = (-14).dp).size(78.dp, 128.dp), hat = if (o.hero == 1) o.hat else 0, eyes = if (o.hero == 1) o.eyes else 0, poke = poke, tappable = true)
     }
     Toy(Huh, { go("play/${next.id}/solo") }, Modifier.fillMaxWidth().height(104.dp), 10.dp, 30.dp, label = "Play") {
         Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -127,7 +129,7 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
 /** Shows the real board of the first level, not a picture of it. */
 @Composable private fun Mini(l: Level, m: Modifier) = CompositionLocalProvider(LocalCalm provides true) {
     val s = remember(l.id) { l.kind.rules.initial(l).let { if (l.kind == Kind.BALANCE) IntArray(it.size) { i -> Balance.answers(l)[0][i] } else it } }
-    Box(m.clipToBounds()) { Board(Play(l, s, false), Modifier.fillMaxSize()) }
+    Box(m.clipToBounds()) { Board(Play(l, s, false), Modifier.fillMaxSize().padding(bottom = 8.dp)) }
 }
 
 @Composable private fun WorldTile(g: Game, save: Save, k: Kind, m: Modifier, open: () -> Unit) {
@@ -183,12 +185,12 @@ private val SkinAt = listOf(0, 0, 4, 10, 18, 28, 40, 55); private val HatAt = li
         Canvas(Modifier.size(230.dp, 62.dp)) { drawOval(Ink.copy(.25f), Offset(0f, 10.dp.toPx()), Size(size.width, size.height - 10.dp.toPx())); drawOval(Paper, Offset(0f, 0f), Size(size.width, size.height - 12.dp.toPx())) }
         Hero(o.hero, Skins[o.color], Modifier.size(200.dp, 280.dp).offset(y = (-6).dp), hat = o.hat, eyes = o.eyes, poke = poke, tappable = true)
     }
-    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) { listOf("Who", "Colour", "Hat", "Eyes").forEachIndexed { i, t -> KeyText(t, if (tab == i) Ink else Paper, { tab = i; locked = null }, size = 13) } }
+    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) { listOf("Who", "Color", "Hat", "Eyes").forEachIndexed { i, t -> KeyText(t, if (tab == i) Ink else Paper, { tab = i; locked = null }, size = 13) } }
     val need = listOf(listOf(0, 0), SkinAt, HatAt, EyesAt)[tab]
     need.indices.chunked(4).forEach { row -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
         row.forEach { i ->
             val x = when (tab) { 0 -> o.copy(hero = i); 1 -> o.copy(color = i); 2 -> o.copy(hat = i); else -> o.copy(eyes = i) }; val open = save.total >= need[i]
-            val label = when (tab) { 0 -> listOf("Huh", "Aha")[i]; 1 -> "Colour ${i + 1}"; 2 -> Hats[i]; else -> Eyes[i] }
+            val label = when (tab) { 0 -> listOf("Huh", "Aha")[i]; 1 -> "Color ${i + 1}"; 2 -> Hats[i]; else -> Eyes[i] }
             Toy(if (x == o) Sun else if (open) Paper else Color(0xFFBFD9EE), { if (open) { g.dress(x); poke++; locked = null } else { feel.play("no"); locked = "$label opens at ${need[i]} stars. You have ${save.total}." } }, Modifier.weight(1f).height(112.dp), 7.dp, label = label) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Canvas(Modifier.size(62.dp, 72.dp).alpha(if (open) 1f else .35f)) { hero(x.hero, Skins[x.color], Offset(size.width / 2, size.height * .6f), size.width * .62f, hat = x.hat, eyes = x.eyes) }
@@ -225,4 +227,10 @@ private val SkinAt = listOf(0, 0, 4, 10, 18, 28, 40, 55); private val HatAt = li
     val x by animateFloatAsState(if (on) 1f else 0f, Bouncy, label = "switch")
     Row(Modifier.fillMaxWidth().padding(18.dp, 15.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Big(t, 17, Ink)
         Canvas(Modifier.size(66.dp, 36.dp)) { drawRoundRect(lerp(Ink.copy(.3f), Huh, x.coerceIn(0f, 1f)), cornerRadius = CornerRadius(size.height)); drawCircle(Color.White, size.height * .39f, Offset(size.height * .5f + (size.width - size.height) * x, size.height / 2)) } }
+}
+
+/** Keeps the clock and battery readable on every background. */
+@Composable fun Bars(c: Color) {
+    val view = androidx.compose.ui.platform.LocalView.current; val dark = c.ink == Ink
+    SideEffect { (view.context as? android.app.Activity)?.window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view).apply { isAppearanceLightStatusBars = dark; isAppearanceLightNavigationBars = dark } } }
 }
