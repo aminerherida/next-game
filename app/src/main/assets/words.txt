@@ -341,6 +341,7 @@ Skip|Passer|Saltar
 What do your friends call you?|Comment tes amis t'appellent ?|¿Cómo te llaman tus amigos?
 A nickname, not your full name|Un surnom, pas ton vrai nom|Un apodo, no tu nombre completo
 Let's play|On joue|A jugar
+{0}: {1}|{0} : {1}|{0}: {1}
 Hi!|Salut !|¡Hola!
 Hi {0}|Salut {0}|Hola, {0}
 Settings|Réglages|Ajustes

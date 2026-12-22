@@ -2,6 +2,8 @@
 # Opens every screen on an emulator, plays every kind of level, takes pictures and looks for crashes.
 P=game.next.app; O=out/shots; mkdir -p $O
 adb install -r debug.apk
+# The launcher of the emulator is slow to start; its complaints must not cover our screens.
+adb shell settings put global hide_error_dialogs 1; adb shell settings put secure anr_show_background 0
 shot() { adb exec-out screencap -p > $O/$1.png; }
 open() { adb shell am force-stop $P; adb shell "am start -W -n $P/.MainActivity $1" >/dev/null; sleep ${2:-5}; }
 adb logcat -c
@@ -47,7 +49,7 @@ for g in fr es; do
   open "--es lang $g --es route play/twins-1-2/duo --ez auto true" 9; shot 52-$g-won
 done
 # Change the language by hand in the settings, then restart: it must be remembered.
-open "--es lang en --es route settings" 5; adb shell input tap 540 500; sleep 2; shot 53-settings-tapped
+open "--es lang en --es route settings" 5; adb shell input tap 540 500; sleep 6; shot 53-settings-tapped
 open "--es route settings" 5; shot 54-settings-restarted
 adb shell "am start -W -n $P/.MainActivity --es lang en" >/dev/null; sleep 2
 # Random fingers on every kind of board.

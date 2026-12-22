@@ -113,7 +113,7 @@ private fun tip(k: Kind) = when (k) {
                 Hero(o.hero, Skins[o.color], Modifier.size(82.dp, 108.dp), if (talking) Offset(.8f, -.3f) else Offset(.2f, -1f), mood, o.hat, o.eyes, tappable = true)
                 Box(Modifier.weight(1f).padding(bottom = 26.dp)) {
                     androidx.compose.animation.AnimatedVisibility(talking && !won, enter = scaleIn(spring(.6f, 500f), .6f, TransformOrigin(0f, 1f)) + fadeIn(), exit = fadeOut()) {
-                        Small(say, Ink, Modifier.clip(RoundedCornerShape(20.dp, 20.dp, 20.dp, 4.dp)).background(Paper).clickable { talking = false }.padding(15.dp, 11.dp), 15)
+                        Small(say, Ink, Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true).clip(RoundedCornerShape(20.dp, 20.dp, 20.dp, 4.dp)).background(Paper).clickable { talking = false }.padding(15.dp, 11.dp), 15)
                     }
                 }
                 if (duo) Hero(1 - o.hero, if (o.color == 1 - o.hero) Skins[o.hero] else Skins[1 - o.hero], Modifier.size(62.dp, 92.dp), Offset(-.6f, -.8f), mood, tappable = true)

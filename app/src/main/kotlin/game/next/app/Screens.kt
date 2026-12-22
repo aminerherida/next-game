@@ -89,7 +89,7 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
 }
 
 /** The two big teamwork games come first. */
-val Worlds = listOf(Kind.TWINS, Kind.MAZE) + (Kind.entries - Kind.TWINS - Kind.MAZE)
+val Worlds = listOf(Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TWINS - Kind.MAZE)
 
 @Composable fun HomeScreen(g: Game, save: Save, go: (String) -> Unit) = Page(Sun) {
     var poke by remember { mutableIntStateOf(0) }; val next = remember(save.stars) { g.after(null) }; val daily = remember(g.today) { g.daily() }; val doneToday = save.lastDaily == g.today
@@ -109,7 +109,7 @@ val Worlds = listOf(Kind.TWINS, Kind.MAZE) + (Kind.entries - Kind.TWINS - Kind.M
     }
     Toy(Huh, { go("play/${next.id}/solo") }, Modifier.fillMaxWidth().height(104.dp), 10.dp, 30.dp, label = tr("Play")) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Column { Big(tr("Play"), 32, Ink); Small("${tr(next.kind.title)}: ${tr(next.title)}", Ink, size = 15, bold = true) }
+            Column { Big(tr("Play"), 32, Ink); Small(tr("{0}: {1}", tr(next.kind.title), tr(next.title)), Ink, size = 15, bold = true) }
             Canvas(Modifier.size(40.dp)) { glyph(Glyph.PLAY, Ink) }
         }
     }
@@ -169,7 +169,7 @@ private val Boo = Level("boo", Kind.HIDE, 1, "", 7, 7, "010001001111101111111111
     Toy(c, open, m.height(216.dp), 9.dp, 28.dp, label = tr(k.title)) {
         Column(Modifier.fillMaxSize().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (!ready) Spacer(Modifier.weight(1f)) else Mini(if (k == Kind.HIDE) Boo else all[if (k == Kind.TWINS || k == Kind.FLOW) 3.coerceAtMost(all.lastIndex) else 0], Modifier.fillMaxWidth().weight(1f))
-            Row(Modifier.fillMaxWidth().padding(4.dp, 6.dp, 4.dp, 0.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Big(tr(k.title), 13, c.ink, Modifier.weight(1f), lines = 2); Small("$done/${all.size}", c.ink, size = 14, bold = true) }
+            Row(Modifier.fillMaxWidth().padding(4.dp, 6.dp, 4.dp, 0.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Big(tr(k.title), 13, c.ink, Modifier.weight(1f), lines = 2); Small(" $done/${all.size}", c.ink, size = 14, bold = true) }
         }
     }
 }

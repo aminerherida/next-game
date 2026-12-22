@@ -63,6 +63,7 @@ object Verifier {
             else -> {}
         }
         if (l.kind.rules == Twins && Twins.alone(l)) out.add("the doors are useless")
+        out.addAll(Waste.find(l))
         // Hints must lead to the end from the start.
         if (l.kind != Kind.SLIDE && l.kind.rules != Twins && l.kind != Kind.TILT && Solver.follow(l) == null) out.add("hints do not finish")
         return out

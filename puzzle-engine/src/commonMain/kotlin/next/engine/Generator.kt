@@ -42,8 +42,8 @@ object Generator {
 
     private fun level(k: Kind, d: Int, g: Rng): Draft {
         val (goals, tries) = when (k) {
-            Kind.TWINS -> listOf(3000, 5000, 7000, 9000, 11000) to 12
-            Kind.MAZE -> listOf(4000, 6000, 9000, 13000, 18000) to 12
+            Kind.TWINS -> listOf(3000, 5000, 7000, 9000, 11000) to 30
+            Kind.MAZE -> listOf(4000, 6000, 9000, 13000, 18000) to 30
             Kind.TILT -> listOf(4, 5, 7, 8, 10) to 1500
             Kind.SLIDE -> listOf(7, 12, 18, 25, 32) to 350
             Kind.PULSE -> listOf(2, 4, 5, 6, 7) to 200
@@ -144,7 +144,7 @@ object Generator {
         val w = listOf(5, 5, 6, 6, 7)[d - 1]; val h = listOf(5, 6, 7, 8, 8)[d - 1]; val colors = listOf(1, 2, 2, 3, 3)[d - 1]
         val c = g.shuffled((0 until w * h).toList()).toMutableList(); val grid = IntArray(w * h)
         repeat(w * h * (30 + g.int(10)) / 100) { grid[c.removeAt(c.size - 1)] = 1 }
-        return climb(Kind.TWINS, w, h, grid, colors, 1 + d / 3, d / 4, listOf(3, 5, 7, 9, 11)[d - 1], listOf(16, 26, 40, 55, 70)[d - 1], g) { true }
+        return climb(Kind.TWINS, w, h, grid, colors, 1 + d / 3, listOf(3, 5, 7, 9, 11)[d - 1], listOf(16, 26, 40, 55, 70)[d - 1], g) { true }
     }
 
     /** Corridors on a big map, with loops and false trails. */
@@ -159,15 +159,15 @@ object Generator {
         }
         val links = grid.indices.filter { (it % w + it / w) % 2 == 1 }
         g.shuffled(links.filter { grid[it] == 1 }).take(listOf(1, 1, 2, 3, 4)[d - 1]).forEach { grid[it] = 0 }
-        return climb(Kind.MAZE, w, h, grid, colors, if (d < 3) 1 else 2, 0, listOf(4, 6, 9, 13, 18)[d - 1], listOf(45, 70, 110, 150, 200)[d - 1], g) { (it % w + it / w) % 2 == 1 }
+        return climb(Kind.MAZE, w, h, grid, colors, if (d < 3) 1 else 2, listOf(4, 6, 9, 13, 18)[d - 1], listOf(45, 70, 110, 150, 200)[d - 1], g) { (it % w + it / w) % 2 == 1 }
     }
 
     /** Puts everything on the floor, then keeps every small change that asks for more teamwork. */
-    private fun climb(k: Kind, w: Int, h: Int, start: IntArray, colors: Int, doors: Int, spare: Int, turns: Int, steps: Int, g: Rng, link: (Int) -> Boolean): Draft? {
+    private fun climb(k: Kind, w: Int, h: Int, start: IntArray, colors: Int, doors: Int, turns: Int, steps: Int, g: Rng, link: (Int) -> Boolean): Draft? {
         var grid = start; val maze = k == Kind.MAZE; val at = intArrayOf(-1, -1)
         fun free(door: Boolean): Int { while (true) { val i = g.int(w * h); if (grid[i] == 0 && i !in at && (!maze || link(i) == door)) return i } }
         at[0] = free(false); at[1] = free(false); grid[free(false)] = 2; grid[free(false)] = 3
-        for (c in 0 until colors) { grid[free(false)] = 10 + c; if (c < spare) grid[free(false)] = 10 + c; repeat(doors) { grid[free(true)] = 20 + c } }
+        for (c in 0 until colors) { grid[free(false)] = 10 + c; repeat(doors) { grid[free(true)] = 20 + c } }
         fun level() = Level("", k, 1, "", w, h, grid.toList(), at.toList(), emptyList())
         fun value(l: Level, y: Walk.Way?) = when {
             y == null -> 0
@@ -189,8 +189,10 @@ object Generator {
             val x = level(); val y = Walk.solve(x); val u = value(x, y)
             if (u >= v) { l = x; way = y; v = u } else { grid = before; at[0] = a; at[1] = b }
         }
-        val y = way ?: return null
-        return if (!done()) null else Draft(w, h, l.grid, l.extra, y.moves, v)
+        if (!done()) return null
+        val (x, y) = Waste.prune(l) ?: return null; val left = x.grid.count { it in 10..19 }
+        return if (y.turns !in turns..turns + 1 || y.moves.size > steps * 5 / 4 || left < minOf(colors, maxOf(3, colors - 1))) null
+        else Draft(w, h, x.grid, x.extra, y.moves, y.turns * 1000 + y.moves.size)
     }
 
     private fun tilt(d: Int, g: Rng): Draft? {
@@ -215,7 +217,10 @@ object Generator {
             val x = g.int(if (v == 1) 6 else 7 - len); val y = g.int(if (v == 1) 7 - len else 6)
             if ((v == 1 || y != 2) && add(x, y, len, v)) left--
         }
-        return draft(Kind.SLIDE, 6, 6, emptyList(), blocks, 25_000) { it.size }
+        val x = draft(Kind.SLIDE, 6, 6, emptyList(), blocks, 25_000) { it.size } ?: return null
+        // Cleaning a board is slow, so only boards that are hard enough get cleaned.
+        if (x.quality < listOf(4, 7, 12, 18, 25)[d - 1]) return null
+        return Waste.clear(Level("", Kind.SLIDE, d, "", 6, 6, x.grid, x.extra, x.solution)).let { Draft(6, 6, it.grid, it.extra, it.solution, x.quality) }
     }
 
     private fun pulse(d: Int, g: Rng): Draft? {
@@ -224,7 +229,7 @@ object Generator {
         var s = Pulse.initial(blank)
         repeat(3 + g.int(w * h)) { s = Pulse.apply(blank, s, Move(g.int(w * h)))!! }
         val best = Pulse.best(blank, s)!!
-        return if (best.size < 2) null else Draft(w, h, emptyList(), s.toList(), best.map { Move(it) }, best.size)
+        return if (best.size < 2 || Waste.lonely(blank.copy(extra = s.toList()))) null else Draft(w, h, emptyList(), s.toList(), best.map { Move(it) }, best.size)
     }
 
     private fun flow(d: Int, g: Rng): Draft {
@@ -262,7 +267,7 @@ object Generator {
         (listOf(spots.last()) + g.shuffled(spots.dropLast(1)).take(gems - 1)).forEach { grid[it] = 3 }
         val start = List(mirrors) { g.int(2) }; val l = lvl(start)
         val best = Prism.best(l, start.toIntArray()) ?: return null
-        return if (best.size < 2) null else Draft(w, h, grid.toList(), l.extra, best.map { Move(it) }, best.size)
+        return if (best.size < 2 || lvl(start).let { Waste.lonely(it) || !Waste.reached(it) }) null else Draft(w, h, grid.toList(), l.extra, best.map { Move(it) }, best.size)
     }
 
     private fun echo(d: Int, g: Rng): Draft {
