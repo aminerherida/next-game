@@ -166,7 +166,7 @@ def filled():
     for i in (-1, 0, 1): box((0, i * .28, .02), (.88, .25, .08), .03, M(('D79A5E' if i else 'C58648') if CLAY else ('FFB866' if i else 'F2A04A')))
 def crack():
     m = M('8A5A36', coat=0., rough=.8)
-    for pts in ([(-.38, .1), (-.12, .02), (.02, .18), (.36, .1)], [(-.12, .02), (-.02, -.16), (.14, -.38)], [(-.02, -.16), (-.24, -.3)]): tube([(a, b, .0) for a, b in pts], .024, m)
+    for pts in ([(-.38, .1), (-.12, .02), (.02, .18), (.36, .1)], [(-.12, .02), (-.02, -.16), (.14, -.38)], [(-.02, -.16), (-.24, -.3)]): tube([(a, b, .0) for a, b in pts], .034, m)
 def stone(c, c2): return lambda: (cyl((0, 0, .13), .46, .3, .11, M(c)), cyl((0, 0, .29), .35, .05, .02, M(c2)))
 def marble(k): return lambda: ball((0, 0, .34), .34, M(k))
 def body(who, k):
@@ -200,9 +200,15 @@ def chest():
 def logo():
     f = bpy.data.fonts.load('black.ttf')
     for i, (ch, k) in enumerate(zip('NEXT', (Skin[0], Gate[4], Skin[3], Skin[2]))):
+        x = (-1.98, -.66, .64, 1.96)[i]; z = .36 + (.1 if i % 2 else 0); lean = math.radians((-6, 4, -4, 7)[i])
         for grow, dy, kk, ex in ((.075, .1, Pale, .1), (0, 0, k, .2)):
-            c = bpy.data.curves.new('n', 'FONT'); c.body = ch; c.font = f; c.size = 1.86; c.extrude = ex; c.offset = grow * (.62 if ch == 'E' else 1); c.bevel_depth = .05; c.bevel_resolution = 6; c.align_x = 'CENTER'
-            o = add(c, M(kk), (-2.0 + i * 1.33 + (.06 if ch == 'E' else 0), dy, .36 + (.1 if i % 2 else 0))); o.rotation_euler = (math.radians(88), math.radians((-6, 4, -4, 7)[i]), 0)
+            if ch == 'E':
+                # The font closes this letter too much: it is built from four bars instead.
+                e = bpy.data.objects.new('e', None); col.objects.link(e); e.location = (x, dy, z); e.rotation_euler = (0, lean, 0); g = grow * 1.25; m = M(kk)
+                for bx, bz, bw, bh in ((-.4, .66, .4, 1.32), (.02, 1.14, 1.2, .36), (-.03, .66, 1.1, .3), (.02, .18, 1.2, .36)): o = box((bx, 0, bz), (bw + g * 2, ex * 2, bh + g * (2 if bh != .3 else .6)), .05, m); o.parent = e
+                continue
+            c = bpy.data.curves.new('n', 'FONT'); c.body = ch; c.font = f; c.size = 1.86; c.extrude = ex; c.offset = grow; c.bevel_depth = .05; c.bevel_resolution = 6; c.align_x = 'CENTER'
+            o = add(c, M(kk), (x, dy, z)); o.rotation_euler = (math.radians(88), lean, 0)
 # Six lands. sky low, sky high, ground, hills, decor, what grows there.
 Lands = dict(
  candy=('FFE1F3', '58B9FF', '8FDCFF', ('B7E8FF', 'FFC7E6', 'C9F5DF'), ('FF7DC0', 'FFFFFF', '4FE0B0', 'FFD23F', '9A7BFF'), 'lolly'),
