@@ -5,4 +5,4 @@ kotlin {
     sourceSets { commonTest.dependencies { implementation(kotlin("test")) } }
 }
 tasks.withType<JavaCompile>().configureEach { sourceCompatibility = "17"; targetCompatibility = "17" }
-tasks.withType<AbstractTestTask>().configureEach { testLogging { showStandardStreams = true } }
+tasks.withType<AbstractTestTask>().configureEach { outputs.upToDateWhen { false }; outputs.cacheIf { false }; testLogging { showStandardStreams = true } }
