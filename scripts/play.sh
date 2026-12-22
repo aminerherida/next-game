@@ -17,7 +17,7 @@ adb() {
 shot() { adb exec-out screencap -p > $O/$1.png; }
 open() { adb shell am force-stop $P; adb shell "am start -W -n $P/.MainActivity $1" >/dev/null; sleep ${2:-5}; }
 # Writes down what is on the page. A page that moves too much is asked again, and an old answer is never used.
-look() { rm -f out/ui.xml; for t in 1 2 3; do adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml 2>/dev/null > out/ui.xml; grep -q "<node" out/ui.xml && return; sleep 1; done; echo "NO PAGE" >> out/taps.log; }
+look() { rm -f out/ui.xml; for t in 1 2 3 4 5; do adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml 2>/dev/null > out/ui.xml; if grep -q "responding" out/ui.xml; then adb shell input tap $(python3 -c "import re;t=open('out/ui.xml',encoding='utf8').read();n=[n for n in re.findall(r'<node [^>]*>',t) if 'text=\"Wait\"' in n];a=list(map(int,re.findall(r'\d+',re.search(r'bounds=\"([^\"]*)\"',n[0])[1]))) if n else [0,0,2,2];print((a[0]+a[2])//2,(a[1]+a[3])//2)"); echo "SYSTEM POPUP" >> out/taps.log; sleep 2; continue; fi; grep -q "<node" out/ui.xml && return; sleep 1; done; echo "NO PAGE" >> out/taps.log; }
 # Taps the thing that carries this name (its text or its spoken label), wherever the page puts it.
 tapon() {
   look; local at=$(python3 - "$1" <<'PY'
@@ -83,6 +83,11 @@ box=lambda n:list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]*)"',n)[1])
 if l[1]=='FLOW':
     p=sorted((box(n) for n in nodes if 'content-desc="Pipe"' in n),key=lambda b:(b[1]//20,b[0]))
     for i in m: print('tap',(p[i][0]+p[i][2])//2,(p[i][1]+p[i][3])//2)
+elif l[1]=='SLIDE':
+    # Blocks: x, y, length, standing. Every step is one square along the block.
+    b=box([n for n in nodes if 'Drag the blocks' in n][0]); c=(b[2]-b[0])/6; x=list(map(int,l[7].split(','))); at=[x[i*4+(1 if x[i*4+3] else 0)] for i in range(len(x)//4)]
+    for q in l[8].split(','):
+        i,d=map(int,q.split(':')); up=x[i*4+3]; X=(x[i*4]+.5)*c if up else (at[i]+.5)*c; Y=(at[i]+.5)*c if up else (x[i*4+1]+.5)*c; at[i]+=d; print('swipe',int(b[0]+X),int(b[1]+Y),int(b[0]+X+(0 if up else d*c)),int(b[1]+Y+(d*c if up else 0)),300)
 elif l[1]=='TEAM':
     # One drag for every step, starting on the hero who has to move.
     b=box([n for n in nodes if 'Drag Huh or Aha' in n][0]); c=(b[2]-b[0])/w; at=[int(a) for a in l[7].split(',')][:2]; P=lambda i:(int(b[0]+(i%w+.5)*c),int(b[1]+(i//w+.5)*c))
@@ -91,9 +96,9 @@ elif l[1]=='TEAM':
 else:
     b=box([n for n in nodes if 'Drag from number 1' in n][0]); c=(b[2]-b[0])/w; at=lambda i:(int(b[0]+(i%w+.5)*c),int(b[1]+(i//w+.5)*c)); p=[int(l[7].split(',')[0])]+m; a=0
     for i in range(1,len(p)):
-        if i==len(p)-1 or p[i+1]-p[i]!=p[i]-p[i-1]: print('swipe',*at(p[a]),*at(p[i]),350); a=i
+        if i==len(p)-1 or p[i+1]-p[i]!=p[i]-p[i-1]: print('swipe',*at(p[a]),*at(p[i]),150); a=i
 PY
-for id in flow-2-1 flow-3-1 thread-2-1 fil-1-1 fil-2-90 team-1-1 team-2-17 multi-3-5; do open "--es lang en --es theme clay --es route play/$id/solo" 5; look
+for id in flow-2-1 flow-3-1 thread-2-1 fil-1-1 fil-2-90 fil-5-400 slide-2-1 team-1-1 team-2-17 multi-3-5; do open "--es lang en --es theme clay --es route play/$id/solo" 5; look
   python3 /tmp/win.py $id > /tmp/do.txt; while read -r line; do adb shell input $line </dev/null; sleep .4; done < /tmp/do.txt; sleep 4; shot 47-fingers-$id
   look; if grep -q "Next?!" out/ui.xml; then echo "WON BY FINGERS $id" >> out/fingers.log; else echo "NOT WON $id" >> out/fingers.log; fi; done
 for d in 1 2 4 5; do open "--es route play/maze-$d-1/duo" 5; shot 60-maze-$d; done
@@ -133,7 +138,7 @@ for n in 1 30 90 170 400; do open "$F --es route trip/thread/$n" 5; shot 97-fr-t
 open "$F --es route trip/thread/60 --ez auto true" 9; shot 99-fr-thread-won
 # For two: random levels, then one left alone until it changes, twice.
 for n in 3-1 3-150 4-100 5-200; do open "$F --es route multi/multi-$n/0" 5; shot 90-fr-multi-$n; done
-open "$F --es route multi/multi-3-5/0 --ez auto true" 11; shot 91-fr-multi-won; tapon "Next?!"; sleep 5; shot 92-fr-multi-next
+open "$F --es route multi/multi-3-5/0 --ez auto true" 11; shot 91-fr-multi-won; tapon "Suivant ?!"; sleep 5; shot 92-fr-multi-next
 open "$F --es route multi/multi-4-9/1" 1; shot 93-fr-change-hello; sleep 6; shot 94-fr-change-start; sleep 80; for i in 1 2 3 4 5 6 7 8; do shot 95-fr-change-$i; sleep 2; done
 open "$F --es route duo" 4; tapon "Jouer à deux"; sleep 5; shot 96-fr-drawn
 open "$F --es route play/tilt-2-1/solo" 16; tapon Astuce; sleep 2; shot 56-fr-tip

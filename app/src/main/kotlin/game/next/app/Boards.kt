@@ -72,7 +72,7 @@ internal fun DrawScope.square(x: Float, y: Float, c: Float, k: Color, gap: Float
     else rememberInfiniteTransition("spin").animateFloat(0f, 1f, infiniteRepeatable(tween(ms, easing = LinearEasing)), "spin")
 
 @Composable internal fun Modifier.press(on: Boolean, label: String, f: () -> Unit): Modifier =
-    clickable(remember { MutableInteractionSource() }, null, on, label, Role.Button, onClick = f)
+    clickable(remember { MutableInteractionSource() }, null, on, label, Role.Button, onClick = f).semantics { contentDescription = label }
 
 /** Lets several fingers drag several pieces at once. [step] gets the leftover travel and returns what remains after moving. */
 @Composable private fun Modifier.dragPieces(key: Any, on: Boolean, pick: (Offset) -> Int?, grip: (Set<Int>) -> Unit = {}, step: (Int, Offset) -> Offset): Modifier {
@@ -80,14 +80,16 @@ internal fun DrawScope.square(x: Float, y: Float, c: Float, k: Color, gap: Float
     val stepNow by rememberUpdatedState(step)
     val gripNow by rememberUpdatedState(grip)
     if (!on) return this
+    // A fast finger crosses several squares between two looks, and may lift on the very last one: every square counts.
+    fun walk(i: Int, from: Offset): Offset { var a = from; repeat(12) { val n = stepNow(i, a); if (n == a) return a; a = n }; return a }
     return pointerInput(key) { try {
         awaitPointerEventScope {
             val held = HashMap<PointerId, Pair<Int, Offset>>()
             while (true) for (c in awaitPointerEvent().changes) {
                 val h = held[c.id]
                 if (c.changedToDown()) pickNow(c.position)?.let { held[c.id] = it to Offset.Zero; c.consume(); gripNow(held.values.map { h -> h.first }.toSet()) }
-                else if (!c.pressed) { if (held.remove(c.id) != null) gripNow(held.values.map { it.first }.toSet()) }
-                else if (h != null) { held[c.id] = h.first to stepNow(h.first, h.second + c.positionChange()); c.consume() }
+                else if (!c.pressed) { if (h != null) walk(h.first, h.second + c.positionChangeIgnoreConsumed()); if (held.remove(c.id) != null) gripNow(held.values.map { it.first }.toSet()) }
+                else if (h != null) { held[c.id] = h.first to walk(h.first, h.second + c.positionChange()); c.consume() }
             }
         }
     } finally { gripNow(emptySet()) } }

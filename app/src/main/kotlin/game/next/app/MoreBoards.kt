@@ -105,7 +105,7 @@ private fun DrawScope.digit(t: TextLayoutResult, o: Offset, c: Color) = drawText
                 fun at() = e.position - Offset(wide(hand.getValue(e.id)) * c / 2, tall(hand.getValue(e.id)) * c / 2 + c * .7f)
                 if (e.changedToDown()) pick(e.position)?.let { hand[e.id] = it; held[it] = at(); feel.play("tap", 1.15f); e.consume() }
                 else if (i != null && !e.pressed) {
-                    val t = spot(i, held.getValue(i))
+                    held[i] = at(); val t = spot(i, held.getValue(i))
                     if (t >= 0) { if (t != now.s[i] && !now.onMove(Move(i, t))) feel.play("no") } else if (now.s[i] >= 0) now.onMove(Move(i, -1))
                     held.remove(i); hand.remove(e.id)
                 } else if (i != null) { held[i] = at(); e.consume() }
@@ -173,15 +173,19 @@ private fun DrawScope.digit(t: TextLayoutResult, o: Offset, c: Color) = drawText
     val pull = if (!p.live) Modifier else Modifier.pointerInput(l.id, c) {
         fun cell(o: Offset) = (o.y / c).toInt().coerceIn(0, l.h - 1) * l.w + (o.x / c).toInt().coerceIn(0, l.w - 1)
         // Fast fingers skip squares: walk through the ones in between.
-        fun reach(t: Int) { repeat(12) {
-            val e = now.s.last(); if (e == t) return
-            if (t in now.s) { now.onMove(Move(t)); return }
+        // The page is redrawn later than the finger moves, so the thread is followed here, square by square.
+        var way = now.s
+        fun pull(q: Int): Boolean { val n = Thread.apply(l, way, Move(q)); if (n == null || !now.onMove(Move(q))) return false; way = n; return true }
+        fun reach(t: Int) { repeat(24) {
+            val e = way.last(); if (e == t) return
+            if (t in way) { pull(t); return }
             val dx = t % l.w - e % l.w; val dy = t / l.w - e / l.w
             val n = if (abs(dx) >= abs(dy)) e + dx.sign else e + dy.sign * l.w
-            if (n in now.s || !now.onMove(Move(n))) return
+            if (n in way || !pull(n)) return
         } }
-        awaitEachGesture { val f = awaitFirstDown(); var last = cell(f.position); reach(last); f.consume()
-            while (true) { val e = awaitPointerEvent().changes.firstOrNull { it.pressed } ?: break; val t = cell(e.position); if (t != last) { last = t; reach(t) }; e.consume() } }
+        // The place where the finger lifts counts too.
+        awaitEachGesture { val f = awaitFirstDown(); way = now.s; var last = cell(f.position); reach(last); f.consume()
+            while (true) { val all = awaitPointerEvent().changes; val e = all.firstOrNull { it.pressed } ?: all.first(); val t = cell(e.position); if (t != last) { last = t; reach(t) }; e.consume(); if (!e.pressed) break } }
     }
     Canvas(Modifier.fillMaxSize().tray(Art.look.frame, 12.dp, floor = Sand.shade(.16f)).then(pull).semantics { contentDescription = tr("Grid. Drag from number 1.") }) {
         fun mid(i: Int) = Offset((i % l.w + .5f) * c, (i / l.w + .5f) * c)

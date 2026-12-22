@@ -2,7 +2,7 @@ plugins { id("com.android.application"); kotlin("plugin.compose") }
 android {
     namespace = "game.next.app"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
-    defaultConfig { applicationId = "game.next.app"; minSdk = 26; targetSdk = 36; versionCode = 13; versionName = "0.7.0" }
+    defaultConfig { applicationId = "game.next.app"; minSdk = 26; targetSdk = 36; versionCode = 14; versionName = "0.7.1" }
     // Test key only, kept in the repository secrets. The store key will never be here.
     val key = System.getenv("TEST_KEY_FILE")?.takeIf { it.isNotBlank() }
     if (key != null) signingConfigs.create("test") { storeFile = file(key); storePassword = System.getenv("TEST_KEY_PASS"); keyAlias = "test"; keyPassword = System.getenv("TEST_KEY_PASS"); storeType = "PKCS12" }

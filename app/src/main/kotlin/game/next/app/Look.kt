@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.hapticfeedback.*
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.style.TextAlign
@@ -89,7 +91,7 @@ val Bouncy = spring<Float>(dampingRatio = .45f, stiffness = 500f)
     Box(m.drawBehind {
         val d = depth.toPx()
         slab(0f, d * y, size.width, size.height - d, face, radius.toPx(), d * (1 - y))
-    }.clickable(src, null, on, label, Role.Button) { feel.play(sound); onClick() }.padding(bottom = depth), Alignment.Center) {
+    }.clickable(src, null, on, label, Role.Button) { feel.play(sound); onClick() }.then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier).padding(bottom = depth), Alignment.Center) {
         Box(Modifier.offset { IntOffset(0, (depth.toPx() * y).roundToInt()) }, content = content, contentAlignment = Alignment.Center)
     }
 }
