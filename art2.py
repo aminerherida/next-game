@@ -200,12 +200,15 @@ def chest():
 def logo():
     f = bpy.data.fonts.load('black.ttf')
     for i, (ch, k) in enumerate(zip('NEXT', (Skin[0], Gate[4], Skin[3], Skin[2]))):
-        x = (-1.98, -.66, .64, 1.96)[i]; z = .36 + (.1 if i % 2 else 0); lean = math.radians((-6, 4, -4, 7)[i])
+        x = (-1.98, -.7, .56, 1.9)[i]; z = .36 + (.1 if i % 2 else 0); lean = math.radians((-6, 4, -4, 7)[i])
         for grow, dy, kk, ex in ((.075, .1, Pale, .1), (0, 0, k, .2)):
             if ch == 'E':
                 # The font closes this letter too much: it is built from four bars instead.
-                e = bpy.data.objects.new('e', None); col.objects.link(e); e.location = (x, dy, z); e.rotation_euler = (0, lean, 0); g = grow * 1.25; m = M(kk)
-                for bx, bz, bw, bh in ((-.4, .66, .4, 1.32), (.02, 1.14, 1.2, .36), (-.03, .66, 1.1, .3), (.02, .18, 1.2, .36)): o = box((bx, 0, bz), (bw + g * 2, ex * 2, bh + g * (2 if bh != .3 else .6)), .05, m); o.parent = e
+                c = bpy.data.curves.new('e', 'CURVE'); c.dimensions = '2D'; c.fill_mode = 'BOTH'; c.extrude = ex; c.offset = grow; c.bevel_depth = .05; c.bevel_resolution = 6
+                q = [(-.5, .05), (.5, .05), (.5, .33), (-.12, .33), (-.12, .45), (.42, .45), (.42, .69), (-.12, .69), (-.12, .81), (.5, .81), (.5, 1.09), (-.5, 1.09)]
+                sp = c.splines.new('POLY'); sp.points.add(11); sp.use_cyclic_u = True
+                for w, v in zip(sp.points, q): w.co = (*v, 0, 1)
+                o = add(c, M(kk), (x, dy, z)); o.rotation_euler = (math.radians(88), lean, 0)
                 continue
             c = bpy.data.curves.new('n', 'FONT'); c.body = ch; c.font = f; c.size = 1.86; c.extrude = ex; c.offset = grow; c.bevel_depth = .05; c.bevel_resolution = 6; c.align_x = 'CENTER'
             o = add(c, M(kk), (x, dy, z)); o.rotation_euler = (math.radians(88), lean, 0)
