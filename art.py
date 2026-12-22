@@ -8,9 +8,9 @@ def rgb(h):
     c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
     return tuple(x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c) + (1,)
 P = dict(
- candy=dict(ground='8FD3FF', slab='FFFFFF', tile='FFF3E4', tile2='FFE3CC', wall='7C5CFF', wall2='9B7BFF', huh='FF5A1F', aha='1F5BFF', a='FF2E63', b='00C896', c='FFB800', wood='FFB65C', wood2='E8862E', deco=['FF8FC7', 'FFFFFF', '7CF0C8', 'FFD94D'], text='FFFFFF', sky='DDF1FF'),
- clay=dict(ground='A9CF86', slab='E9C79B', tile='F6E3C5', tile2='EDD3AE', wall='5E9E63', wall2='78B774', huh='EE6A3C', aha='3F72D8', a='E0504F', b='3FA796', c='F0B23C', wood='C98B53', wood2='9A6236', deco=['5E9E63', '7DBB6E', 'F2A65A', 'E98A8A'], text='FFF1D9', sky='FFE9CF'),
- night=dict(ground='14103A', slab='221B57', tile='342B78', tile2='2C2468', wall='4A3CB0', wall2='5A4AD0', huh='FF7A33', aha='36A3FF', a='FF3D7F', b='1FE5B0', c='FFC93D', wood='E9A15A', wood2='B8692D', deco=['6A4DFF', '2B2370', '36A3FF', 'FF3D7F'], text='FFE8B0', sky='5B4BD6'))[STYLE]
+ candy=dict(ground='8FD3FF', slab='FFFFFF', tile='FFF3E4', tile2='FFE3CC', wall='7C5CFF', wall2='9B7BFF', huh='FF6B1A', aha='1F5BFF', a='FF2E63', b='00C896', c='FFB800', wood='FFB65C', wood2='E8862E', deco=['FF8FC7', 'FFFFFF', '7CF0C8', 'FFD94D'], text='FFFFFF', sky='DDF1FF'),
+ clay=dict(ground='A9CF86', slab='E9C79B', tile='F6E3C5', tile2='EDD3AE', wall='5E9E63', wall2='78B774', huh='F97C2E', aha='3F72D8', a='E0504F', b='3FA796', c='F0B23C', wood='C98B53', wood2='9A6236', deco=['5E9E63', '7DBB6E', 'F2A65A', 'E98A8A'], text='FFF1D9', sky='FFE9CF'),
+ night=dict(ground='2A1F7A', slab='4335A8', tile='5C4DC9', tile2='5042B5', wall='7A5CFF', wall2='8E72FF', huh='FF8A2B', aha='36A3FF', a='FF3D7F', b='1FE5B0', c='FFC93D', wood='FFB563', wood2='D9822F', deco=['6A4DFF', '4B3CC0', '36A3FF', 'FF3D7F'], text='FFE8B0', sky='5B4BD6'))[STYLE]
 def mat(h, glow=0., rough=None, coat=None, sss=None, glass=0.):
     m = bpy.data.materials.new('m'); m.use_nodes = True; n = m.node_tree.nodes; b = next(x for x in n if x.type == 'BSDF_PRINCIPLED'); l = m.node_tree.links
     i = b.inputs; i['Base Color'].default_value = rgb(h)
@@ -147,13 +147,13 @@ if SCENE == 'level':
             if t == 'H': huh((x, y, 0), .82)
     aha((-1.5, -2.0 + .02, 0), .82)
     scenery([(4.6, 8.2, 11), (-8.2, -5.2, 9)])
-    ground = -.7; target = Vector((0, -.2, 0)); dist = 15.6; el = 60
+    ground = -.7; target = Vector((0, -.2, 0)); dist = 14.9; el = 60
 else:
-    ground = 0; target = Vector((0, 0, 1.55)); dist = 15; el = 14
-    f = bpy.data.fonts.load('unbounded.ttf')
+    ground = 0; target = Vector((0, 0, 1.75)); dist = 12.3; el = 12
+    f = bpy.data.fonts.load('black.ttf')
     for i, ch in enumerate('NEXT'):
-        c = bpy.data.curves.new('n', 'FONT'); c.body = ch; c.font = f; c.size = 1.75; c.extrude = .2; c.offset = .045; c.bevel_depth = .06; c.bevel_resolution = 6; c.align_x = 'CENTER'
-        o = add(c, M(P['text'] if STYLE != 'clay' else P['c'], glow=.5 if STYLE == 'night' else 0.), (-2.28 + i * 1.52, .9, 3.75 + (.12 if i % 2 else 0))); o.rotation_euler = (math.radians(90), math.radians((-5, 4, -3, 6)[i]), 0)
+        c = bpy.data.curves.new('n', 'FONT'); c.body = ch; c.font = f; c.size = 1.62; c.extrude = .2; c.bevel_depth = .06; c.bevel_resolution = 6; c.align_x = 'CENTER'
+        o = add(c, M(P['text'] if STYLE != 'clay' else P['c'], glow=.5 if STYLE == 'night' else 0.), (-2.1 + i * 1.4, .9, 4.0 + (.12 if i % 2 else 0))); o.rotation_euler = (math.radians(90), math.radians((-5, 4, -3, 6)[i]), 0)
     cyl((0, 0, .12), 2.6, .5, .16, M(P['slab'])); cyl((0, 0, .42), 2.05, .3, .12, M(P['tile']))
     huh((-.85, -.1, .56), 1.55, -4, 8, (.35, 0)); aha((.95, -.1, .56), 1.55, -4, -8, (-.35, 0))
     crate(-2.35, 1.5, 0); star((2.2, -.6, .95), .45, .08, M(P['c']), (math.radians(80), .2, 0)); 
@@ -161,14 +161,19 @@ else:
         x = random.uniform(-5, 5); y = random.uniform(2.2, 7)
         tree(x, y, random.uniform(1., 2.4))
 gr = add(bpy.data.meshes.new('g'), None, (0, 0, ground)); s = 60; gr.data.from_pydata([(-s, -s, 0), (s, -s, 0), (s, s, 0), (-s, s, 0)], [], [(0, 1, 2, 3)]); gr.data.materials.append(M(P['ground'], rough=.6, coat=0.))
-wo = bpy.data.worlds.new('w'); sc.world = wo; wo.use_nodes = True; bg = next(n for n in wo.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = rgb(P['sky']); bg.inputs[1].default_value = dict(candy=.75, clay=.6, night=.28)[STYLE]
+wo = bpy.data.worlds.new('w'); sc.world = wo; wo.use_nodes = True; bg = next(n for n in wo.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = rgb(P['sky']); bg.inputs[1].default_value = dict(candy=.75, clay=.6, night=.7)[STYLE]
 if STYLE == 'night':
-    light('AREA', (-5, -4, 9), 650, 4, 'B9A8FF'); light('AREA', (6, 5, 6), 500, 3, 'FF5FA8'); light('AREA', (0, -9, 5), 250, 5, '6FB8FF')
+    light('AREA', (-5, -4, 9), 1700, 4, 'D8CFFF'); light('AREA', (6, 5, 6), 1200, 3, 'FF5FA8'); light('AREA', (0, -9, 5), 800, 5, '9CCBFF')
 else:
     light('SUN', (-6, -5, 11), 3.1 if STYLE == 'candy' else 3.4, .12, 'FFF3DD' if STYLE == 'candy' else 'FFDDB0'); light('AREA', (6, -6, 7), 260, 6, 'BFD8FF')
 cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); col.objects.link(co); sc.camera = co; e = math.radians(el)
 co.location = target + Vector((0, -math.cos(e), math.sin(e))) * dist; co.rotation_euler = (target - co.location).to_track_quat('-Z', 'Y').to_euler(); cam.sensor_fit = 'HORIZONTAL'; cam.sensor_width = 36; cam.lens = 70
-if SCENE == 'home': cam.shift_y = .22
+# A sky with two colors, seen behind everything.
+wn, wl = wo.node_tree.nodes, wo.node_tree.links; tc = wn.new('ShaderNodeTexCoord'); sx = wn.new('ShaderNodeSeparateXYZ'); ra = wn.new('ShaderNodeValToRGB')
+wl.new(tc.outputs['Window'], sx.inputs[0]); wl.new(sx.outputs[1], ra.inputs[0]); lo, hi = dict(candy=('FFD3EE', '6FC3FF'), clay=('FFE9C4', '8CCBE8'), night=('FF5FA8', '2B1D8F'))[STYLE]
+ra.color_ramp.elements[0].position = .52; ra.color_ramp.elements[0].color = rgb(lo); ra.color_ramp.elements[1].position = .85; ra.color_ramp.elements[1].color = rgb(hi)
+b2 = wn.new('ShaderNodeBackground'); b2.inputs[1].default_value = 1.; wl.new(ra.outputs[0], b2.inputs[0]); mx = wn.new('ShaderNodeMixShader'); lp = wn.new('ShaderNodeLightPath'); wl.new(lp.outputs['Is Camera Ray'], mx.inputs[0]); wl.new(bg.outputs[0], mx.inputs[1]); wl.new(b2.outputs[0], mx.inputs[2])
+wl.new(mx.outputs[0], next(n for n in wn if n.type == 'OUTPUT_WORLD').inputs[0])
 sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.device = 'CPU'; cy.samples = 96; cy.use_denoising = True; cy.max_bounces = 6
 sc.render.resolution_x, sc.render.resolution_y = W, H; sc.view_settings.view_transform = 'Khronos PBR Neutral'; sc.render.image_settings.file_format = 'PNG'; sc.render.filepath = OUT
 bpy.ops.render.render(write_still=True)
