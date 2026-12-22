@@ -1,0 +1,21 @@
+import next.engine.*
+import java.io.File
+import kotlin.system.exitProcess
+
+/** `generate <file> <seed> <per kind and difficulty>` or `verify <file>` */
+fun main(args: Array<String>) {
+    val file = File(args[1])
+    if (args[0] == "generate") {
+        val levels = Generator.pack(args[2].toLong(), args[3].toInt()) { println(it) }
+        file.parentFile.mkdirs()
+        file.writeText(levels.joinToString("\n") { it.encode() } + "\n")
+    }
+    val levels = file.readLines().filter { it.isNotBlank() }.map { Level.decode(it) }
+    val problems = levels.flatMap { l -> Verifier.check(l).map { "${l.id}: $it" } } +
+        levels.groupBy { it.id }.filter { it.value.size > 1 }.keys.map { "duplicate id $it" } +
+        levels.groupBy { listOf(it.kind, it.w, it.grid, it.extra) }.filter { it.value.size > 1 }.values.map { "same level: ${it.map { l -> l.id }}" }
+    problems.forEach { println("PROBLEM $it") }
+    println("${levels.size} levels checked, ${problems.size} problems")
+    levels.groupBy { it.kind }.forEach { (k, v) -> println("$k  " + v.joinToString(" ") { "${it.difficulty}:${it.solution.size}" }) }
+    if (problems.isNotEmpty()) exitProcess(1)
+}

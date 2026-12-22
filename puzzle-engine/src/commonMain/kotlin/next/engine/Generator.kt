@@ -1,0 +1,208 @@
+package next.engine
+
+/** Proposes levels, solves them, and keeps those that are deep enough for their difficulty. */
+object Generator {
+    private class Draft(val w: Int, val h: Int, val grid: List<Int>, val extra: List<Int>, val solution: List<Move>, val quality: Int)
+
+    private val names = mapOf(
+        Kind.TWINS to "Hold the Door,After You,Two Keys,Left Behind,Trust Me,Meet Me There,My Turn,The Long Way,Stay Put,Swap,Backstage,Room Mates,Night Shift,Trapdoor,See You Soon",
+        Kind.TILT to "Marble Run,Sea Legs,Slippery,Corner Pocket,Landslide,Rough Seas,Off Balance,Pinball,Downhill,Domino,Wobble,Spill,Heavy Weather,Snowball,Last Ring",
+        Kind.SLIDE to "Rush Hour?,Double Parked,Excuse Me,Tight Squeeze,Moving Day,One Way Out,Bottleneck,Reverse,Traffic Jam?,Valet,Inch by Inch,Detour,Gridlock,Backing Up,Rear View",
+        Kind.PULSE to "First Light,Ripple,Night Light,Neighbours,Blink,Domino Glow,Afterglow,Flicker,Lanterns,Power Cut,Fireflies,Chain Reaction,Switchboard,Daybreak,All Lit",
+        Kind.FLOW to "Leaky,Plumb Line,Garden Hose,Spaghetti,Junction,Overflow,Water Works,Knot,Roundabout,Deep End,Drip,Branches,Main Line,Whirlpool,Every Last Drop",
+        Kind.PRISM to "Bounce,Zigzag,Hall of Mirrors,Side Glance,Sunbeam,Ricochet,Lighthouse,Corner Shot,Bent,Laser Show,Reflections,Long Shot,Kaleidoscope,Glimmer,Bank Shot",
+        Kind.ECHO to "Say Again?,Copycat,Earworm,Repeat After Me,Déjà Vu,Drum Lesson,Chorus,Hum Along,Encore,Playback,Second Verse,Total Recall?,Tip of My Tongue,Remix,Grand Finale",
+        Kind.VAULT to "Beginner's Luck,Warm and Cold,Safe Bet,Almost,Inside Job,Combination,Close Call,Cracked,Third Drawer,Night Guard,Bluff,Cold Case,Poker Face,The Big One,Zero Doubt",
+        Kind.BALANCE to "Fair Trade,Heavy Heart,Give and Take,Even Steven,Counterweight,Scale Up,Tipping Point,Light Lunch,Market Day,Feather or Lead,Pound for Pound,Equal Parts,Fine Print,Overweight,Dead Level",
+        Kind.SPOT to "Double Take,Seeing Double,Lookalikes,Spot On,Mirror Mirror,Odd Socks,Lost Twin,Eagle Eye,Squint,Copy That,Needle,Haystack,Blur,Two of a Kind,Cross-eyed",
+    )
+
+    fun pack(seed: Long, perCell: Int, log: (String) -> Unit = {}): List<Level> = Kind.entries.flatMap { k ->
+        val titles = names.getValue(k).split(","); val seen = HashSet<Any>(); var n = 0
+        (1..5).flatMap { d ->
+            (0 until perCell).map { i ->
+                val rng = Rng(seed * 1_000_003 + k.ordinal * 10_007 + d * 101 + i)
+                var x = level(k, d, rng)
+                while (!seen.add(x.grid to x.extra)) x = level(k, d, rng)
+                val t = titles.getOrElse(n) { "${titles[n % titles.size]} ${n / titles.size + 1}" }; n++
+                Level("${k.name.lowercase()}-$d-${i + 1}", k, d, t, x.w, x.h, x.grid, x.extra, x.solution)
+            }.also { log("$k $d ready") }
+        }
+    }
+
+    fun one(k: Kind, d: Int, seed: Long): Level = level(k, d, Rng(seed)).let { Level("${k.name.lowercase()}-$d-s$seed", k, d, k.title, it.w, it.h, it.grid, it.extra, it.solution) }
+
+    private fun level(k: Kind, d: Int, g: Rng): Draft {
+        val (goal, tries) = when (k) {
+            Kind.TWINS -> listOf(14, 24, 34, 44, 54)[d - 1] to 2500
+            Kind.TILT -> listOf(4, 5, 7, 8, 10)[d - 1] to 1500
+            Kind.SLIDE -> listOf(7, 12, 18, 25, 32)[d - 1] to 350
+            Kind.PULSE -> listOf(2, 4, 5, 6, 7)[d - 1] to 200
+            Kind.PRISM -> listOf(2, 3, 4, 4, 5)[d - 1] to 1500
+            else -> 0 to 300
+        }
+        var best: Draft? = null
+        for (t in 0 until tries * 20) {
+            if (t >= tries && best != null) break
+            val x = when (k) {
+                Kind.TWINS -> twins(d, g); Kind.TILT -> tilt(d, g); Kind.SLIDE -> slide(d, g); Kind.PULSE -> pulse(d, g)
+                Kind.FLOW -> flow(d, g); Kind.PRISM -> prism(d, g); Kind.ECHO -> echo(d, g); Kind.VAULT -> vault(d, g)
+                Kind.BALANCE -> balance(d, g); Kind.SPOT -> spot(d, g)
+            } ?: continue
+            if (best == null || x.quality > best.quality) best = x
+            if (x.quality >= goal) return x
+        }
+        return best ?: error("No level for $k $d")
+    }
+
+    private fun draft(k: Kind, w: Int, h: Int, grid: List<Int>, extra: List<Int>, limit: Int = 60_000, quality: (List<Move>) -> Int): Draft? {
+        val l = Level("", k, 1, "", w, h, grid, extra, emptyList())
+        if (k.rules.solved(l, k.rules.initial(l))) return null
+        val s = Solver.solve(l, limit = limit) ?: return null
+        if (s.map { k.rules.role(l, it) }.toSet().size < 2) return null
+        return Draft(w, h, grid, extra, s, quality(s))
+    }
+
+    private fun twins(d: Int, g: Rng): Draft? {
+        val w = listOf(5, 5, 6, 6, 7)[d - 1]; val h = listOf(5, 6, 7, 8, 8)[d - 1]; val colours = listOf(1, 2, 2, 3, 3)[d - 1]
+        val c = g.shuffled((0 until w * h).toList()).toMutableList(); val grid = MutableList(w * h) { 0 }
+        fun take() = c.removeAt(c.size - 1)
+        val a = take(); val b = take()
+        grid[take()] = 2; grid[take()] = 3
+        for (i in 0 until colours) { grid[take()] = 10 + i; if (d >= 2) grid[take()] = 10 + i; grid[take()] = 20 + i; if (d >= 3 || g.int(2) == 0) grid[take()] = 20 + i }
+        repeat(w * h * (26 + g.int(10)) / 100) { grid[take()] = 1 }
+        // Length matters, but handing over to the other player matters more.
+        return draft(Kind.TWINS, w, h, grid, listOf(a, b)) { s -> s.size + 4 * (1 until s.size).count { s[it].a != s[it - 1].a } }
+    }
+
+    private fun tilt(d: Int, g: Rng): Draft? {
+        val n = listOf(5, 5, 6, 6, 7)[d - 1]; val balls = listOf(1, 2, 2, 2, 3)[d - 1]
+        val c = g.shuffled((0 until n * n).toList()).toMutableList(); val grid = MutableList(n * n) { 0 }
+        repeat(n * n * (12 + g.int(10)) / 100) { grid[c.removeAt(c.size - 1)] = 1 }
+        return draft(Kind.TILT, n, n, grid, c.take(balls * 2), 12_000) { it.size }
+    }
+
+    private fun slide(d: Int, g: Rng): Draft? {
+        val used = HashSet<Int>(); val blocks = ArrayList<Int>()
+        fun add(x: Int, y: Int, len: Int, v: Int): Boolean {
+            val cells = (0 until len).map { if (v == 1) (y + it) * 6 + x else y * 6 + x + it }
+            if (cells.any { it in used }) return false
+            used += cells; blocks += listOf(x, y, len, v); return true
+        }
+        add(g.int(2), 2, 2, 0)
+        var left = listOf(6, 8, 10, 11, 12)[d - 1]
+        repeat(120) {
+            if (left == 0) return@repeat
+            val len = if (g.int(3) == 0) 3 else 2; val v = g.int(2)
+            val x = g.int(if (v == 1) 6 else 7 - len); val y = g.int(if (v == 1) 7 - len else 6)
+            if ((v == 1 || y != 2) && add(x, y, len, v)) left--
+        }
+        return draft(Kind.SLIDE, 6, 6, emptyList(), blocks, 25_000) { it.size }
+    }
+
+    private fun pulse(d: Int, g: Rng): Draft? {
+        val w = listOf(3, 3, 3, 4, 4)[d - 1]; val h = listOf(3, 3, 4, 4, 4)[d - 1]
+        val blank = Level("", Kind.PULSE, 1, "", w, h, emptyList(), List(w * h) { 1 }, emptyList())
+        var s = Pulse.initial(blank)
+        repeat(3 + g.int(w * h)) { s = Pulse.apply(blank, s, Move(g.int(w * h)))!! }
+        val best = Pulse.best(blank, s)!!
+        return if (best.size < 2) null else Draft(w, h, emptyList(), s.toList(), best.map { Move(it) }, best.size)
+    }
+
+    private fun flow(d: Int, g: Rng): Draft {
+        val w = listOf(3, 4, 5, 5, 6)[d - 1]; val h = listOf(4, 5, 6, 7, 8)[d - 1]
+        val sides = IntArray(w * h); val start = g.int(w * h); val seen = hashSetOf(start); val path = arrayListOf(start)
+        while (path.isNotEmpty()) {
+            val p = if (g.int(4) == 0) path[g.int(path.size)] else path.last()
+            val free = (0..3).filter { val x = p % w + DX[it]; val y = p / w + DY[it]; x in 0 until w && y in 0 until h && y * w + x !in seen }
+            if (free.isEmpty()) { path.remove(p); continue }
+            val k = g.pick(free); val t = (p / w + DY[k]) * w + p % w + DX[k]
+            sides[p] = sides[p] or (1 shl k); sides[t] = sides[t] or (1 shl (k + 2) % 4); seen += t; path += t
+        }
+        val source = sides.indices.maxBy { sides[it].countOneBits() * 100 - kotlin.math.abs(it - w * h / 2) }
+        val grid = sides.map { m -> Flow.turn(m, if (g.int(6) == 0) 0 else 1 + g.int(3)) }
+        val s = grid.indices.flatMap { i -> List((0..3).first { Flow.turn(grid[i], it) == sides[i] }) { Move(i) } }
+        return Draft(w, h, grid, listOf(source) + sides.toList(), s, s.size)
+    }
+
+    private fun prism(d: Int, g: Rng): Draft? {
+        val w = listOf(4, 5, 5, 6, 6)[d - 1]; val h = listOf(5, 6, 7, 7, 8)[d - 1]
+        val mirrors = listOf(4, 6, 8, 10, 11)[d - 1]; val gems = listOf(2, 3, 3, 4, 5)[d - 1]
+        val grid = MutableList(w * h) { 0 }; val c = g.shuffled((0 until w * h).toList())
+        c.take(mirrors).forEach { grid[it] = 2 }
+        c.drop(mirrors).take(d - 1).forEach { grid[it] = 1 }
+        val dir = g.int(4); val at = g.int(if (dir % 2 == 0) w else h)
+        val from = when (dir) { 0 -> (h - 1) * w + at; 1 -> at * w; 2 -> at; else -> at * w + w - 1 }
+        if (grid[from] != 0) return null
+        val goal = List(mirrors) { g.int(2) }
+        fun lvl(e: List<Int>) = Level("", Kind.PRISM, 1, "", w, h, grid, listOf(from, dir) + e, emptyList())
+        val beam = Prism.beam(lvl(goal), goal.toIntArray()).map { it.first }
+        if (beam.count { grid[it] == 2 } < mirrors / 2) return null
+        val spots = beam.withIndex().filter { (i, p) -> grid[p] == 0 && beam.take(i).any { grid[it] == 2 } }.map { it.value }.distinct()
+        if (spots.size < gems) return null
+        // The far end of the beam always carries a crystal, so the whole path matters.
+        (listOf(spots.last()) + g.shuffled(spots.dropLast(1)).take(gems - 1)).forEach { grid[it] = 3 }
+        val start = List(mirrors) { g.int(2) }; val l = lvl(start)
+        val best = Prism.best(l, start.toIntArray()) ?: return null
+        return if (best.size < 2) null else Draft(w, h, grid.toList(), l.extra, best.map { Move(it) }, best.size)
+    }
+
+    private fun echo(d: Int, g: Rng): Draft {
+        val s = ArrayList<Int>()
+        while (s.size < listOf(4, 5, 6, 8, 10)[d - 1]) g.int(9).let { if (it != s.lastOrNull()) s += it }
+        return Draft(3, 3, emptyList(), s, s.map { Move(it) }, 0)
+    }
+
+    private fun prune(clues: List<List<Int>>, unique: (List<List<Int>>) -> Boolean): List<List<Int>> {
+        var r = clues
+        for (c in clues) if (unique(r - listOf(c).toSet())) r = r - listOf(c).toSet()
+        return r
+    }
+
+    private fun solved(k: Kind, w: Int, h: Int, extra: List<Int>): Draft {
+        val l = Level("", k, 1, "", w, h, emptyList(), extra, emptyList())
+        return Draft(w, h, emptyList(), extra, Solver.follow(l)!!, 0)
+    }
+
+    private fun vault(d: Int, g: Rng): Draft? {
+        val w = listOf(3, 3, 3, 4, 4)[d - 1]; val h = listOf(3, 4, 5, 5, 6)[d - 1]
+        val all = Vault.codes(w, h); val code = g.pick(all); var left = all; val clues = ArrayList<List<Int>>()
+        while (left.size > 1) {
+            val q = g.pick(all); if (q == code) continue
+            val r = Vault.compare(code, q); val n = left.filter { Vault.compare(it, q) == r }
+            if (n.size < left.size) { left = n; clues += q + listOf(r.first, r.second) }
+        }
+        val e = prune(clues) { c -> c.isNotEmpty() && all.count { v -> c.all { Vault.compare(v, it.take(w)) == (it[w] to it[w + 1]) } } == 1 }
+        return if (e.size !in 2..6 || code.all { it == 0 }) null else solved(Kind.VAULT, w, h, e.flatten())
+    }
+
+    private fun balance(d: Int, g: Rng): Draft? {
+        val w = listOf(2, 3, 3, 4, 4)[d - 1]; val h = listOf(6, 6, 9, 7, 9)[d - 1]
+        val all = Vault.codes(w, h).map { c -> c.map { it + 1 } }; val v = List(w) { 1 + g.int(h) }
+        if (v.toSet().size < minOf(w, 3)) return null
+        var left = all; val scales = ArrayList<List<Int>>()
+        while (left.size > 1) {
+            val q = List(w) { if (g.int(5) < 3) 1 + g.int(if (d > 2) 3 else 2) else 0 }
+            // A scale with one kind of shape gives its answer away.
+            if (q.count { it > 0 } !in 2..3) continue
+            val t = q.indices.sumOf { q[it] * v[it] }; val n = left.filter { c -> q.indices.sumOf { q[it] * c[it] } == t }
+            if (n.size < left.size) { left = n; scales += q + t }
+        }
+        val e = prune(scales) { c -> c.isNotEmpty() && all.count { x -> c.all { q -> x.indices.sumOf { q[it] * x[it] } == q[w] } } == 1 }
+        return if (e.size !in 2..4) null else solved(Kind.BALANCE, w, h, e.flatten())
+    }
+
+    /** A tile is shape (6) x colour (4) x mark (4). */
+    private fun spot(d: Int, g: Rng): Draft? {
+        val w = 4; val h = listOf(3, 4, 5, 6, 7)[d - 1]; val rounds = listOf(2, 2, 3, 3, 3)[d - 1]; val grid = ArrayList<Int>()
+        val shapes = listOf(6, 6, 4, 4, 4)[d - 1]; val colours = listOf(4, 3, 3, 3, 3)[d - 1]
+        repeat(rounds) {
+            val pool = g.shuffled((0 until shapes).flatMap { s -> (0 until colours).flatMap { c -> (0..3).map { s * 16 + c * 4 + it } } })
+            if (pool.size < w * h - 1) return null
+            val a = g.int(h) * w + g.int(w / 2); val b = g.int(h) * w + w / 2 + g.int(w / 2); var n = 1
+            grid += List(w * h) { if (it == a || it == b) pool[0] else pool[n++] }
+        }
+        val l = Level("", Kind.SPOT, 1, "", w, h, grid, listOf(rounds), emptyList())
+        return Draft(w, h, grid, listOf(rounds), Solver.follow(l)!!, 0)
+    }
+}

@@ -1,0 +1,28 @@
+name: build
+on: { push: { branches: [main] }, workflow_dispatch: {} }
+concurrency: { group: build, cancel-in-progress: true }
+permissions: { contents: write }
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 9.6.0 }
+      - name: Test and generate
+        run: |
+          mkdir -p out; set -o pipefail
+          gradle --console=plain :puzzle-engine:jvmTest :puzzle-engine:jsNodeTest 2>&1 | tee out/engine.log
+          test $(grep -o 'FINGERPRINT=-\?[0-9]*' out/engine.log | sort -u | wc -l) = 1
+          F=app/src/main/assets/levels.txt
+          if [ -f $F ]; then A="verify $PWD/$F"; else A="generate $PWD/$F 2026 3"; fi
+          gradle --console=plain -q :content:run --args="$A" 2>&1 | tee out/pack.log
+          cp $F out/
+      - name: Publish output
+        if: always()
+        run: |
+          cd out && git init -q -b ci-engine && git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -A && git commit -qm "Output of $GITHUB_SHA" && git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" ci-engine

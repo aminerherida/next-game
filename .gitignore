@@ -1,0 +1,15 @@
+.gradle/
+build/
+.kotlin/
+local.properties
+*.jks
+*.keystore
+google-services.json
+.idea/
+ci-out/
+private-content/
+ETAT_DU_PROJET.md
+.claude/
+COSTS.md
+documentation/GATE-*.md
+documentation/BILAN*.md
