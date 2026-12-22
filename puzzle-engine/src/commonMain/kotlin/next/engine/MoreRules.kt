@@ -121,15 +121,19 @@ object Clock : Rules {
 /** Extra: numbered beads in order. State: the thread, cell by cell. Move(cell) grows the thread, or cuts it back. */
 object Thread : Rules {
     override fun initial(l: Level) = intArrayOf(l.extra[0])
+    /** A closed square: the thread goes around it. Older levels have none, and an empty grid. */
+    fun closed(l: Level, i: Int) = l.grid.isNotEmpty() && l.grid[i] == 1
+    /** Squares the thread has not crossed yet. */
+    fun empty(l: Level, s: IntArray) = (0 until l.w * l.h).filter { it !in s && !closed(l, it) }
     fun near(l: Level, a: Int, b: Int) = abs(a % l.w - b % l.w) + abs(a / l.w - b / l.w) == 1
     override fun apply(l: Level, s: IntArray, m: Move): IntArray? {
-        if (m.a !in 0 until l.w * l.h || m.a == s.last()) return null
+        if (m.a !in 0 until l.w * l.h || m.a == s.last() || closed(l, m.a)) return null
         val i = s.indexOf(m.a); if (i >= 0) return s.copyOf(i + 1)
         val bead = l.extra.indexOf(m.a)
         if (s.last() == l.extra.last() || !near(l, s.last(), m.a) || (bead >= 0 && bead != s.count { it in l.extra })) return null
         return s + m.a
     }
-    override fun solved(l: Level, s: IntArray) = s.size == l.w * l.h && s.last() == l.extra.last()
+    override fun solved(l: Level, s: IntArray) = s.last() == l.extra.last() && empty(l, s).isEmpty()
     override fun moves(l: Level, s: IntArray) = (0..3).mapNotNull { d -> val x = s.last() % l.w + DX[d]; val y = s.last() / l.w + DY[d]; if (x in 0 until l.w && y in 0 until l.h) Move(y * l.w + x) else null } + s.dropLast(1).map { Move(it) }
     override fun role(l: Level, m: Move) = (m.a % l.w + m.a / l.w) % 2 + 1
     override fun next(l: Level, s: IntArray): Move? {

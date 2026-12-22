@@ -147,6 +147,8 @@ object Flow : Rules {
         }
         return seen
     }
+    /** Wet open ends, as cell * 4 + direction. */
+    fun leaks(l: Level, s: IntArray): List<Int> = fed(l, s).let { wet -> s.indices.filter { wet[it] }.flatMap { p -> (0..3).filter { d -> mask(l, s, p) shr d and 1 == 1 && step(l, p, d).let { t -> t < 0 || mask(l, s, t) shr ((d + 2) % 4) and 1 == 0 } }.map { p * 4 + it } } }
     override fun solved(l: Level, s: IntArray) = fed(l, s).all { it } && s.indices.all { p ->
         (0..3).all { d -> mask(l, s, p) shr d and 1 == 0 || step(l, p, d).let { it >= 0 && mask(l, s, it) shr ((d + 2) % 4) and 1 == 1 } }
     }

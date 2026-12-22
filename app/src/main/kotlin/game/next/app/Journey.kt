@@ -25,8 +25,8 @@ private const val WORLD = 50
 /** Where stop [n] stands on the winding road, from 0 to 1. */
 private fun side(n: Int) = .5f + .28f * sin(n * .8f)
 
-@Composable fun JourneyScreen(g: Game, save: Save, go: (String) -> Unit, back: () -> Unit) {
-    var road by rememberSaveable { mutableStateOf("team") }
+@Composable fun JourneyScreen(g: Game, save: Save, go: (String) -> Unit, back: () -> Unit, first: String = "team") {
+    var road by rememberSaveable { mutableStateOf(first) }
     key(road) {
         val stops = g.roads.getValue(road); val t = save.on(road); val now = (t.reached + 1).coerceAtMost(stops.size); val list = rememberLazyListState((now - 3).coerceAtLeast(0))
         LaunchedEffect(now) { list.animateScrollToItem((now - 3).coerceAtLeast(0)) }
@@ -38,7 +38,7 @@ private fun side(n: Int) = .5f + .28f * sin(n * .8f)
                     IconKey(Glyph.BACK, Huh, tr("Back"), back); Loud(tr("World {0}", (now - 1) / WORLD + 1), 21, Modifier.weight(1f), lines = 1); Bulbs(save.bulbs); Stars1(save.total)
                 }
                 Row(Modifier.fillMaxWidth().padding(14.dp, 2.dp), Arrangement.spacedBy(12.dp)) {
-                    KeyText(tr("Adventure"), if (road == "team") Huh else Paper, { road = "team" }, Modifier.weight(1f), 16); KeyText(tr("Mix"), if (road == "mix") Violet else Paper, { road = "mix" }, Modifier.weight(1f), 16)
+                    for ((r, t) in listOf("team" to "Adventure", "mix" to "Mix", "thread" to "Thread")) Toy(if (road != r) Paper else if (r == "team") Huh else if (r == "mix") Violet else Ruby, { road = r }, Modifier.weight(1f).height(56.dp), 7.dp, 20.dp, label = tr(t)) { Big(tr(t), 15, if (road == r) Color.White else Ink, Modifier.padding(horizontal = 6.dp), lines = 1) }
                 }
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                     val w = maxWidth

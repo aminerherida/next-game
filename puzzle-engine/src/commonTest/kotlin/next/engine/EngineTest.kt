@@ -34,6 +34,34 @@ class EngineTest {
         println("FINGERPRINT=$h")
     }
 
+    @Test fun theThreadMustCrossEveryOpenSquare() {
+        // 1 . 3      The stone in the middle is closed. Going straight to the last number leaves squares empty.
+        // . # .
+        // . . 2
+        val l = Level("t", Kind.THREAD, 1, "", 3, 3, listOf(0, 0, 0, 0, 1, 0, 0, 0, 0), listOf(0, 8, 1), listOf(3, 6, 7, 8, 5, 2, 1).map { Move(it) })
+        assertTrue(Verifier.check(l).isEmpty(), "${Verifier.check(l)}")
+        var s = Thread.initial(l); assertNull(Thread.apply(l, s, Move(1)), "3 before 2"); assertNull(Thread.apply(l, s, Move(4)), "a stone")
+        for (m in l.solution.dropLast(1)) { s = Thread.apply(l, s, m)!!; assertFalse(Thread.solved(l, s)) }
+        assertEquals(listOf(1), Thread.empty(l, s)); assertTrue(Thread.solved(l, Thread.apply(l, s, Move(1))!!))
+        // An early end is not a win, and one can still pull the thread back.
+        val short = l.copy(extra = listOf(0, 1)); s = Thread.apply(short, Thread.initial(short), Move(1))!!
+        assertFalse(Thread.solved(short, s)); assertEquals(6, Thread.empty(short, s).size); assertNotNull(Thread.apply(short, s, Move(0)))
+    }
+
+    @Test fun aDeadEndIsOnlyAnnouncedWhenItIsCertain() {
+        for (l in levels) if (l.kind in listOf(Kind.TILT, Kind.POUR, Kind.TWINS, Kind.TEAM)) assertFalse(Solver.stuck(l, l.kind.rules.initial(l)), l.id)
+        // The ball can only stop at both ends, never on the ring in the middle.
+        val l = Level("t", Kind.TILT, 1, "", 3, 1, listOf(0, 0, 0), listOf(0, 1), emptyList()); assertTrue(Solver.stuck(l, Tilt.initial(l)))
+    }
+
+    /** The board of a player who thought it was broken: the water went round in a closed loop, three pipes from the end. */
+    @Test fun closedWaterIsNotTheEnd() {
+        val shot = listOf(6, 10, 14, 12, 2, 12, 3, 5, 4, 5, 2, 9, 3, 11, 10, 12, 2, 10, 10, 9); val end = shot.toMutableList().also { it[4] = 1; it[5] = 6; it[6] = 9 }
+        val l = Level("t", Kind.FLOW, 2, "", 4, 5, shot, listOf(13) + end, emptyList()); var s = Flow.initial(l)
+        assertTrue(Flow.leaks(l, s).isEmpty()); assertFalse(Flow.solved(l, s)); var n = 0
+        while (!Flow.solved(l, s)) { s = Flow.apply(l, s, Flow.next(l, s)!!)!!; assertTrue(++n < 20) }
+    }
+
     @Test fun aDoorNeedsAFriend() {
         // Huh, plate, door, home of Huh / Aha, home of Aha
         val l = Level("t", Kind.TWINS, 1, "t", 4, 2, listOf(0, 10, 20, 2, 0, 10, 0, 3), listOf(0, 4), emptyList())

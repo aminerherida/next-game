@@ -12,4 +12,4 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 9.6.0 }
-      - run: python3 scripts/words.py && python3 scripts/roads.py check && gradle --console=plain :app:compileDebugKotlin
+      - run: python3 scripts/words.py && python3 scripts/audit.py && python3 scripts/flow_audit.py && python3 scripts/roads.py check && gradle --console=plain :puzzle-engine:jvmTest :app:compileDebugKotlin

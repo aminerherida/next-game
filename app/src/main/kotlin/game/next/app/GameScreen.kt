@@ -23,6 +23,15 @@ import kotlinx.coroutines.*
 import next.engine.*
 import kotlin.math.*
 
+/** What is missing on a board that looks finished but is not. */
+private fun almost(l: Level, s: IntArray): String? = when (l.kind) {
+    Kind.THREAD -> if (s.last() == l.extra.last()) Thread.empty(l, s).size.let { tr(if (it == 1) "One square is still empty. The thread must cross them all." else "{0} squares are still empty. The thread must cross them all.", it) } else null
+    // Water without any open end cannot go further: one of the wet pipes has to turn.
+    Kind.FLOW -> { val dry = Flow.fed(l, s).count { !it }; val shut = Flow.leaks(l, s).isEmpty()
+        if (dry == 0) tr("Every pipe has water, but one still leaks. No end may stay open.") else if (shut && dry < s.size - 1) tr("{0} pipes are still dry, and the water has no way out. Turn one of the blue pipes.", dry) else null }
+    else -> null
+}
+
 fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
 
 private fun tip(k: Kind) = when (k) {
@@ -96,7 +105,7 @@ const val EVERY = 90
         else when (l.kind) { Kind.ECHO -> {}; Kind.TILT, Kind.POUR -> feel.play("roll"); Kind.FIT -> feel.play("move", 1.1f); Kind.THREAD -> feel.play("tap", .8f + .02f * n.size.coerceAtMost(45)); Kind.TWINS, Kind.MAZE, Kind.TEAM, Kind.SLIDE -> feel.play("move", .9f + .08f * (moves % 4)); else -> feel.play("tap", .92f + .05f * (moves % 5)) }
         if (r.solved(l, n)) {
             val q = Score.stars(hints, strikes); g.win(l, q, seconds, duo, daily, road, stop).let { gain = it.xp; lamps = it.bulbs }; talking = false; feel.play("win"); stars = q
-        }
+        } else almost(l, n)?.let { say = it; talking = true; feel.play("no") }
         return true
     }
     LaunchedEffect(l.id, s, guided > 0) { if (guided > 0 && !won) { val m = withContext(Dispatchers.Default) { r.next(l, s) }; if (m == null) guided = 0 else hint = m } }
@@ -106,7 +115,7 @@ const val EVERY = 90
         if (save.bulbs == 0) { feel.play("no"); say = tr("No bulbs left. Win the daily challenge to earn one, or ask a friend to have a look!"); talking = true; return }
         scope.launch {
             val way = withContext(Dispatchers.Default) { if (r == Twins || r == Team) (if (r == Team) Team.solve(l, s) else Walk.solve(l, s))?.moves.orEmpty().let { w -> w.takeWhile { it.a == w.first().a } } else listOfNotNull(r.next(l, s)) }; val m = way.firstOrNull()
-            if (m == null && r == Team && withContext(Dispatchers.Default) { Team.solve(l, s) } != null) { say = tr(tip(l.kind)); talking = true }
+            if (m == null && !withContext(Dispatchers.Default) { Solver.stuck(l, s) }) { say = tr(tip(l.kind)); talking = true }
             else if (m == null) { say = tr("This one is a dead end. Start over, it's free!"); talking = true } else if (hint == null) { g.useBulb(); hint = m; trail = way; hints++; say = tr(if (way.size > 1) "Follow the line, then stop and think." else "Try this one."); talking = true }
         }
     }
@@ -119,9 +128,9 @@ const val EVERY = 90
         delay(700); demo = false
     } }
     if (auto) LaunchedEffect(l.id) { delay(1200); for (m in l.solution) { act(m); delay(60) } }
-    // A spoiled board is told for free, but only after some thinking.
-    if (l.kind == Kind.TEAM) LaunchedEffect(undo.size) { if (undo.isNotEmpty() && !won) { delay(12_000); val here = s
-        if (withContext(Dispatchers.Default) { Team.solve(l, here) } == null && !won) { say = tr("That push closed the way. Undo it, it's free!"); talking = true } } }
+    // A spoiled board is told for free, but only after some thinking, and only when it is certain.
+    if (l.kind in listOf(Kind.TEAM, Kind.TILT, Kind.POUR, Kind.TWINS, Kind.MAZE)) LaunchedEffect(s) { if (moves > 0 && !won && !demo) { delay(if (l.kind == Kind.TEAM) 12_000 else 5_000); val here = s
+        if (withContext(Dispatchers.Default) { Solver.stuck(l, here) } && !won) { say = tr(if (l.kind == Kind.TEAM) "That push closed the way. Undo it, it's free!" else "This one is a dead end. Start over, it's free!"); talking = true } } }
     BackHandler { if (ask) ask = false else back() }
     if (school.isNotEmpty()) { School(school, { g.learned(it) }) { school = emptyList(); talking = true }; return }
 
@@ -144,7 +153,8 @@ const val EVERY = 90
             }
             Board(Play(l, s, live = !won || demo, duo = duo, hint = hint, trail = trail, won = won && !demo, replay = replay, coach = guided > 0, onMove = { if (won || demo) false else act(it) }), Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp).graphicsLayer { rotationY = flip.value; translationX = shake.value.dp.toPx(); cameraDistance = 14f * density })
             Row(Modifier.fillMaxWidth().height(108.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.Bottom) {
-                val o = save.outfit; val mood = if (oops > 0) Mood.OOPS else if (won && !demo) Mood.HAPPY else Mood.CALM
+                // For two, the one who invites is always the question mark and the friend is always the exclamation mark.
+                val o = if (l.kind == Kind.TEAM && duo) Outfit() else save.outfit; val mood = if (oops > 0) Mood.OOPS else if (won && !demo) Mood.HAPPY else Mood.CALM
                 Hero(o.hero, Skins[o.color], Modifier.size(82.dp, 108.dp), if (talking) Offset(.8f, -.3f) else Offset(.2f, -1f), mood, o.hat, o.eyes, tappable = true, onTap = ::tell)
                 Box(Modifier.weight(1f).padding(bottom = 22.dp)) {
                     if (!talking && !won) Toy(Paper, ::tell, depth = 4.dp, radius = 16.dp) { Small(tr("Tip"), Ink, Modifier.padding(16.dp, 9.dp), 15, true) }
@@ -190,7 +200,7 @@ private val Cheers = listOf("Got there!", "Nice one!", "Brilliant!")
     val feel = LocalFeel.current; val calm = LocalCalm.current; val fall = remember { Animatable(0f) }; val pops = List(3) { remember { Animatable(0f) } }; val count = remember { Animatable(0f) }
     LaunchedEffect(Unit) { if (!calm) launch { fall.animateTo(1f, tween(3200, easing = LinearEasing)) }
         delay(450); for (i in 0 until stars) { feel.play("star", 1f + i * .12f); launch { pops[i].animateTo(1f, spring(.38f, 320f)) }; delay(260) }; count.animateTo(gain.toFloat(), tween(600)) }
-    val o = save.outfit
+    val o = if (l.kind == Kind.TEAM && duo) Outfit() else save.outfit
     SkyBars("stage")
     Box(Modifier.fillMaxSize()) {
         Scene("stage", wash = Sun.copy(.3f))

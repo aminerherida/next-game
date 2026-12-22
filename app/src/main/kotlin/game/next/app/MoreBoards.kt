@@ -185,8 +185,11 @@ private fun DrawScope.digit(t: TextLayoutResult, o: Offset, c: Color) = drawText
     }
     Canvas(Modifier.fillMaxSize().tray(Art.look.frame, 12.dp, floor = Sand.shade(.16f)).then(pull).semantics { contentDescription = tr("Grid. Drag from number 1.") }) {
         fun mid(i: Int) = Offset((i % l.w + .5f) * c, (i / l.w + .5f) * c)
-        for (i in 0 until l.w * l.h) { val k = if (p.duo) Roles[(i % l.w + i / l.w) % 2 + 1].copy(.3f) else if ((i % l.w + i / l.w) % 2 == 0) Sand else Sand.shade(.05f)
-            drawRoundRect(k, mid(i) - Offset(c * .47f, c * .47f), Size(c * .94f, c * .94f), CornerRadius(c * .2f)); if (i !in p.s && i !in l.extra) drawCircle(Ink.copy(.16f), c * .06f, mid(i)) }
+        // At the last number too early: the forgotten squares light up.
+        val stuck = !p.won && p.live && p.s.last() == l.extra.last()
+        for (i in 0 until l.w * l.h) { if (Thread.closed(l, i)) continue; val k = if (p.duo) Roles[(i % l.w + i / l.w) % 2 + 1].copy(.3f) else if ((i % l.w + i / l.w) % 2 == 0) Sand else Sand.shade(.05f)
+            drawRoundRect(k, mid(i) - Offset(c * .47f, c * .47f), Size(c * .94f, c * .94f), CornerRadius(c * .2f)); if (i !in p.s && i !in l.extra) { if (stuck) drawRoundRect(Ruby.copy(.25f + .5f * b), mid(i) - Offset(c * .4f, c * .4f), Size(c * .8f, c * .8f), CornerRadius(c * .18f), style = Stroke(c * .07f)); drawCircle(if (stuck) Ruby else Ink.copy(.16f), c * if (stuck) .1f else .06f, mid(i)) } }
+        for (i in 0 until l.w * l.h) if (Thread.closed(l, i)) piece("wall_team", i % l.w * c, i / l.w * c, c)
         val line = Path().apply { p.s.forEachIndexed { j, i -> val q = mid(i); if (j == 0) moveTo(q.x, q.y) else if (j == p.s.size - 1) { val a = mid(p.s[j - 1]); val e = a + (q - a) * grow.value; lineTo(e.x, e.y) } else lineTo(q.x, q.y) } }
         if (p.s.size > 1) {
             fun Path.put(k: Color, w: Float, fx: PathEffect? = null) = drawPath(this, k, style = Stroke(c * w, cap = if (fx == null) StrokeCap.Round else StrokeCap.Butt, join = StrokeJoin.Round, pathEffect = fx))

@@ -23,6 +23,17 @@ object Solver {
         }
         return null
     }
+    /** True only when every board that can still be reached was looked at and none of them wins. Never a guess. */
+    fun stuck(l: Level, from: IntArray, limit: Int = 60_000): Boolean {
+        if (l.kind == Kind.TEAM) return Team.solve(l, from) == null
+        val r = l.kind.rules; val line = arrayListOf(from); val seen = hashSetOf(key(from)); var i = 0
+        while (i < line.size) {
+            val s = line[i++]; if (r.solved(l, s)) return false
+            for (m in r.moves(l, s)) { val n = r.apply(l, s, m) ?: continue; if (seen.add(key(n))) line.add(n) }
+            if (line.size > limit) return false
+        }
+        return true
+    }
     private fun key(s: IntArray) = CharArray(s.size) { (s[it] + 1).toChar() }.concatToString()
 
     /** Follows the hints until the end. */

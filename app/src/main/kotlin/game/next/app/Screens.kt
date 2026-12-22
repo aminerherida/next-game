@@ -147,7 +147,7 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
                 }
                 Toy(Ink, { go("journey") }, Modifier.fillMaxWidth().height(70.dp), 9.dp, 28.dp, label = tr("The journey")) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) { Big(tr("My levels"), 20, Sun, lines = 1); Small(tr("{0} of {1}. Replay any of them.", save.team.reached + save.mix.reached, team.size + mix.size), Color.White, size = 14, bold = true) }
+                        Column(Modifier.weight(1f)) { Big(tr("My levels"), 20, Sun, lines = 1); Small(tr("{0} of {1}. Replay any of them.", save.team.reached + save.mix.reached + save.thread.reached, team.size + mix.size + g.roads.getValue("thread").size), Color.White, size = 14, bold = true) }
                         Icon3("star", 40.dp)
                     }
                 }
@@ -172,7 +172,7 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
         }
     }
     Big(tr("Pick a game"), 22, Ink, Modifier.padding(top = 8.dp))
-    Worlds.chunked(2).forEach { row -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) { row.forEach { WorldTile(g, save, it, boards > Worlds.indexOf(it), Modifier.weight(1f)) { go("world/${it.name}") } } } }
+    Worlds.chunked(2).forEach { row -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) { row.forEach { WorldTile(g, save, it, boards > Worlds.indexOf(it), Modifier.weight(1f)) { go(if (it == Kind.THREAD) "threads" else "world/${it.name}") } } } }
         }
     }
 }
@@ -195,7 +195,7 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
 }
 
 @Composable private fun WorldTile(g: Game, save: Save, k: Kind, ready: Boolean, m: Modifier, open: () -> Unit) {
-    val all = remember(k) { g.levels.filter { it.kind == k } }; val done = all.count { it.id in save.stars }; val c = k.world
+    val all = remember(k) { if (k == Kind.THREAD) g.roads.getValue("thread").map { it.level } else g.levels.filter { it.kind == k } }; val done = if (k == Kind.THREAD) save.thread.reached else all.count { it.id in save.stars }; val c = k.world
     Toy(c, open, m.height(216.dp), 9.dp, 28.dp, label = tr(k.title)) {
         Column(Modifier.fillMaxSize().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (!ready) Spacer(Modifier.weight(1f)) else Mini(all[if (k == Kind.TWINS || k == Kind.FLOW) 3.coerceAtMost(all.lastIndex) else 0], Modifier.fillMaxWidth().weight(1f))
@@ -229,7 +229,7 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
     Head(tr("Duo"), back)
     Row(Modifier.fillMaxWidth(), Arrangement.Center) { Hero(0, Huh, Modifier.size(150.dp, 210.dp), Offset(1f, 0f), tappable = true); Hero(1, Aha, Modifier.size(150.dp, 210.dp), Offset(-1f, 0f), tappable = true) }
     Panel { Big(tr("Sit close. Share the phone."), 23, Ink)
-    Small(tr("Real puzzles for two, always at random. One moves the orange one, the other moves the blue one. Nobody gets home alone."), Ink, size = 18) }
+    Small(tr("Real puzzles for two, always at random. You are the question mark, your friend is the exclamation mark. Each of you moves only their own hero, and nobody gets home alone."), Ink, size = 18) }
     KeyText(tr("Play together"), Huh, { go(g.deal(false)) }, Modifier.fillMaxWidth(), 24)
     Toy(Violet, { go(g.deal(true)) }, Modifier.fillMaxWidth(), 9.dp, 26.dp, label = tr("The changing level")) { Column(Modifier.fillMaxWidth().padding(18.dp, 14.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
         Loud(tr("The changing level"), 21, align = TextAlign.Center); Small(tr("Not solved after {0} seconds? Everything moves and it starts again.", EVERY), Color.White, size = 16, bold = true, align = TextAlign.Center) } }
@@ -264,7 +264,7 @@ private val SkinAt = listOf(0, 0, 4, 10, 18, 28, 40, 55); private val HatAt = li
     } }
     locked?.let { Panel { Small(it, Ink, size = 16, bold = true) } }
     Loud(tr("Badges"), 22, Modifier.padding(top = 8.dp))
-    val kinds = (save.stars.keys.filter { !it.startsWith("multi-") }.map { it.substringBefore("-") } + listOf("team", "mix").flatMap { w -> save.on(w).road.keys.mapNotNull { n -> g.roads.getValue(w).getOrNull(n - 1)?.level?.kind?.name?.lowercase() } }).toSet().size
+    val kinds = (save.stars.keys.filter { !it.startsWith("multi-") }.map { it.substringBefore("-") } + listOf("team", "mix", "thread").flatMap { w -> save.on(w).road.keys.mapNotNull { n -> g.roads.getValue(w).getOrNull(n - 1)?.level?.kind?.name?.lowercase() } }).toSet().size
     listOf(
         Triple("First Aha", "Solve your first puzzle", save.total > 0), Triple("Curious", "Try every kind of puzzle", kinds >= Worlds.size), Triple("Better Together", "Win 5 games as a duo", save.duoWins >= 5),
         Triple("Regular", "Play the daily 3 days in a row", save.streak >= 3), Triple("Spotless", "Get 3 stars on 15 levels", save.stars.values.count { it == 3 } >= 15), Triple("Big Brain", "Solve a Master level", save.stars.keys.any { "-5-" in it }),

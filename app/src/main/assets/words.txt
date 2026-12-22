@@ -468,12 +468,16 @@ Play together|Jouer à deux|Jugar juntos
 The changing level|Le niveau qui change|El nivel que cambia
 Not solved after {0} seconds? Everything moves and it starts again.|Pas fini en {0} secondes ? Tout change de place et ça recommence.|¿Sin resolver en {0} segundos? Todo cambia de sitio y vuelta a empezar.
 {0} of {1} solved together|{0} sur {1} réussis à deux|{0} de {1} resueltos juntos
-Real puzzles for two, always at random. One moves the orange one, the other moves the blue one. Nobody gets home alone.|De vrais casse-têtes à deux, toujours au hasard. L'un déplace le personnage orange, l'autre le bleu. Personne ne rentre seul.|Rompecabezas de verdad para dos, siempre al azar. Uno mueve al naranja y el otro al azul. Nadie llega solo a casa.
+Real puzzles for two, always at random. You are the question mark, your friend is the exclamation mark. Each of you moves only their own hero, and nobody gets home alone.|De vrais casse-têtes à deux, toujours au hasard. Toi, tu es le point d'interrogation. Ton ami est le point d'exclamation. Chacun ne bouge que son personnage, et personne ne rentre seul.|Rompecabezas de verdad para dos, siempre al azar. Tú eres el signo de interrogación y tu amigo el de exclamación. Cada uno mueve solo su personaje, y nadie llega solo a casa.
 Changes in|Change dans|Cambia en
 Too late!|Trop tard !|¡Tarde!
 Everything changed|Tout a changé|Todo ha cambiado
 {0} seconds|{0} secondes|{0} segundos
 Then everything changes!|Puis tout change !|¡Y luego todo cambia!
+One square is still empty. The thread must cross them all.|Il reste 1 case vide. Le fil doit passer par toutes les cases.|Queda 1 casilla vacía. El hilo debe pasar por todas.
+{0} squares are still empty. The thread must cross them all.|Il reste {0} cases vides. Le fil doit passer par toutes les cases.|Quedan {0} casillas vacías. El hilo debe pasar por todas.
+Every pipe has water, but one still leaks. No end may stay open.|L'eau est partout, mais un tuyau fuit encore. Aucun bout ne doit rester ouvert.|El agua llega a todas partes, pero un tubo aún gotea. Ningún extremo puede quedar abierto.
+{0} pipes are still dry, and the water has no way out. Turn one of the blue pipes.|Il reste {0} tuyaux secs, et l'eau ne peut plus avancer. Tourne un des tuyaux bleu clair.|Quedan {0} tubos secos y el agua ya no puede avanzar. Gira uno de los tubos celestes.
 Your world|Ton monde|Tu mundo
 Clay|Pâte à modeler|Plastilina
 Candy|Bonbon|Caramelo

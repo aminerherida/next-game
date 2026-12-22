@@ -332,6 +332,9 @@ private fun DrawScope.mark(who: Int, c: Color, o: Offset, r: Float) {
             if (p.hint?.a == i) drawRoundRect(Sun, Offset(g, g), Size(c - g * 2, c - g * 2), CornerRadius(c * .16f), style = Stroke(c * (.06f + .04f * b)))
         }
     }
+    // Drops where the water runs out: that is where the next pipe is missing.
+    if (p.live) { val out = Flow.leaks(l, p.s); Canvas(Modifier.fillMaxSize()) { val c = size.width / l.w
+        for (k in out) { val x = k / 4; val d = k % 4; val o = Offset((x % l.w + .5f + DX[d] * .47f) * c, (x / l.w + .5f + DY[d] * .47f) * c); drawCircle(Color.White, c * (.1f + .02f * b), o); drawCircle(Color(0xFF58E0FF), c * (.07f + .02f * b), o) } } }
     if (p.coach && p.live) p.hint?.let { h -> val i = h.a; Guide({ Offset((i % l.w + .5f) * it, (i / l.w + .5f) * it) }, null, cell) }
 }
 

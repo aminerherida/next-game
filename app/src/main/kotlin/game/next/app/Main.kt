@@ -27,16 +27,16 @@ private val Application.store by preferencesDataStore("next")
 /** Grows when the levels change so much that old stars mean nothing. */
 private const val PACK = 3
 
-/** How far one is on a solo road: "team" has Huh and Aha, "mix" has all the other games. */
+/** How far one is on a solo road: "team" has Huh and Aha, "mix" has all the other games, "thread" only has threads. */
 class Track(val reached: Int = 0, val won: Map<String, Int> = emptyMap()) { val road by lazy { won.mapKeys { it.key.toInt() } } }
 
 data class Save(
     val ready: Boolean = false, val stars: Map<String, Int> = emptyMap(), val best: Map<String, Int> = emptyMap(), val xp: Int = 0, val streak: Int = 0, val lastDaily: Long = -1,
     val duoWins: Int = 0, val outfit: Outfit = Outfit(), val name: String = "", val met: Boolean = false, val sound: Boolean = true, val touch: Boolean = true, val calm: Boolean = false, val lang: String = "", val bulbs: Int = 5,
-    val theme: String = "", val team: Track = Track(), val mix: Track = Track(), val open: Boolean = false, val skips: Int = 3, val seen: Set<String> = emptySet(),
+    val theme: String = "", val team: Track = Track(), val mix: Track = Track(), val thread: Track = Track(), val open: Boolean = false, val skips: Int = 3, val seen: Set<String> = emptySet(),
 ) {
-    val total get() = stars.values.sum() + team.won.values.sum() + mix.won.values.sum()
-    fun on(road: String) = if (road == "mix") mix else team
+    val total get() = stars.values.sum() + team.won.values.sum() + mix.won.values.sum() + thread.won.values.sum()
+    fun on(road: String) = when (road) { "mix" -> mix; "thread" -> thread; else -> team }
     /** Teamwork levels solved with a friend. */
     val pairs get() = stars.keys.count { it.startsWith("multi-") }
     val rank get() = Score.rank(xp).first
@@ -48,23 +48,26 @@ class Game(app: Application) : AndroidViewModel(app) {
     private val all = lines(app, "levels.txt").map { Level.decode(it) }
     /** Teamwork puzzles for two, drawn at random: they belong to no road. */
     val multi = lines(app, "multi.txt").map { Level.decode(it) }
-    val byId = (all + multi).associateBy { it.id }
+    private val threads = lines(app, "thread.txt").map { Level.decode(it) }
+    val byId = (all + multi + threads).associateBy { it.id }
     /** The levels one can choose by name: three per difficulty, from the easiest to the hardest. */
     val levels = all.groupBy { it.kind to it.difficulty }.values.flatMap { c -> listOf(c.first(), c[c.size / 2], c.last()) }
-    val roads = mapOf("team" to "adventure.txt", "mix" to "mix.txt").mapValues { (_, f) -> lines(app, f).mapIndexed { i, t -> Stop(i + 1, byId.getValue(t)) } }
+    val roads = mapOf("team" to "adventure.txt", "mix" to "mix.txt").mapValues { (_, f) -> lines(app, f).mapIndexed { i, t -> Stop(i + 1, byId.getValue(t)) } } + ("thread" to threads.mapIndexed { i, l -> Stop(i + 1, l) })
     val feel = Feel(app)
     init { Lang.load(app); Art.open(app) }
 
+    private fun far(road: String) = when (road) { "mix" -> iMix; "thread" -> iThread; else -> iTrip }
+    private fun kept(road: String) = when (road) { "mix" -> sMix; "thread" -> sThread; else -> sRoad }
     private fun map(s: String?) = s.orEmpty().split(";").filter { it.contains("=") }.associate { it.substringBefore("=") to it.substringAfter("=").toInt() }
     private fun text(m: Map<String, Int>) = m.entries.joinToString(";") { "${it.key}=${it.value}" }
     private val sStars = stringPreferencesKey("stars"); private val sBest = stringPreferencesKey("best"); private val sLook = stringPreferencesKey("look"); private val sName = stringPreferencesKey("name"); private val sLang = stringPreferencesKey("lang"); private val sTheme = stringPreferencesKey("theme"); private val sSeen = stringPreferencesKey("seen")
-    private val iXp = intPreferencesKey("xp"); private val iStreak = intPreferencesKey("streak"); private val iTrip = intPreferencesKey("trip"); private val bOpen = booleanPreferencesKey("open"); private val sRoad = stringPreferencesKey("road"); private val iMix = intPreferencesKey("mixtrip"); private val sMix = stringPreferencesKey("mixroad"); private val iSkips = intPreferencesKey("skips"); private val iPack = intPreferencesKey("pack"); private val iBulbs = intPreferencesKey("bulbs"); private val lBulbs = longPreferencesKey("bulbday"); private val iDuo = intPreferencesKey("duo"); private val lDaily = longPreferencesKey("daily")
+    private val iXp = intPreferencesKey("xp"); private val iStreak = intPreferencesKey("streak"); private val iTrip = intPreferencesKey("trip"); private val bOpen = booleanPreferencesKey("open"); private val sRoad = stringPreferencesKey("road"); private val iMix = intPreferencesKey("mixtrip"); private val sMix = stringPreferencesKey("mixroad"); private val iThread = intPreferencesKey("threadtrip"); private val sThread = stringPreferencesKey("threadroad"); private val iSkips = intPreferencesKey("skips"); private val iPack = intPreferencesKey("pack"); private val iBulbs = intPreferencesKey("bulbs"); private val lBulbs = longPreferencesKey("bulbday"); private val iDuo = intPreferencesKey("duo"); private val lDaily = longPreferencesKey("daily")
     private val bMet = booleanPreferencesKey("met"); private val bQuiet = booleanPreferencesKey("quiet"); private val bNumb = booleanPreferencesKey("numb"); private val bCalm = booleanPreferencesKey("calm")
 
     val save: StateFlow<Save> = app.store.data.map { p ->
         val o = p[sLook].orEmpty().split(",").mapNotNull { it.toIntOrNull() }
         Save(true, map(p[sStars]), map(p[sBest]), p[iXp] ?: 0, p[iStreak] ?: 0, p[lDaily] ?: -1, p[iDuo] ?: 0, if (o.size == 4) Outfit(o[0], o[1], o[2], o[3]) else Outfit(),
-            p[sName].orEmpty(), p[bMet] ?: false, !(p[bQuiet] ?: false), !(p[bNumb] ?: false), p[bCalm] ?: false, p[sLang].orEmpty(), bulbs(p), p[sTheme].orEmpty(), Track(p[iTrip] ?: 0, map(p[sRoad])), Track(p[iMix] ?: 0, map(p[sMix])), p[bOpen] ?: false, p[iSkips] ?: 3, p[sSeen].orEmpty().split(",").toSet()).also { feel.sound = it.sound; feel.touch = it.touch; Lang.code = it.lang.ifEmpty { Lang.phone }; Art.wear(it.theme.ifEmpty { "clay" }) }
+            p[sName].orEmpty(), p[bMet] ?: false, !(p[bQuiet] ?: false), !(p[bNumb] ?: false), p[bCalm] ?: false, p[sLang].orEmpty(), bulbs(p), p[sTheme].orEmpty(), Track(p[iTrip] ?: 0, map(p[sRoad])), Track(p[iMix] ?: 0, map(p[sMix])), Track(p[iThread] ?: 0, map(p[sThread])), p[bOpen] ?: false, p[iSkips] ?: 3, p[sSeen].orEmpty().split(",").toSet()).also { feel.sound = it.sound; feel.touch = it.touch; Lang.code = it.lang.ifEmpty { Lang.phone }; Art.wear(it.theme.ifEmpty { "clay" }) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, Save())
 
     // New levels carry the names of old ones: their stars would be wrong. Points, bulbs and the character stay.
@@ -95,7 +98,7 @@ class Game(app: Application) : AndroidViewModel(app) {
     fun wear(theme: String) { Art.wear(theme); edit { it[sTheme] = theme }; viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { Art.warm(theme) } }
     fun wipe() = edit { val l = it[sLang]; val t = it[sTheme]; it.clear(); it[iPack] = PACK; if (l != null) it[sLang] = l; if (t != null) it[sTheme] = t }
     /** Walks past the level one is stuck on. It can be won later, for the normal reward. */
-    fun skip(road: String, stop: Int) = edit { val k = if (road == "mix") iMix else iTrip; val n = it[iSkips] ?: 3; if (n > 0 && stop == (it[k] ?: 0) + 1) { it[iSkips] = n - 1; it[k] = stop } }
+    fun skip(road: String, stop: Int) = edit { val k = far(road); val n = it[iSkips] ?: 3; if (n > 0 && stop == (it[k] ?: 0) + 1) { it[iSkips] = n - 1; it[k] = stop } }
 
     /** The day changes at 00:00 UTC for everybody. The server will confirm it once accounts exist. */
     val today: Long get() = LocalDate.now(ZoneOffset.UTC).toEpochDay()
@@ -109,9 +112,9 @@ class Game(app: Application) : AndroidViewModel(app) {
         // One bulb for the daily challenge, one for each new rank, two in the chest at every tenth stop.
         val more = (if (first) 1 else 0) + Score.rank(s.xp + gain).first - s.rank + if (step && stop % 10 == 0) CHEST else 0
         edit { p ->
-            if (stop > 0) p[if (road == "mix") sMix else sRoad] = text(t.won + ("$stop" to maxOf(old, stars))) else { p[sStars] = text(s.stars + (l.id to maxOf(old, stars))); p[sBest] = text(s.best + (l.id to minOf(had ?: 9999, seconds))) }
+            if (stop > 0) p[kept(road)] = text(t.won + ("$stop" to maxOf(old, stars))) else { p[sStars] = text(s.stars + (l.id to maxOf(old, stars))); p[sBest] = text(s.best + (l.id to minOf(had ?: 9999, seconds))) }
             p[iXp] = s.xp + gain
-            if (step) p[if (road == "mix") iMix else iTrip] = stop
+            if (step) p[far(road)] = stop
             if (more > 0) { p[iBulbs] = bulbs(p) + more; p[lBulbs] = today }
             if (duo) p[iDuo] = s.duoWins + 1
             if (first) { p[iStreak] = if (s.lastDaily == today - 1) s.streak + 1 else 1; p[lDaily] = today }
@@ -161,7 +164,7 @@ class MainActivity : ComponentActivity() {
         val nav = rememberNavController(); val start = remember { test ?: if (save.lang.isEmpty()) "language" else if (save.theme.isEmpty()) "style" else if (save.met) "home" else "hello" }
         val go: (String) -> Unit = { nav.navigate(it) { launchSingleTop = true } }
         val back: () -> Unit = { if (!nav.popBackStack()) nav.navigate("home") { popUpTo(0) } }
-        NavHost(nav, if (start in listOf("language", "style", "home", "hello", "me", "duo", "settings", "journey")) start else "home",
+        NavHost(nav, if (start in listOf("language", "style", "home", "hello", "me", "duo", "settings", "journey", "threads")) start else "home",
             enterTransition = { scaleIn(spring(.75f, 380f), .86f) + fadeIn(tween(160)) }, exitTransition = { fadeOut(tween(140)) + scaleOut(tween(200), 1.08f) },
             popEnterTransition = { scaleIn(spring(.8f, 380f), 1.08f) + fadeIn(tween(160)) }, popExitTransition = { scaleOut(tween(200), .86f) + fadeOut(tween(140)) }) {
             composable("language") { LanguageScreen { g.speak(it); nav.navigate("style") { popUpTo("language") { inclusive = true } } } }
@@ -173,10 +176,11 @@ class MainActivity : ComponentActivity() {
             composable("duo") { DuoScreen(g, save, go, back) }
             composable("settings") { SettingsScreen(g, save, back) }
             composable("journey") { JourneyScreen(g, save, go, back) }
+            composable("threads") { JourneyScreen(g, save, go, back, "thread") }
             composable("trip/{road}/{n}") {
                 val road = it.arguments!!.getString("road")!!; val stops = g.roads.getValue(road); val s = stops[it.arguments!!.getString("n")!!.toInt() - 1]
                 // Straight on to the next level, unless this was an old one.
-                val leave: () -> Unit = { if (!nav.popBackStack("journey", false)) nav.navigate("journey") { popUpTo("home") } }
+                val leave: () -> Unit = { if (!nav.popBackStack("journey", false) && !nav.popBackStack("threads", false)) nav.navigate("journey") { popUpTo("home") } }
                 val on: () -> Unit = { val n = stops.getOrNull(s.n)
                     if (n == null || s.n < g.save.value.on(road).reached) leave() else nav.navigate("trip/$road/${n.n}") { popUpTo("trip/{road}/{n}") { inclusive = true } } }
                 key(road, s.n) { GameScreen(g, save, s.level, false, false, auto, back, road, s.n, { g.skip(road, s.n); on() }) { on() } }

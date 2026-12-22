@@ -16,6 +16,7 @@ jobs:
         run: |
           mkdir -p out; set -o pipefail
           python3 scripts/words.py | tee out/words.log
+          (python3 scripts/audit.py && python3 scripts/flow_audit.py) | tee out/audit.log
           gradle --console=plain :puzzle-engine:jvmTest :puzzle-engine:jsNodeTest 2>&1 | tee out/engine.log
           test $(grep -o 'FINGERPRINT=-\?[0-9]*' out/engine.log | sort -u | wc -l) = 1
           test $(grep -c 'FINGERPRINT=' out/engine.log) -ge 2
@@ -24,7 +25,7 @@ jobs:
           gradle --console=plain -q :content:run --args="$A" 2>&1 | tee out/pack.log
           case "$A" in generate*) python3 scripts/roads.py;; esac; cp app/src/main/assets/{adventure,mix}.txt out/
           cp $F out/; python3 scripts/roads.py check | tee out/roads.log
-          gradle --console=plain -q :content:run --args="verify $PWD/app/src/main/assets/multi.txt" 2>&1 | tee out/multi.log
+          for f in multi thread; do gradle --console=plain -q :content:run --args="verify $PWD/app/src/main/assets/$f.txt" 2>&1 | tee out/$f.log; done
       - name: Build the app
         env: { TEST_KEY: "${{ secrets.TEST_KEY }}", TEST_KEY_PASS: "${{ secrets.TEST_KEY_PASS }}" }
         run: |

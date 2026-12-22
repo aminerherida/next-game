@@ -73,6 +73,23 @@ else echo "NO BOARD" >> out/taps.log; fi
 open "--es route play/thread-1-1/solo" 6; adb shell input swipe 648 850 648 1490 700; sleep 1; shot 43-touch-thread
 open "--es route play/fit-1-1/solo" 6; adb shell input swipe 180 1700 400 900 700; sleep 1; shot 45-touch-fit
 open "--es route play/pour-1-1/solo" 6; adb shell input tap 200 1000; sleep 1; shot 46-touch-pour
+# Whole levels won by real fingers: every tap or drag is computed from the answer, and the stars must appear.
+cat > /tmp/win.py <<'PY'
+import re,sys
+A='app/src/main/assets/'; t=open('out/ui.xml',encoding='utf8',errors='ignore').read(); want=sys.argv[1]
+l=[l.rstrip('\n').split('|') for f in ('levels.txt','thread.txt') for l in open(A+f,encoding='utf8') if l.startswith(want+'|')][0]; w=int(l[4]); m=[int(a.split(':')[0]) for a in l[8].split(',')]
+box=lambda n:list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]*)"',n)[1]))); nodes=re.findall(r'<node [^>]*>',t)
+if l[1]=='FLOW':
+    p=[box(n) for n in nodes if 'content-desc="Pipe"' in n]
+    for i in m: print('tap',(p[i][0]+p[i][2])//2,(p[i][1]+p[i][3])//2)
+else:
+    b=box([n for n in nodes if 'Drag from number 1' in n][0]); c=(b[2]-b[0])/w; at=lambda i:(int(b[0]+(i%w+.5)*c),int(b[1]+(i//w+.5)*c)); p=[int(l[7].split(',')[0])]+m; a=0
+    for i in range(1,len(p)):
+        if i==len(p)-1 or p[i+1]-p[i]!=p[i]-p[i-1]: print('swipe',*at(p[a]),*at(p[i]),350); a=i
+PY
+for id in flow-2-1 flow-3-1 thread-2-1 fil-1-1 fil-2-90; do open "--es lang en --es theme clay --es route play/$id/solo" 5; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > out/ui.xml
+  python3 /tmp/win.py $id > /tmp/do.txt; while read -r line; do adb shell input $line </dev/null; sleep .4; done < /tmp/do.txt; sleep 4; shot 47-fingers-$id
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; if adb exec-out cat /sdcard/ui.xml | grep -q "Next?!"; then echo "WON BY FINGERS $id" >> out/fingers.log; else echo "NOT WON $id" >> out/fingers.log; fi; done
 for d in 1 2 4 5; do open "--es route play/maze-$d-1/duo" 5; shot 60-maze-$d; done
 # Two presses on the bulb: a tip, then the way to walk.
 open "--es route play/maze-3-1/solo" 5; tapon Hint; sleep 2; shot 61-maze-tip; tapon Hint; sleep 3; shot 62-maze-trail
@@ -106,6 +123,8 @@ open "$F --es route play/team-1-1/duo --ez auto true" 9; shot 56-fr-won
 # The ball rolls: pictures taken one after the other while it travels.
 open "$F --es route play/tilt-1-1/solo" 4; adb shell "input swipe 540 1500 540 900 120; for i in 1 2 3 4; do screencap /sdcard/r\$i.png; done"; for i in 1 2 3 4; do adb pull /sdcard/r$i.png $O/58-roll-$i.png >/dev/null; done
 adb shell pm clear $P >/dev/null; open "$F --es route trip/mix/1 --ez teach true" 1; shot 59-new-game
+for n in 1 30 90 170 400; do open "$F --es route trip/thread/$n" 5; shot 97-fr-thread-$n; done; open "$F --es route threads" 5; shot 98-fr-threads
+open "$F --es route trip/thread/60 --ez auto true" 9; shot 99-fr-thread-won
 # For two: random levels, then one left alone until it changes, twice.
 for n in 3-1 3-150 4-100 5-200; do open "$F --es route multi/multi-$n/0" 5; shot 90-fr-multi-$n; done
 open "$F --es route multi/multi-3-5/0 --ez auto true" 11; shot 91-fr-multi-won; tapon "Next?!"; sleep 5; shot 92-fr-multi-next
