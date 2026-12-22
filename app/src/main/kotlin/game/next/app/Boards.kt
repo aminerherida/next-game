@@ -158,11 +158,11 @@ private val Gates get() = listOf(Ruby, Mint, Violet, Rose, Sun)
                     mood = if (p.won) Mood.HAPPY else Mood.CALM, hop = if (p.won) b else v.hands.value * .45f, turn = v.turn.value, hands = if (p.won) 1f else v.hands.value, wag = if (p.won) b * 2 - 1 else v.wag.value) } }
         }
         // The way to walk now, up to the place where this one has to wait.
-        if (p.trail.size > 1) { var q = Offset((s[p.trail[0].a] % l.w + .5f) * c, (s[p.trail[0].a] / l.w + .5f) * c)
+        if (p.trail.size > 1 && !p.coach) { var q = Offset((s[p.trail[0].a] % l.w + .5f) * c, (s[p.trail[0].a] / l.w + .5f) * c)
             for (h in p.trail) { val n = q + Offset(DX[h.b] * c, DY[h.b] * c); drawLine(Ink, q, n, c * .16f, StrokeCap.Round); drawLine(colors[h.a], q, n, c * .08f, StrokeCap.Round); q = n }
             drawCircle(Ink, c * (.2f + .05f * b), q); drawCircle(colors[p.trail[0].a], c * (.12f + .05f * b), q)
         }
-        p.hint?.let { h -> arrow(Offset((pos[h.a].x + .5f + DX[h.b] * (.75f + b * .15f)) * c, (pos[h.a].y + .5f + DY[h.b] * (.75f + b * .15f)) * c), h.b, c * .32f, Ink) }
+        if (!p.coach) p.hint?.let { h -> arrow(Offset((pos[h.a].x + .5f + DX[h.b] * (.75f + b * .15f)) * c, (pos[h.a].y + .5f + DY[h.b] * (.75f + b * .15f)) * c), h.b, c * .32f, Ink) }
     }
     if (p.coach && p.live) p.trail.firstOrNull()?.let { m -> val n = p.trail.takeWhile { it == m }.size; val q = s[m.a]
         Guide({ Offset((q % l.w + .5f) * it, (q / l.w + .4f) * it) }, { Offset((q % l.w + .5f + DX[m.b] * n) * it, (q / l.w + .4f + DY[m.b] * n) * it) }, cell) }
@@ -217,7 +217,7 @@ private fun DrawScope.mark(who: Int, c: Color, o: Offset, r: Float) {
                     bead(o - Offset(0f, c * .05f), c * .35f, k); shape(i, Color.White.copy(.9f), o - Offset(0f, c * .03f), c * .13f)
                 }
                 for (i in l.grid.indices) if (l.grid[i] == 1) piece("wall_wood", i % l.w * c, i / l.w * c, c)
-                p.hint?.let { arrow(center + Offset(DX[it.a] * c * b * .3f, DY[it.a] * c * b * .3f), it.a, c * .8f, Ink.copy(.85f)) }
+                if (!p.coach) p.hint?.let { arrow(center + Offset(DX[it.a] * c * b * .3f, DY[it.a] * c * b * .3f), it.a, c * .8f, Ink.copy(.85f)) }
             }
             if (p.coach && p.live) p.hint?.let { h -> Guide({ Offset((l.w / 2f - DX[h.a]) * it, (l.h / 2f - DY[h.a]) * it) }, { Offset((l.w / 2f + DX[h.a]) * it, (l.h / 2f + DY[h.a]) * it) }, it) }
         }
@@ -234,17 +234,17 @@ private fun DrawScope.mark(who: Int, c: Color, o: Offset, r: Float) {
     val out by animateFloatAsState(if (p.won) 7f else 0f, tween(650, easing = FastOutLinearInEasing), label = "out")
     val pos = s.mapIndexed { i, v -> animateFloatAsState(v.toFloat(), spring(.7f, 900f), label = "block").value + if (i == 0) out else 0f }
     val cols = listOf(Aha, Mint, Sun, Rose, Violet, Teal)
-    Canvas(Modifier.fillMaxSize().tray(Art.look.frame, 14.dp, 12.dp, Ink.tint(.12f)).semantics { contentDescription = tr("Drag the blocks. The striped one leaves on the right.") }
+    Canvas(Modifier.fillMaxSize().tray(Art.look.frame, 14.dp, 12.dp, Sand.shade(.2f)).semantics { contentDescription = tr("Drag the blocks. The striped one leaves on the right.") }
         .dragPieces(l.id, p.live, { o -> s.indices.firstOrNull { Slide.covers(l, s, it, (o.x / c).toInt(), (o.y / c).toInt()) } }) { i, acc ->
             val stand = Slide.standing(l, i); val v = if (stand) acc.y else acc.x; val d = if (v > 0) 1 else -1
             if (abs(v) < c * .5f) acc
             else if (p.onMove(Move(i, d))) { if (stand) Offset(0f, v - d * c) else Offset(v - d * c, 0f) }
             else acc.clampTo(c * .45f)
         }) {
-        for (i in 0..35) square(i % 6 * c, i / 6 * c, c, Ink.tint(.24f), .04f)
+        for (i in 0..35) square(i % 6 * c, i / 6 * c, c, if ((i % 6 + i / 6) % 2 == 0) Sand else Sand.shade(.05f), .04f)
         val ey = (l.extra[1] + .5f) * c
-        drawRoundRect(Ink.tint(.24f), Offset(size.width - c * .1f, ey - c * .45f), Size(16.dp.toPx() + c * .1f, c * .9f), CornerRadius(c * .1f))
-        arrow(Offset(size.width + c * .1f + b * c * .05f, ey), 1, c * .15f, Sun)
+        drawRoundRect(Sand, Offset(size.width - c * .1f, ey - c * .45f), Size(16.dp.toPx() + c * .1f, c * .9f), CornerRadius(c * .1f))
+        arrow(Offset(size.width + c * .1f + b * c * .05f, ey), 1, c * .15f, Huh)
         for (i in s.indices) {
             val v = Slide.standing(l, i); val n = Slide.len(l, i); val g = c * .04f
             val x = (if (v) l.extra[i * 4].toFloat() else pos[i]) * c; val y = (if (v) pos[i] else l.extra[i * 4 + 1].toFloat()) * c
@@ -257,7 +257,7 @@ private fun DrawScope.mark(who: Int, c: Color, o: Offset, r: Float) {
                 for (e in 0..1) { val q = Offset(x + w - c * (.3f + e * .36f), y + c * .42f); drawCircle(Color.White, c * .16f, q); drawCircle(Ink, c * .085f, q + Offset(c * .04f, 0f)) }
             } else if (p.duo) { drawCircle(Roles[if (v) 2 else 1], c * .13f, o); drawCircle(Paper, c * .13f, o, style = Stroke(c * .04f)) }
             else for (q in -1..1) drawCircle(cols[i % cols.size].shade(.3f), c * .045f, o + if (v) Offset(0f, q * c * .16f) else Offset(q * c * .16f, 0f))
-            if (p.hint?.a == i) arrow(o, if (v) (if (p.hint.b > 0) 2 else 0) else (if (p.hint.b > 0) 1 else 3), c * (.34f + .08f * b), Ink)
+            if (p.hint?.a == i && !p.coach) arrow(o, if (v) (if (p.hint.b > 0) 2 else 0) else (if (p.hint.b > 0) 1 else 3), c * (.34f + .08f * b), Ink)
         }
     }
     if (p.coach && p.live) p.hint?.let { h -> val v = Slide.standing(l, h.a); val n = Slide.len(l, h.a); val x = if (v) l.extra[h.a * 4].toFloat() else s[h.a].toFloat(); val y = if (v) s[h.a].toFloat() else l.extra[h.a * 4 + 1].toFloat()
@@ -298,11 +298,11 @@ private fun DrawScope.mark(who: Int, c: Color, o: Offset, r: Float) {
         val w by animateFloatAsState(if (fed[i]) 1f else 0f, tween(220), label = "water")
         val mask = l.grid[i]; val role = Flow.role(l, Move(i))
         Canvas(Modifier.offset(cell * (i % l.w), cell * (i / l.w)).size(cell).press(p.live, tr("Pipe")) { p.onMove(Move(i)) }) {
-            val c = size.width; val g = c * .035f; val dark = Color(0xFF0B1A4D); val dry = Color(0xFF93A6E6)
+            val c = size.width; val g = c * .035f; val dark = Aha.shade(.6f); val dry = Color(0xFF93A6E6)
             brick(g, g, c - g * 2, c - g * 2.8f, if (p.duo) lerp(Aha.shade(.22f), Roles[role], .4f) else Aha.shade(.22f), c * .16f, c * .05f)
             fun pipes(k: Color, t: Float, e: PathEffect? = null) { for (d in 0..3) if (mask shr d and 1 == 1) drawLine(k, center, center + Offset(DX[d] * c * .47f, DY[d] * c * .47f), t, StrokeCap.Round, e) }
             rotate(a) {
-                pipes(dark, c * .32f); pipes(lerp(dry, Color(0xFF58E0FF), w), c * .22f)
+                pipes(dark, c * .29f); pipes(lerp(dry, Color(0xFF58E0FF), w), c * .22f)
                 if (w > .5f) pipes(Color.White.copy(.75f), c * .05f, PathEffect.dashPathEffect(floatArrayOf(c * .06f, c * .17f), -run * c * .23f))
                 if (i == l.extra[0]) { drawCircle(dark, c * .3f); drawCircle(Sun, c * (.22f + .03f * b)) }
                 else if (mask.countOneBits() == 1) { drawCircle(dark, c * .25f); drawCircle(lerp(dry, Rose, w), c * (.17f + .03f * w * b)) }

@@ -466,6 +466,7 @@ How to play|Comment jouer|Cómo se juega
 Got it!|Compris !|¡Entendido!
 Your turn now! Tap the bulb if you get stuck.|À toi maintenant ! Touche l'ampoule si tu es bloqué.|¡Ahora tú! Toca la bombilla si te atascas.
 Doors and plates|Portes et plaques|Puertas y placas
+Tip|Astuce|Pista
 The crate|La caisse|La caja
 Push, never pull|Pousser, jamais tirer|Empujar, nunca tirar
 The hole|Le trou|El hueco

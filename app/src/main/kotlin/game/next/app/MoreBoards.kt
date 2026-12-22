@@ -57,7 +57,7 @@ private fun DrawScope.digit(t: TextLayoutResult, o: Offset, c: Color) = drawText
                     rotate(lift * 5f * (if (i % 2 == 0) 1 else -1), Offset(size.width / 2, top + h)) {
                         if (p.duo) drawRoundRect(Roles[i % 2 + 1], Offset(x - w * .02f, top + h - r * .2f), Size(w * 1.04f, r * .9f), CornerRadius(r * .4f))
                         val glass = Path().apply { addRoundRect(RoundRect(Rect(x, top, x + w, top + h), CornerRadius(r * .3f), CornerRadius(r * .3f), CornerRadius(r), CornerRadius(r))) }
-                        drawPath(glass, Color.White.copy(.35f))
+                        drawPath(glass, Color.White.copy(.5f))
                         clipPath(glass) {
                             val surface = top + h - fill * u
                             for (j in 0 until l.h) if (fill > j && juice[j] > 0) {
@@ -113,10 +113,12 @@ private fun DrawScope.digit(t: TextLayoutResult, o: Offset, c: Color) = drawText
         }
     }
     Canvas(Modifier.fillMaxSize().then(drag).semantics { contentDescription = tr("Board. Drag the pieces onto it.") }) {
-        slab(ox - c * .2f, oy - c * .2f, l.w * c + c * .4f, l.h * c + c * .4f, Art.look.frame, c * .34f, c * .16f); drawRoundRect(Ink.tint(.1f), Offset(ox - c * .06f, oy - c * .06f), Size(l.w * c + c * .12f, l.h * c + c * .12f), CornerRadius(c * .22f))
-        for (i in l.grid.indices) square(ox + i % l.w * c, oy + i / l.w * c, c, Ink.tint(.24f), .05f)
+        slab(ox - c * .2f, oy - c * .2f, l.w * c + c * .4f, l.h * c + c * .4f, Art.look.frame, c * .34f, c * .16f); drawRoundRect(Sand.shade(.2f), Offset(ox - c * .06f, oy - c * .06f), Size(l.w * c + c * .12f, l.h * c + c * .12f), CornerRadius(c * .22f))
+        for (i in l.grid.indices) square(ox + i % l.w * c, oy + i / l.w * c, c, Sand, .05f)
+        // The pieces wait on a table of their own.
+        slab(width * .02f, height - tray + c * .08f, width * .96f, tray - c * .16f, Paper, c * .34f, c * .08f)
         for ((i, o) in held) spot(i, o).takeIf { it >= 0 && (it == p.s[i] || Fit.apply(l, p.s, Move(i, it)) != null) }?.let { t -> for (q in ps[i]) drawRoundRect(color(i).copy(.5f), Offset(ox + (t % l.w + q % l.w + .06f) * c, oy + (t / l.w + q / l.w + .06f) * c), Size(c * .88f, c * .88f), CornerRadius(c * .16f)) }
-        p.hint?.let { h -> if (h.b >= 0) for (q in ps[h.a]) drawRoundRect(Color.White.copy(.35f + .4f * b), Offset(ox + (h.b % l.w + q % l.w + .1f) * c, oy + (h.b / l.w + q / l.w + .1f) * c), Size(c * .8f, c * .8f), CornerRadius(c * .16f), style = Stroke(c * .08f)) }
+        p.hint?.let { h -> if (h.b >= 0) for (q in ps[h.a]) drawRoundRect(Ink.copy(.3f + .4f * b), Offset(ox + (h.b % l.w + q % l.w + .1f) * c, oy + (h.b / l.w + q / l.w + .1f) * c), Size(c * .8f, c * .8f), CornerRadius(c * .16f), style = Stroke(c * .08f)) }
         for (i in ps.indices.sortedBy { if (it in held) 2 else if (p.s[it] < 0) 1 else 0 }) {
             val o = pos[i].value; val z = c * zoom[i].value; val up = if (i in held) z * .22f else z * .1f; val k = color(i)
             val at = ps[i].map { Offset(o.x + it % l.w * z, o.y + it / l.w * z) }

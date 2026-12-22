@@ -46,7 +46,7 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
 /** The very first screen. The language of the phone comes first, but nobody is forced into it. */
 @Composable fun LanguageScreen(pick: (String) -> Unit) {
     var poke by remember { mutableIntStateOf(0) }; val all = remember { Lang.names.sortedBy { it.first != Lang.phone } }
-    SkyBars("stage"); Scene("stage")
+    SkyBars("land_0"); Scene("land_0")
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(24.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) { Hero(0, Huh, Modifier.size(150.dp, 200.dp), Offset(0f, 1f), poke = poke, tappable = true); Hero(1, Aha, Modifier.size(150.dp, 200.dp), Offset(0f, 1f), poke = poke, tappable = true) }
         Loud(tr("Choose your language"), 28, align = TextAlign.Center)
@@ -56,7 +56,7 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
 
 /** The player chooses how the whole game looks. */
 @Composable fun StyleScreen(save: Save, pick: (String) -> Unit, done: () -> Unit) {
-    SkyBars("stage"); Scene("stage", wash = Color.White.copy(.25f))
+    SkyBars("land_0"); Scene("land_0")
     Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(20.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
         Loud(tr("Pick your world"), 32, align = TextAlign.Center)
         ThemePick(Art.theme, pick, tall = 280.dp)

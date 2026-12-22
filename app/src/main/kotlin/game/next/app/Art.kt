@@ -70,7 +70,7 @@ fun DrawScope.bead(o: Offset, r: Float, c: Color) {
         Art[n]?.let { val k = max(size.width / it.width, size.height / it.height); picture(it, (size.width - it.width * k) / 2, (size.height - it.height * k) / 2, it.width * k, it.height * k) }
         if (wash != Color.Transparent) drawRect(wash)
     }
-    if (t != null) Canvas(m) { for (i in 0 until 16) {
+    if (t != null) Canvas(m) { for (i in 0 until 11) {
         val speed = 1 + i % 3; val v = (t.value * speed + i * .381f) % 1f; val x = size.width * ((i * .618f) % 1f) + sin(v * 9f + i) * 14.dp.toPx(); val y = size.height * (if (Art.glossy) 1 - v else v); val r = (2.5f + i % 4) * density; val a = sin(v * PI.toFloat())
         if (Art.glossy) { drawCircle(Color.White.copy(.3f * a), r * 1.5f, Offset(x, y)); drawCircle(Color.White.copy(.75f * a), r * .4f, Offset(x - r * .5f, y - r * .5f)) }
         else rotate(v * 700f + i * 50, Offset(x, y)) { drawOval(listOf(Rose, Sun, Paper)[i % 3].copy(.85f * a), Offset(x - r * 1.3f, y - r * .7f), Size(r * 2.6f, r * 1.4f)) }

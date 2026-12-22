@@ -35,7 +35,7 @@ val Roles get() = listOf(Ink, Huh, Aha)
 
 fun Color.shade(f: Float) = lerp(this, Color(0xFF120B2A), f)
 fun Color.tint(f: Float) = lerp(this, Color.White, f)
-val Color.ink get() = if (luminance() > .33f) Ink else Paper
+val Color.ink get() = if (luminance() > .4f) Ink else Color.White
 
 /** Every mechanic lives in its own colour. */
 val Kind.world: Color get() = when (this) {
@@ -180,6 +180,8 @@ fun DrawScope.hero(who: Int, c: Color, o: Offset, u: Float, look: Offset = Offse
             else -> {
                 white(); val q = e + look * er * .36f; drawCircle(Night, er * .6f, q); drawCircle(Color.White, er * .2f, q + Offset(-er * .2f, -er * .22f)); drawCircle(Color.White.copy(.7f), er * .09f, q + Offset(er * .2f, er * .2f))
                 if (open < 1f) clipRect(e.x - er * 1.1f, e.y - er * 1.1f, e.x + er * 1.1f, e.y - er * 1.1f + er * 2.2f * (1 - open)) { drawCircle(c.shade(.12f), er * 1.05f, e) }
+                // Closed eyes keep a line of lashes, so a blink never looks like a missing face.
+                if (open < .3f) drawArc(Night, 20f, 140f, false, e - Offset(er * .8f, er * .55f), Size(er * 1.6f, er * 1.1f), style = Stroke(k * .035f, cap = StrokeCap.Round))
             }
         }
         if (eyes == 1) drawCircle(Night, er * 1.18f, e, style = Stroke(k * .045f))
@@ -227,14 +229,14 @@ class Life { val blink = Animatable(0f); val turn = Animatable(0f); val hands = 
 }
 
 /** Living hero: it breathes, blinks, looks around, and jumps when poked. */
-@Composable fun Hero(who: Int, color: Color, m: Modifier = Modifier, look: Offset? = null, mood: Mood = Mood.CALM, hat: Int = 0, eyes: Int = 0, poke: Int = 0, tappable: Boolean = false) {
+@Composable fun Hero(who: Int, color: Color, m: Modifier = Modifier, look: Offset? = null, mood: Mood = Mood.CALM, hat: Int = 0, eyes: Int = 0, poke: Int = 0, tappable: Boolean = false, onTap: () -> Unit = {}) {
     val calm = LocalCalm.current; val feel = LocalFeel.current; var held by remember { mutableStateOf(false) }; val v = life(who, held)
     val hop = remember { Animatable(0f) }; var taps by remember { mutableIntStateOf(0) }
     LaunchedEffect(poke, taps, mood) { if (poke + taps > 0 || mood == Mood.HAPPY) try { held = true; hop.animateTo(1f, tween(170, easing = FastOutSlowInEasing)); hop.animateTo(0f, spring(.35f, 420f)); if (mood == Mood.HAPPY && !calm) repeat(5) { delay(420L + who * 130); hop.animateTo(.7f, tween(150, easing = FastOutSlowInEasing)); hop.animateTo(0f, spring(.4f, 420f)) } } finally { held = false } }
     val l = animateOffsetAsState(if (v.away) v.idle else look ?: v.idle, spring(stiffness = 300f), label = "look")
     val breathe = if (calm) null else rememberInfiniteTransition("b").animateFloat(0f, 1f, infiniteRepeatable(tween(1500 + who * 200, easing = FastOutSlowInEasing), RepeatMode.Reverse), "b")
     val src = remember { MutableInteractionSource() }
-    androidx.compose.foundation.Canvas(if (tappable) m.clickable(src, null, onClickLabel = tr("Say hi")) { taps++; feel.play("pad${3 + who * 2 + taps % 3}") } else m) {
+    androidx.compose.foundation.Canvas(if (tappable) m.clickable(src, null, onClickLabel = tr("Say hi")) { taps++; onTap(); feel.play("pad${3 + who * 2 + taps % 3}") } else m) {
         val u = min(size.width * .8f, size.height * .52f)
         // Read here, while drawing, so a breath never rebuilds the screen.
         val b = breathe?.value ?: 0f
