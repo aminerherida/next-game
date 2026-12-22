@@ -170,6 +170,8 @@ private val Gates get() = listOf(Ruby, Mint, Violet, Rose, Sun)
 
 private fun isOpen(l: Level, s: IntArray, c: Int) = if (l.kind == Kind.TEAM) Team.open(l, s, c) else Twins.open(l, s, c)
 
+/** The first two balls belong to the heroes and carry their marks; the others have shapes. */
+private fun DrawScope.badge(i: Int, c: Color, o: Offset, r: Float) = if (i < 2) mark(i, c, o, r * 1.25f) else shape(i, c, o, r * .8f)
 private fun DrawScope.mark(who: Int, c: Color, o: Offset, r: Float) {
     if (who == 1) drawLine(c, o - Offset(0f, r * .65f), o + Offset(0f, r * .1f), r * .32f, StrokeCap.Round)
     else drawPath(Path().apply {
@@ -209,12 +211,12 @@ private fun DrawScope.mark(who: Int, c: Color, o: Offset, r: Float) {
                     val q = l.extra[n + i]; val o = Offset((q % l.w + .5f) * c, (q / l.w + .5f) * c)
                     drawCircle(ShapeColors[i].copy(.25f), c * .4f, o)
                     drawCircle(ShapeColors[i], c * (.36f + if (p.s[i] == q) .06f * b else 0f), o, style = Stroke(c * .08f))
-                    shape(i, ShapeColors[i], o, c * .14f)
+                    badge(i, ShapeColors[i], o, c * .17f)
                 }
                 for (i in 0 until n) {
                     val o = Offset((pos[i].x + .5f) * c, (pos[i].y + .5f) * c); val k = ShapeColors[i]
                     drawCircle(Color.Black.copy(.24f), c * .33f, o + Offset(c * (.06f + t.x * .06f), c * (.12f + t.y * .06f)))
-                    bead(o - Offset(0f, c * .05f), c * .35f, k); shape(i, Color.White.copy(.9f), o - Offset(0f, c * .03f), c * .13f)
+                    bead(o - Offset(0f, c * .05f), c * .35f, k); badge(i, Color.White, o - Offset(0f, c * .04f), c * .19f)
                 }
                 for (i in l.grid.indices) if (l.grid[i] == 1) piece("wall_wood", i % l.w * c, i / l.w * c, c)
                 if (!p.coach) p.hint?.let { arrow(center + Offset(DX[it.a] * c * b * .3f, DY[it.a] * c * b * .3f), it.a, c * .8f, Ink.copy(.85f)) }

@@ -86,10 +86,11 @@ fun Modifier.plate(c: Color, r: Dp = 26.dp, depth: Dp = 5.dp) = drawBehind { sla
 
 /** Words written on a landscape: light, with a thick dark edge. */
 @Composable fun Loud(t: String, size: Int, m: Modifier = Modifier, color: Color = Color.White, align: TextAlign? = null, lines: Int = 9) = Box(m) {
-    val st = androidx.compose.ui.text.TextStyle(fontSize = size.sp, fontFamily = Display, fontWeight = androidx.compose.ui.text.font.FontWeight(900), lineHeight = (size * 1.1f).sp, letterSpacing = (-.03).em, textAlign = align ?: TextAlign.Unspecified)
-    val wide = with(androidx.compose.ui.platform.LocalDensity.current) { (size * .24f).sp.toPx() }; val edge = Ink
+    val f = remember(t, size) { Snug(t) }; val z = size * f.k
+    val st = androidx.compose.ui.text.TextStyle(fontSize = z.sp, fontFamily = Display, fontWeight = androidx.compose.ui.text.font.FontWeight(900), lineHeight = (z * 1.1f).sp, letterSpacing = (-.03).em, textAlign = align ?: TextAlign.Unspecified)
+    val wide = with(androidx.compose.ui.platform.LocalDensity.current) { (z * .24f).sp.toPx() }; val edge = Ink
     androidx.compose.material3.Text(t, if (align != null) Modifier.fillMaxWidth() else Modifier, edge, style = st.copy(drawStyle = Stroke(wide, join = StrokeJoin.Round), shadow = Shadow(edge, Offset(0f, wide * .45f), .1f)), maxLines = lines)
-    androidx.compose.material3.Text(t, if (align != null) Modifier.fillMaxWidth() else Modifier, color, style = st, maxLines = lines)
+    androidx.compose.material3.Text(t, if (align != null) Modifier.fillMaxWidth() else Modifier, color, style = st, maxLines = lines, onTextLayout = f::see)
 }
 
 /** Two little worlds side by side; the player lives in the one they tap. */
@@ -100,10 +101,12 @@ fun Modifier.plate(c: Color, r: Dp = 26.dp, depth: Dp = 5.dp) = drawBehind { sla
         Column(Modifier.weight(1f).graphicsLayer { scaleX = grow; scaleY = grow }.plate(if (on) Sun else Paper, 28.dp, 7.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
             .clickable(onClickLabel = tr(name)) { feel.play("open"); pick(id) }.padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Canvas(Modifier.fillMaxWidth().height(tall).clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp))) {
-                Art.of(id, "stage")?.let { val k = max(size.width / it.width, size.height / it.height * 1.05f); picture(it, (size.width - it.width * k) / 2, size.height * .8f - it.height * k * .565f, it.width * k, it.height * k) }
-                val u = size.width * .36f; for (q in 0..1) hero(q, Skins[q], Offset(size.width * (.33f + .34f * q), size.height * .8f - u * .66f), u, Offset(if (q == 0) .5f else -.5f, 0f), mood = if (on) Mood.HAPPY else Mood.CALM, world = id)
+                // The podium of the picture carries the heroes; the picture always covers the whole window.
+                val it = Art.of(id, "stage") ?: return@Canvas; val k = max(size.width / it.width, size.height / it.height) * 1.12f; val top = min(0f, size.height * .8f - it.height * k * .565f); val floor = top + it.height * k * .565f
+                picture(it, (size.width - it.width * k) / 2, top, it.width * k, it.height * k)
+                val u = size.width * .36f; for (q in 0..1) hero(q, Skins[q], Offset(size.width * (.33f + .34f * q), floor - u * .66f), u, Offset(if (q == 0) .5f else -.5f, 0f), mood = if (on) Mood.HAPPY else Mood.CALM, world = id)
             }
-            Row(Modifier.padding(6.dp, 10.dp, 6.dp, 8.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) { Big(tr(name), 15, Ink, lines = 1); if (on) Canvas(Modifier.size(18.dp)) { glyph(Glyph.CHECK, Ink) } }
+            Row(Modifier.padding(6.dp, 10.dp, 6.dp, 8.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) { Big(tr(name), 15, Ink, Modifier.weight(1f, false), TextAlign.Center, 2); if (on) Canvas(Modifier.size(18.dp)) { glyph(Glyph.CHECK, Ink) } }
         }
     }
 }

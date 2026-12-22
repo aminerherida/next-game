@@ -29,7 +29,7 @@ PY
 )
   if [ -n "$at" ]; then adb shell input tap $at; else echo "NOT FOUND $1" | tee -a out/taps.log; fi
 }
-adb logcat -c
+adb logcat -G 16M; adb logcat -c
 # The emulator speaks English: the first name in the list is the language of the phone.
 open "" 6; shot 00-language; tapon English; sleep 4; shot 00-style; tapon Candy; sleep 3; shot 00-style-candy; tapon Clay; sleep 2; tapon "This one!"; sleep 3; shot 00-hello
 tapon "Say hello"; sleep 3; shot 01-learn
@@ -84,7 +84,7 @@ open "--es route journey" 5; shot 73-journey-one-done
 open "--es route settings" 5; shot 74-settings-test
 for n in 5 10 337 1000; do open "--es route trip/$n/duo" 6; shot 75-trip-$n; done
 open "--es route trip/5/duo --ez auto true" 9; shot 76-trip-duo-won
-for g in fr es; do open "--es lang $g --es route journey" 5; shot 77-$g-journey; done; open "--es lang en --es route home" 4; shot 78-home
+open "--es lang en --es route home" 4; shot 78-home
 # Helping Hand at every difficulty, a pass used on the level one is stuck on, and the button that takes a push back.
 for d in 1 2 3 4 5; do open "--es route play/team-$d-2/duo" 5; shot 80-team-$d; done
 open "--es route trip/3/solo" 5; shot 81-trip-current; tapon "Skip this level"; sleep 2; shot 82-pass-question
@@ -92,16 +92,24 @@ tapon "Use a pass (3 left)"; sleep 3; shot 83-after-pass; open "--es route home"
 open "--es lang fr --es route trip/4/duo" 5; tapon "Passer ce niveau"; sleep 2; shot 85-fr-pass; open "--es lang en --es route next" 5; shot 86-next
 adb shell monkey -p $P --pct-syskeys 0 --throttle 50 -s 23 1500 > out/monkey4.log 2>&1; tail -2 out/monkey4.log
 open "--es route home" 5; adb shell input swipe 540 2000 540 400 300; adb shell input swipe 540 2000 540 900 600; sleep 3; shot 47-home-middle
-# Every screen in French and Spanish: longer words must still fit.
-for g in fr es; do
-  for r in language hello home duo me settings world/SLIDE world/SPOT play/echo-1-1/duo play/vault-2-1/duo play/clock-1-1/solo; do open "--es lang $g --es route $r" 5; shot 50-$g-${r//\//_}; done
-  open "--es lang $g --es route home" 4; for i in 1 2 3; do adb shell input swipe 540 2000 540 500 500; sleep 2; shot 51-$g-home-$i; done
-  open "--es lang $g --es route play/twins-1-2/duo --ez auto true" 9; shot 52-$g-won
+# The whole game in French, the language of its owner, with longer words; then the menus in Spanish.
+F="--es lang fr --es theme clay"
+for r in language style hello home duo me settings journey next; do open "$F --es route $r" 5; shot 50-fr-$r; done
+open "$F --es route home" 4; for i in 1 2 3 4 5; do adb shell input swipe 540 2000 540 500 500; sleep 2; shot 51-fr-home-$i; done
+open "$F --es route settings" 4; adb shell input swipe 540 2000 540 500 500; sleep 2; shot 51-fr-settings-2
+open "$F --es route me" 4; adb shell input swipe 540 2000 540 500 500; sleep 2; shot 51-fr-me-2
+for k in twins tilt slide pulse flow prism echo vault balance spot pour fit clock thread maze team; do
+  open "$F --es route play/$k-1-1/solo" 5; shot 52-fr-$k; open "$F --es route play/$k-2-1/duo" 5; shot 53-fr-$k-duo; open "$F --es route world/${k^^}" 4; shot 54-fr-$k-list
 done
+for n in 1 2 3 4 7 10 24 340; do open "$F --es route trip/$n/duo --ez teach true" 5; shot 55-fr-teach-$n; done
+open "$F --es route play/team-1-1/duo --ez auto true" 9; shot 56-fr-won
+open "$F --es route play/tilt-2-1/solo" 4; tapon Astuce; sleep 1; shot 56-fr-tip
+for r in language style hello home duo me settings journey; do open "--es lang es --es theme candy --es route $r" 5; shot 57-es-$r; done
+adb logcat -d | grep -o "CUT .*" | sort -u > out/cut.log
 # Change the language by hand in the settings, then restart: it must be remembered.
 open "--es lang en --es route settings" 5; tapon Français; sleep 6; shot 53-settings-tapped
 open "--es route settings" 5; shot 54-settings-restarted
-adb shell "am start -W -n $P/.MainActivity --es lang en" >/dev/null; sleep 2
+adb shell "am start -W -n $P/.MainActivity --es lang en --es theme clay" >/dev/null; sleep 2
 # Random fingers on every kind of board.
 for k in twins tilt slide pulse flow prism echo vault balance spot pour fit clock thread maze team; do
   open "--es route play/$k-2-2/$([ $((RANDOM % 2)) = 0 ] && echo duo || echo solo)" 4

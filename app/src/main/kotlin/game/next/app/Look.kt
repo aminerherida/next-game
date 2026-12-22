@@ -48,10 +48,17 @@ private fun face(id: Int, vararg w: Int) = FontFamily(w.map { Font(id, FontWeigh
 val Display = face(R.font.unbounded, 500, 700, 900)
 val Body = face(R.font.figtree, 500, 700, 900)
 
-@Composable fun Big(t: String, size: Int, color: Color, m: Modifier = Modifier, align: TextAlign? = null, lines: Int = 9) =
-    Text(t, m, color, fontSize = size.sp, fontFamily = Display, fontWeight = FontWeight(900), lineHeight = (size * 1.08f).sp, letterSpacing = (-.03).em, textAlign = align, maxLines = lines)
+/** Words that do not fit get smaller; they are never cut, neither at the end nor in the middle. */
+class Snug(val text: String) { var k by mutableFloatStateOf(1f)
+    fun see(r: TextLayoutResult) {
+        val split = (0 until r.lineCount - 1).any { val e = r.getLineEnd(it); e in 1 until text.length && text[e - 1].isLetter() && text[e].isLetter() }
+        if (r.hasVisualOverflow || split) { if (k > .55f) k -= .06f else if (BuildConfig.DEBUG) android.util.Log.w("NEXT", "CUT $text") }
+    }
+}
+@Composable fun Big(t: String, size: Int, color: Color, m: Modifier = Modifier, align: TextAlign? = null, lines: Int = 9) { val f = remember(t, size) { Snug(t) }
+    Text(t, m, color, fontSize = (size * f.k).sp, fontFamily = Display, fontWeight = FontWeight(900), lineHeight = (size * f.k * 1.08f).sp, letterSpacing = (-.03).em, textAlign = align, maxLines = lines, onTextLayout = f::see) }
 @Composable fun Small(t: String, color: Color, m: Modifier = Modifier, size: Int = 16, bold: Boolean = false, align: TextAlign? = null) =
-    Text(t, m, color, fontSize = size.sp, fontFamily = Body, fontWeight = FontWeight(if (bold) 700 else 500), lineHeight = (size * 1.3f).sp, textAlign = align)
+    Text(t, m, color, fontSize = size.sp, fontFamily = Body, fontWeight = FontWeight(if (bold) 700 else 500), lineHeight = (size * 1.3f).sp, textAlign = align, onTextLayout = { if (BuildConfig.DEBUG && it.hasVisualOverflow) android.util.Log.w("NEXT", "CUT $t") })
 
 /** Sounds and vibrations, both optional. */
 class Feel(c: Context) {

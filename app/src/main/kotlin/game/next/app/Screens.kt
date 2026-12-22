@@ -60,7 +60,7 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
     Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(20.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
         Loud(tr("Pick your world"), 32, align = TextAlign.Center)
         ThemePick(Art.theme, pick, tall = 280.dp)
-        Panel { Small(tr("You can change it later in Settings."), Ink, Modifier.fillMaxWidth(), 17, align = TextAlign.Center) }
+        Panel { Small(tr("You can switch worlds later in Settings."), Ink, Modifier.fillMaxWidth(), 17, align = TextAlign.Center) }
         KeyText(tr("This one!"), Huh, { if (save.theme.isEmpty()) pick(Art.theme); done() }, Modifier.fillMaxWidth(), 22)
     }
 }
