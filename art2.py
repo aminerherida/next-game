@@ -200,12 +200,12 @@ def chest():
 def logo():
     f = bpy.data.fonts.load('black.ttf')
     for i, (ch, k) in enumerate(zip('NEXT', (Skin[0], Gate[4], Skin[3], Skin[2]))):
-        x = (-1.98, -.7, .56, 1.9)[i]; z = .36 + (.1 if i % 2 else 0); lean = math.radians((-6, 4, -4, 7)[i])
+        x = (-1.98, -.72, .6, 1.88)[i]; z = .36 + (.1 if i % 2 else 0); lean = math.radians((-6, 4, -4, 7)[i])
         for grow, dy, kk, ex in ((.075, .1, Pale, .1), (0, 0, k, .2)):
             if ch == 'E':
                 # The font closes this letter too much: it is built from four bars instead.
                 c = bpy.data.curves.new('e', 'CURVE'); c.dimensions = '2D'; c.fill_mode = 'BOTH'; c.extrude = ex; c.offset = grow; c.bevel_depth = .05; c.bevel_resolution = 6
-                q = [(-.5, .05), (.5, .05), (.5, .33), (-.12, .33), (-.12, .45), (.42, .45), (.42, .69), (-.12, .69), (-.12, .81), (.5, .81), (.5, 1.09), (-.5, 1.09)]
+                q = [(-.45, .05), (.45, .05), (.45, .25), (-.1, .25), (-.1, .43), (.38, .43), (.38, .61), (-.1, .61), (-.1, .79), (.45, .79), (.45, .99), (-.45, .99)]
                 sp = c.splines.new('POLY'); sp.points.add(11); sp.use_cyclic_u = True
                 for w, v in zip(sp.points, q): w.co = (*v, 0, 1)
                 o = add(c, M(kk), (x, dy, z)); o.rotation_euler = (math.radians(88), lean, 0)
