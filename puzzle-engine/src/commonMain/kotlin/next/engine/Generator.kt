@@ -18,7 +18,6 @@ object Generator {
         Kind.POUR to "Happy Hour,Lemonade,Shaken,Bottoms Up,Soda Stream,No Spill,Refill,Two Sips,Fizz,Mixed Up,Last Call,Juice Bar,Brimful,Potion,Clear as Water",
         Kind.FIT to "Suitcase,Snug,Lunchbox,Tight Fit,Drawer,Shoehorn,Patchwork,Attic,Moving Van,Jigsaw,Squeeze In,Cupboard,Mosaic,Carry-on,Not an Inch",
         Kind.CLOCK to "Tick,Tock,Wind Up,Small Hours,Cogs,Overtime,Alarm,Half Past,Ratchet,Big Hand,Noon,Pendulum,Time Out,Rewind,High Noon",
-        Kind.HIDE to "Who's There?,Peekaboo,Boo!,Shy One,Under the Bed,Tiny Terror,Closet,Moon Guy,Gatecrasher,Grumpy,Night Visitor,Old Friend,Big Ears,Deep Sleeper,The Boss",
         Kind.THREAD to "First Stitch,Shoelace,Yarn,Needlework,Zigzag Stitch,Loose End,Spool,Sweater,Tangle,Long Yarn,Hem,Embroidery,Ball of Wool,Cat and Yarn,Last Stitch",
         Kind.MAZE to "Garden Gate,Left or Right,Breadcrumbs,Split Up,Which Way?,Dead End,Lost and Found,No Map,Round Trip,Far Apart,Getting Warmer,After Dark,Long Way Home,Heart of the Maze,Way Out",
         Kind.TEAM to "Heave Ho,Lend a Hand,Bridge Builders,Special Delivery,Mind the Gap,Thin Ice,Dead Weight,Handle with Care,No Way Back,Room for One,Leap of Faith,Chain of Favors,The Big Push,Burning Bridges,Home at Last",
@@ -35,7 +34,7 @@ object Generator {
         Kind.SPOT, Kind.ECHO, Kind.CLOCK, Kind.BALANCE -> 3
         Kind.MAZE -> listOf(4, 6, 8, 3, 3)[d - 1]
         Kind.TWINS -> listOf(4, 6, 12, 12, 10)[d - 1]
-        Kind.HIDE, Kind.VAULT -> listOf(3, 5, 12, 14, 14)[d - 1]
+        Kind.VAULT -> listOf(3, 5, 12, 14, 14)[d - 1]
         else -> listOf(4, 9, 20, 34, 42)[d - 1]
     }
 
@@ -76,7 +75,7 @@ object Generator {
                 Kind.TWINS -> twins(d, g); Kind.TILT -> tilt(d, g); Kind.SLIDE -> slide(d, g); Kind.PULSE -> pulse(d, g)
                 Kind.FLOW -> flow(d, g); Kind.PRISM -> prism(d, g); Kind.ECHO -> echo(d, g); Kind.VAULT -> vault(d, g)
                 Kind.BALANCE -> balance(d, g); Kind.SPOT -> spot(d, g)
-                Kind.POUR -> pour(d, g); Kind.FIT -> fit(d, g); Kind.CLOCK -> clock(d, g); Kind.HIDE -> hide(d, g); Kind.THREAD -> thread(d, g); Kind.MAZE -> maze(d, g); Kind.TEAM -> error("built by scripts/team")
+                Kind.POUR -> pour(d, g); Kind.FIT -> fit(d, g); Kind.CLOCK -> clock(d, g); Kind.THREAD -> thread(d, g); Kind.MAZE -> maze(d, g); Kind.TEAM -> error("built by scripts/team")
             } ?: continue
             if (best == null || x.quality > best.quality) best = x
             if (x.quality >= goal) return x
@@ -126,19 +125,6 @@ object Generator {
         val b = Clock.best(blank, s)!!
         return if (b.count { it > 0 } < 2 || b.indices.filter { b[it] > 0 }.map { it % 2 }.toSet().size < 2) null
         else Draft(w, 4, emptyList(), s.toList() + drags, b.flatMapIndexed { i, n -> List(n) { Move(i) } }, b.sum())
-    }
-
-    /** Little symmetrical creatures that can be found without a single guess. */
-    private fun hide(d: Int, g: Rng): Draft? {
-        val w = listOf(5, 5, 7, 7, 9)[d - 1]; val h = listOf(5, 6, 7, 8, 9)[d - 1]
-        val half = List(h) { y -> List(w / 2 + 1) { x -> if (g.int(10) < if (y in 1..h - 2 && x > 0) 7 else 4) 1 else 0 } }
-        val grid = half.flatMap { r -> List(w) { x -> r[if (x <= w / 2) x else w - 1 - x] } }
-        val l = Level("", Kind.HIDE, 1, "", w, h, grid, emptyList(), emptyList())
-        if ((0 until h).any { Hide.row(l, it).isEmpty() } || (0 until w).any { Hide.column(l, it).isEmpty() }) return null
-        val seen = hashSetOf(grid.indexOf(1)); val q = ArrayDeque(seen)
-        while (q.isNotEmpty()) { val c = q.removeFirst(); for (k in 0..3) { val x = c % w + DX[k]; val y = c / w + DY[k]; if (x in 0 until w && y in 0 until h && grid[y * w + x] == 1 && seen.add(y * w + x)) q.add(y * w + x) } }
-        if (seen.size != grid.sum() || grid.sum() * 100 / grid.size !in 45..78 || !Hide.fair(l)) return null
-        return Draft(w, h, grid, emptyList(), grid.indices.filter { grid[it] == 1 }.map { Move(it, 1) }, 0)
     }
 
     private fun thread(d: Int, g: Rng): Draft {

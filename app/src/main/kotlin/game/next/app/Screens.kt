@@ -161,15 +161,11 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
     Canvas(Modifier.size(20.dp)) { shape(3, Sun, center, size.width * .5f) }; Small(" $n", Paper, size = 16, bold = true)
 }
 
-/** The creature on the cover. It is not one of the levels, so it spoils nothing. */
-private val Boo = Level("boo", Kind.HIDE, 1, "", 7, 7, "0100010011111011111111111111101110100101000110110".map { it - '0' }, emptyList(), emptyList())
-
 /** Shows the real board of the first level, not a picture of it. */
 @Composable private fun Mini(l: Level, m: Modifier) = CompositionLocalProvider(LocalCalm provides true) {
     val s = remember(l.id) { l.kind.rules.initial(l).let { when (l.kind) {
         Kind.BALANCE -> IntArray(it.size) { i -> Balance.answers(l)[0][i] }
         Kind.THREAD, Kind.FIT -> l.solution.take(l.solution.size * 3 / 5).fold(it) { s, m -> l.kind.rules.apply(l, s, m) ?: s }
-        Kind.HIDE -> l.grid.toIntArray()
         else -> it
     } } }
     if (l.kind == Kind.VAULT || l.kind == Kind.BALANCE) BoxWithConstraints(m.clipToBounds(), Alignment.Center) {
@@ -182,7 +178,7 @@ private val Boo = Level("boo", Kind.HIDE, 1, "", 7, 7, "010001001111101111111111
     val all = remember(k) { g.levels.filter { it.kind == k } }; val done = all.count { it.id in save.stars }; val c = if (k == Kind.TWINS) Paper else k.world
     Toy(c, open, m.height(216.dp), 9.dp, 28.dp, label = tr(k.title)) {
         Column(Modifier.fillMaxSize().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (!ready) Spacer(Modifier.weight(1f)) else Mini(if (k == Kind.HIDE) Boo else all[if (k == Kind.TWINS || k == Kind.FLOW) 3.coerceAtMost(all.lastIndex) else 0], Modifier.fillMaxWidth().weight(1f))
+            if (!ready) Spacer(Modifier.weight(1f)) else Mini(all[if (k == Kind.TWINS || k == Kind.FLOW) 3.coerceAtMost(all.lastIndex) else 0], Modifier.fillMaxWidth().weight(1f))
             Row(Modifier.fillMaxWidth().padding(4.dp, 6.dp, 4.dp, 0.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Big(tr(k.title), 13, c.ink, Modifier.weight(1f), lines = 2); Small(" $done/${all.size}", c.ink, size = 14, bold = true) }
         }
     }
@@ -191,7 +187,7 @@ private val Boo = Level("boo", Kind.HIDE, 1, "", 7, 7, "010001001111101111111111
 @Composable fun WorldScreen(g: Game, save: Save, k: Kind, go: (String) -> Unit, back: () -> Unit) = Page(k.world) {
     val ink = k.world.ink; val all = remember(k) { g.levels.filter { it.kind == k } }; var duo by rememberSaveable { mutableStateOf(false) }
     Head(tr(k.title), ink, back)
-    Mini(if (k == Kind.HIDE) Boo else all[all.size / 2], Modifier.fillMaxWidth().height(250.dp))
+    Mini(all[all.size / 2], Modifier.fillMaxWidth().height(250.dp))
     Small(tr(if (duo) k.duo else k.rule), ink, size = 18)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { KeyText(tr("Solo"), if (!duo) Paper else k.world.shade(.18f), { duo = false }, size = 15); KeyText(tr("Duo"), if (duo) Paper else k.world.shade(.18f), { duo = true }, size = 15) }
     all.groupBy { it.difficulty }.forEach { (d, list) ->

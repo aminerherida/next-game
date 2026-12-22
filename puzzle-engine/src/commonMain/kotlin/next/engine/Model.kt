@@ -15,7 +15,6 @@ enum class Kind(val title: String, val rule: String, val duo: String) {
     POUR("Pour", "Pour until every glass holds a single color. Only matching colors mix.", "Each of you can only lift your own glasses."),
     FIT("Fit", "Drag the pieces onto the board and leave no gap.", "Half of the pieces are yours. The other half are not."),
     CLOCK("Clockwork", "Tap a wheel to turn it. It drags along the wheels shown below it. Point every arrow up.", "Each of you turns your own wheels, and annoys the other one."),
-    HIDE("Hide and Peek", "Numbers tell how many squares in a row are filled. Find who is hiding.", "Huh reads the rows. Aha reads the columns. Hold your cover to peek, then talk."),
     THREAD("Thread", "Pull one thread through every square and meet the numbers in order.", "Huh steps on orange, Aha steps on blue. Left, right, left, right!"),
     MAZE("Maze", "Get both of them out. A door shuts as soon as nobody stands on its plate, so plan who waits and who walks.", "One of you is Huh, the other is Aha. Look at the whole map and plan it out loud."),
     TEAM("Helping Hand", "Push crates onto plates or into holes, open doors for each other, and get both of them home.", "One of you is Huh, the other is Aha. One wrong push can spoil it, so talk first.");
@@ -30,7 +29,6 @@ data class Level(
 ) {
     val parSeconds: Int get() = when (kind) {
         Kind.VAULT, Kind.BALANCE -> 40 + 35 * difficulty
-        Kind.HIDE -> 25 * difficulty + w * h
         Kind.ECHO -> 10 + 5 * difficulty
         Kind.TEAM -> 40 + 50 * difficulty
         Kind.MAZE -> 30 + 60 * difficulty + solution.size / 2

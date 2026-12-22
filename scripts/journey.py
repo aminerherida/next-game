@@ -18,8 +18,8 @@ def check():
     sys.exit(bool(bad or twice or near or len(trip) < N))
 if 'check' in sys.argv: check()
 R = random.Random(2026)
-# One new rule at a time, further and further apart. The weaker games (spot, echo, clock, balance) are left out.
-since = dict(tilt=1, pour=2, slide=3, team=4, pulse=6, twins=7, flow=9, prism=12, thread=16, maze=20, fit=25, hide=33, vault=43)
+# One new rule at a time, further and further apart. The weaker games (spot, echo, clock, balance, vault) are left out.
+since = dict(tilt=1, pour=2, slide=3, team=4, pulse=6, twins=7, flow=9, prism=12, thread=16, maze=20, fit=25)
 curve = [(1, 1.0), (8, 1.9), (40, 3.0), (170, 4.0), (520, 5.0), (N, 6.0)]
 def goal(n):
     for (a, x), (b, y) in zip(curve, curve[1:]):

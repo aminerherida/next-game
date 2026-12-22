@@ -208,21 +208,6 @@ Pendulum|Balancier|Péndulo
 Time Out|Temps mort|Tiempo muerto
 Rewind|Rembobine|Rebobina
 High Noon|Midi pile|Las doce en punto
-Who's There?|Qui est là ?|¿Quién es?
-Peekaboo|Coucou !|Cucú
-Boo!|Bouh !|¡Bu!
-Shy One|Grand timide|Timidez
-Under the Bed|Sous le lit|Bajo la cama
-Tiny Terror|Petite terreur|Pequeño terror
-Closet|Placard à monstre|Armario
-Moon Guy|Homme de la Lune|El de la Luna
-Gatecrasher|Pique-assiette|Intruso
-Grumpy|Ronchon|Cascarrabias
-Night Visitor|Visite de nuit|Visita nocturna
-Old Friend|Vieil ami|Viejo amigo
-Big Ears|Grandes oreilles|Orejotas
-Deep Sleeper|Gros dormeur|Sueño profundo
-The Boss|Le boss|El jefe
 Garden Gate|La porte du jardin|La puerta del jardín
 Left or Right|Gauche ou droite|Izquierda o derecha
 Breadcrumbs|Miettes de pain|Migas de pan
@@ -292,9 +277,6 @@ Half of the pieces are yours. The other half are not.|La moitié des pièces est
 Clockwork|Engrenages|Relojería
 Tap a wheel to turn it. It drags along the wheels shown below it. Point every arrow up.|Touche une roue pour la tourner. Elle entraîne celles dessinées en dessous. Mets toutes les flèches vers le haut.|Toca una rueda para girarla. Arrastra a las que se ven debajo. Pon todas las flechas hacia arriba.
 Each of you turns your own wheels, and annoys the other one.|Chacun tourne ses roues, et embête l'autre.|Cada uno gira sus ruedas y fastidia al otro.
-Hide and Peek|Cache-cache|Escondite
-Numbers tell how many squares in a row are filled. Find who is hiding.|Les nombres disent combien de cases se suivent. Trouve qui se cache.|Los números dicen cuántas casillas van seguidas. Descubre quién se esconde.
-Huh reads the rows. Aha reads the columns. Hold your cover to peek, then talk.|Huh lit les lignes. Aha lit les colonnes. Appuie sur ton cache pour regarder, puis parlez.|Huh lee las filas. Aha lee las columnas. Mantén pulsada tu tapa para mirar y luego hablad.
 Thread|Le fil|El hilo
 Pull one thread through every square and meet the numbers in order.|Tire un seul fil par toutes les cases, en suivant l'ordre des nombres.|Pasa un solo hilo por todas las casillas, siguiendo el orden de los números.
 Huh steps on orange, Aha steps on blue. Left, right, left, right!|Huh marche sur l'orange, Aha sur le bleu. Gauche, droite, gauche, droite !|Huh pisa el naranja, Aha el azul. ¡Izquierda, derecha, izquierda, derecha!
@@ -311,7 +293,6 @@ Pick one color and compare only its marks. Then the next color.|Choisis une coul
 Empty one glass completely first. A free glass is worth gold.|Vide d'abord un verre entier. Un verre libre vaut de l'or.|Vacía primero un vaso entero. Un vaso libre vale oro.
 Start with the corners and the awkward pieces. Keep the easy ones for last.|Commence par les coins et les pièces bizarres. Garde les faciles pour la fin.|Empieza por las esquinas y las piezas raras. Deja las fáciles para el final.
 The order never matters. Find a wheel that only one other wheel can move.|L'ordre ne compte pas. Cherche une roue qu'une seule autre roue peut bouger.|El orden no importa. Busca una rueda que solo otra pueda mover.
-Start with the biggest number. Its middle squares are filled wherever it sits.|Commence par le plus grand nombre. Ses cases du milieu sont toujours remplies.|Empieza por el número más grande. Sus casillas del centro siempre van llenas.
 Corners have only two ways in and out. Never leave a square alone behind you.|Dans un coin, il n'y a que deux passages. Ne laisse jamais une case seule derrière toi.|Las esquinas solo tienen dos pasos. Nunca dejes una casilla sola atrás.
 Next time I'll show you a move, for one star.|La prochaine fois, je te montre un coup, contre une étoile.|La próxima vez te enseño una jugada, a cambio de una estrella.
 This one is a dead end. Start over, it's free!|C'est une impasse. Recommence, c'est gratuit !|Es un callejón sin salida. Empieza de nuevo, ¡es gratis!
@@ -475,6 +456,4 @@ Tile|Tuile|Ficha
 Glass {0}|Verre {0}|Vaso {0}
 Board. Drag the pieces onto it.|Plateau. Fais glisser les pièces dessus.|Tablero. Arrastra las piezas encima.
 Wheel {0}|Roue {0}|Rueda {0}
-Grid. Tap to fill, tap again to cross out, drag to paint.|Grille. Touche pour remplir, encore pour barrer, glisse pour peindre.|Cuadrícula. Toca para rellenar, otra vez para tachar, arrastra para pintar.
-Hold to peek|Appuie pour regarder|Mantén para mirar
 Grid. Drag from number 1.|Grille. Fais glisser depuis le numéro 1.|Cuadrícula. Arrastra desde el número 1.

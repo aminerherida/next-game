@@ -41,7 +41,6 @@ private fun tip(k: Kind) = when (k) {
     Kind.POUR -> "Empty one glass completely first. A free glass is worth gold."
     Kind.FIT -> "Start with the corners and the awkward pieces. Keep the easy ones for last."
     Kind.CLOCK -> "The order never matters. Find a wheel that only one other wheel can move."
-    Kind.HIDE -> "Start with the biggest number. Its middle squares are filled wherever it sits."
     Kind.THREAD -> "Corners have only two ways in and out. Never leave a square alone behind you."
 }
 

@@ -118,40 +118,6 @@ object Clock : Rules {
     override fun next(l: Level, s: IntArray) = best(l, s)?.indexOfFirst { it > 0 }?.takeIf { it >= 0 }?.let { Move(it) }
 }
 
-/** Grid: the hidden picture. State: 0 unknown, 1 filled, 2 crossed out. Move(cell, value). */
-object Hide : Rules {
-    fun runs(v: List<Int>): List<Int> { val r = ArrayList<Int>(); var n = 0; for (x in v + 0) if (x == 1) n++ else if (n > 0) { r += n; n = 0 }; return r }
-    private fun lines(l: Level) = (0 until l.h).map { y -> List(l.w) { y * l.w + it } } + (0 until l.w).map { x -> List(l.h) { it * l.w + x } }
-    fun row(l: Level, y: Int) = runs(List(l.w) { l.grid[y * l.w + it] })
-    fun column(l: Level, x: Int) = runs(List(l.h) { l.grid[it * l.w + x] })
-    /** What a single line proves, given what is already known. */
-    private fun prove(l: Level, line: List<Int>, s: IntArray): List<Int> {
-        val clue = runs(line.map { l.grid[it] }); var yes = -1; var no = -1
-        for (set in 0 until (1 shl line.size)) {
-            val v = line.indices.map { set shr it and 1 }
-            if (line.indices.any { s[line[it]] != 0 && (s[line[it]] == 1) != (v[it] == 1) } || runs(v) != clue) continue
-            yes = yes and set; no = no and set.inv()
-        }
-        return line.indices.map { if (yes shr it and 1 == 1) 1 else if (no shr it and 1 == 1) 2 else 0 }
-    }
-    /** True when every cell can be proven line by line, so nobody ever has to guess. */
-    fun fair(l: Level): Boolean {
-        val s = IntArray(l.w * l.h); val lines = lines(l); var moved = true
-        while (moved) { moved = false; for (q in lines) prove(l, q, s).forEachIndexed { i, v -> if (v != 0 && s[q[i]] == 0) { s[q[i]] = v; moved = true } } }
-        return s.all { it != 0 }
-    }
-    override fun initial(l: Level) = IntArray(l.w * l.h)
-    override fun apply(l: Level, s: IntArray, m: Move) = if (m.a !in s.indices || m.b !in 0..2 || s[m.a] == m.b) null else s.copyOf().also { it[m.a] = m.b }
-    override fun solved(l: Level, s: IntArray) = s.indices.all { (s[it] == 1) == (l.grid[it] == 1) }
-    override fun moves(l: Level, s: IntArray) = s.indices.flatMap { c -> (0..2).map { Move(c, it) } }
-    override fun role(l: Level, m: Move) = 0
-    override fun next(l: Level, s: IntArray): Move? {
-        s.indices.firstOrNull { s[it] != 0 && (s[it] == 1) != (l.grid[it] == 1) }?.let { return Move(it, if (l.grid[it] == 1) 1 else 2) }
-        val known = lines(l).flatMap { q -> prove(l, q, s).mapIndexed { i, v -> Move(q[i], v) } }.filter { it.b != 0 && s[it.a] == 0 }
-        return known.firstOrNull { it.b == 1 } ?: known.firstOrNull() ?: s.indices.firstOrNull { l.grid[it] == 1 && s[it] == 0 }?.let { Move(it, 1) }
-    }
-}
-
 /** Extra: numbered beads in order. State: the thread, cell by cell. Move(cell) grows the thread, or cuts it back. */
 object Thread : Rules {
     override fun initial(l: Level) = intArrayOf(l.extra[0])

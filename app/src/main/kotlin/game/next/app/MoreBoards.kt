@@ -160,60 +160,6 @@ private fun DrawScope.digit(t: TextLayoutResult, o: Offset, c: Color) = drawText
     }
 }
 
-@Composable internal fun HideBoard(p: Play, m: Modifier) = BoxWithConstraints(m, Alignment.Center) {
-    val l = p.l; val rows = remember(l.id) { List(l.h) { Hide.row(l, it).ifEmpty { listOf(0) } } }; val cols = remember(l.id) { List(l.w) { Hide.column(l, it).ifEmpty { listOf(0) } } }
-    val left = max(1.6f, rows.maxOf { it.size } * .62f + .3f); val top = max(1.4f, cols.maxOf { it.size } * .72f + .3f); val b by beat()
-    val c = minOf(constraints.maxWidth * .98f / (l.w + left), constraints.maxHeight * .96f / (l.h + top), with(LocalDensity.current) { 58.dp.toPx() })
-    val num = digits(c * .42f); val now by rememberUpdatedState(p); val d = LocalDensity.current; val shown = p.won || !p.live
-    val fills = l.grid.indices.map { animateFloatAsState(if (p.s[it] == 1) 1f else 0f, spring(.5f, 600f), label = "cell") }
-    val wake by animateFloatAsState(if (shown) 1f else 0f, spring(.45f, 200f), label = "wake")
-    val paint = if (!p.live) Modifier else Modifier.pointerInput(l.id, c) {
-        fun cell(o: Offset): Int { val x = floor(o.x / c - left).toInt(); val y = floor(o.y / c - top).toInt(); return if (x in 0 until l.w && y in 0 until l.h) y * l.w + x else -1 }
-        awaitEachGesture {
-            val f = awaitFirstDown(); val i = cell(f.position); if (i < 0) return@awaitEachGesture
-            // The first square decides: fill, cross out or clean. Dragging paints the same thing.
-            val brush = (now.s[i] + 1) % 3; now.onMove(Move(i, brush)); f.consume(); var last = i
-            while (true) { val e = awaitPointerEvent().changes.firstOrNull { it.id == f.id } ?: break; if (!e.pressed) break; val q = cell(e.position); if (q >= 0 && q != last) { last = q; if (now.s[q] != brush && (brush == 0 || now.s[q] == 0)) now.onMove(Move(q, brush)) }; e.consume() }
-        }
-    }
-    val w = with(d) { ((l.w + left) * c).toDp() }; val h = with(d) { ((l.h + top) * c).toDp() }
-    Box(Modifier.size(w, h)) {
-        Canvas(Modifier.fillMaxSize().then(paint).semantics { contentDescription = tr("Grid. Tap to fill, tap again to cross out, drag to paint.") }) {
-            val o = Offset(left * c, top * c)
-            for (y in 0 until l.h) { val ok = Hide.runs(List(l.w) { p.s[y * l.w + it] }) == Hide.row(l, y); drawRoundRect(Color.White.copy(if (ok) .06f else .16f), Offset(0f, o.y + (y + .05f) * c), Size(o.x - c * .1f, c * .9f), CornerRadius(c * .25f))
-                rows[y].forEachIndexed { j, n -> digit(num[n], Offset(o.x - c * (.45f + (rows[y].size - 1 - j) * .6f), o.y + (y + .5f) * c), if (ok) Color.White.copy(.35f) else Color.White) } }
-            for (x in 0 until l.w) { val ok = Hide.runs(List(l.h) { p.s[it * l.w + x] }) == Hide.column(l, x); drawRoundRect(Color.White.copy(if (ok) .06f else .16f), Offset(o.x + (x + .05f) * c, 0f), Size(c * .9f, o.y - c * .1f), CornerRadius(c * .25f))
-                cols[x].forEachIndexed { j, n -> digit(num[n], Offset(o.x + (x + .5f) * c, o.y - c * (.48f + (cols[x].size - 1 - j) * .7f)), if (ok) Color.White.copy(.35f) else Color.White) } }
-            for (i in l.grid.indices) {
-                val a = o + Offset(i % l.w * c, i / l.w * c); val f = fills[i].value
-                if (wake < .9f) drawRoundRect(Color(0xFF331266).copy(1 - wake.coerceIn(0f, 1f)), a + Offset(c * .04f, c * .04f), Size(c * .92f, c * .92f), CornerRadius(c * .18f))
-                if (p.s[i] == 2 && !shown) { val k = Color.White.copy(.45f); drawLine(k, a + Offset(c * .36f, c * .36f), a + Offset(c * .64f, c * .64f), c * .08f, StrokeCap.Round); drawLine(k, a + Offset(c * .64f, c * .36f), a + Offset(c * .36f, c * .64f), c * .08f, StrokeCap.Round) }
-                if (f > .01f) { val g = c * (.5f - f * (.46f + .06f * wake)); drawRoundRect(lerp(Sun, Mint, wake.coerceIn(0f, 1f)), a + Offset(g, g), Size(c - g * 2, c - g * 2), CornerRadius(c * .18f * (1 - wake * .7f).coerceAtLeast(0f))) }
-            }
-            if (wake > .02f) {
-                // The creature opens its eyes on the first pair of squares that can carry them.
-                val y = (l.h / 5 until l.h).firstOrNull { l.grid[it * l.w + l.w / 2 - 1] == 1 } ?: 0; val r = c * .42f * wake
-                for (side in listOf(-1, 1)) { val e = o + Offset((l.w / 2f + side * .95f) * c, (y + .5f) * c); drawCircle(Color.White, r, e); drawCircle(Ink, r * .5f, e + Offset(r * .3f * (b - .5f) * 2, 0f)) }
-                drawArc(Ink, 10f, 160f, false, o + Offset((l.w / 2f - .5f) * c, (y + .95f) * c), Size(c, c * .5f), style = Stroke(c * .1f * wake, cap = StrokeCap.Round))
-            }
-            p.hint?.let { if (it.a >= 0) drawRoundRect(Color.White, o + Offset(it.a % l.w * c, it.a / l.w * c), Size(c, c), CornerRadius(c * .2f), style = Stroke(c * (.08f + .06f * b))) }
-        }
-        if (p.duo && p.live) {
-            fun px(v: Float) = with(d) { v.toDp() }
-            Cover(1, Modifier.offset(0.dp, px(top * c)).size(px(left * c - c * .1f), px(l.h * c)))
-            Cover(2, Modifier.offset(px(left * c), 0.dp).size(px(l.w * c), px(top * c - c * .1f)))
-        }
-    }
-}
-
-/** A screen between two players: only its owner lifts it. */
-@Composable private fun Cover(owner: Int, m: Modifier) {
-    var held by remember { mutableStateOf(false) }; val a by animateFloatAsState(if (held) 0f else 1f, tween(130), label = "cover")
-    Canvas(m.semantics { contentDescription = tr("Hold to peek") }.pointerInput(Unit) { detectTapGestures(onPress = { held = true; tryAwaitRelease(); held = false }) }) {
-        if (a > 0f) { drawRoundRect(Roles[owner].copy(a), cornerRadius = CornerRadius(14.dp.toPx())); hero(owner - 1, Color.White.copy(a), center, min(size.width * .6f, size.height * .42f), look = Offset(0f, .8f)) }
-    }
-}
-
 @Composable internal fun ThreadBoard(p: Play, m: Modifier) = Grid(p.l.w, p.l.h, m, 16.dp, 82.dp) { cell ->
     val l = p.l; val c = with(LocalDensity.current) { cell.toPx() }; val num = digits(c * .34f); val b by beat(); val now by rememberUpdatedState(p); val yarn = Ruby
     val grow = remember(l.id) { Animatable(1f) }; LaunchedEffect(p.s.size) { grow.snapTo(0f); grow.animateTo(1f, tween(110)) }

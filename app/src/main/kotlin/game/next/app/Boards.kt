@@ -39,7 +39,6 @@ class Play(
     Kind.POUR -> PourBoard(p, m)
     Kind.FIT -> FitBoard(p, m)
     Kind.CLOCK -> ClockBoard(p, m)
-    Kind.HIDE -> HideBoard(p, m)
     Kind.THREAD -> ThreadBoard(p, m)
 }
 
