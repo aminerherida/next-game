@@ -6,6 +6,10 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
@@ -74,13 +78,17 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
                         Board(Play(FirstLevel, s, !won, won = won) { m -> Twins.apply(FirstLevel, s, m)?.let { s = it; feel.play("move"); true } ?: false }, Modifier.weight(1f).fillMaxWidth())
                         KeyText(if (won) tr("Next?!") else tr("Skip"), if (won) Aha else Paper, { step = 2 }, Modifier.fillMaxWidth(), if (won) 22 else 16)
                     }
-                    else -> {
-                        Pair(Save(), 120.dp, if (name.isBlank()) Mood.CALM else Mood.HAPPY)
+                    // The keyboard takes half of the screen: the heroes shrink or leave, the button never does.
+                    else -> BoxWithConstraints(Modifier.fillMaxSize()) { val room = maxHeight
+                      Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Arrangement.spacedBy(16.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+                        if (room > 330.dp) Pair(Save(), if (room > 430.dp) 120.dp else 64.dp, if (name.isBlank()) Mood.CALM else Mood.HAPPY)
                         Big(tr("What do your friends call you?"), 28, Ink, align = TextAlign.Center)
                         BasicTextField(name, { name = it.take(14).replace("\n", "") }, Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Paper).padding(20.dp), singleLine = true,
+                            keyboardOptions = KeyboardOptions(KeyboardCapitalization.Words, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { done(name) },
                             textStyle = TextStyle(Ink, 24.sp, FontWeight(700), fontFamily = Display, textAlign = TextAlign.Center), cursorBrush = SolidColor(Huh),
                             decorationBox = { f -> Box(Modifier.fillMaxWidth(), Alignment.Center) { if (name.isEmpty()) Small(tr("A nickname, not your full name"), Ink.copy(.6f), size = 17); f() } })
                         KeyText(tr("Let's play"), Huh, { done(name) }, Modifier.fillMaxWidth(), 22)
+                      }
                     }
                 }
             }

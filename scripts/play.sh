@@ -20,6 +20,11 @@ adb logcat -c
 open "" 6; shot 00-language
 adb shell input tap 540 1700; sleep 3; shot 00-hello
 adb shell input tap 540 1790; sleep 3; shot 01-learn
+# The nickname with the keyboard open, on this screen then on a small one.
+adb shell settings put secure show_ime_with_hard_keyboard 1
+adb shell input tap 540 2190; sleep 3; shot 05-name; adb shell input tap 540 1350; sleep 4; shot 06-name-keyboard; adb shell input text Mina; sleep 2; shot 07-name-typed
+adb shell wm size 1080x1920; adb shell wm density 480; sleep 6; shot 08-name-small; adb shell input tap 540 700; sleep 3; shot 09-name-small-keyboard
+adb shell wm size reset; adb shell wm density reset; adb shell settings put secure show_ime_with_hard_keyboard 0; sleep 3
 for r in home duo me settings; do open "--es route $r"; shot 02-$r; done
 open "--es route home" 3; adb shell input swipe 540 1900 540 500 400; sleep 2; shot 03-home-down
 adb logcat -d | grep "Displayed $P" > out/start.log
