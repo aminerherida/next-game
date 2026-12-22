@@ -78,9 +78,9 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
 
 @Composable fun HomeScreen(g: Game, save: Save, go: (String) -> Unit) = Page(Sun) {
     var poke by remember { mutableIntStateOf(0) }; val next = remember(save.stars) { g.after(null) }; val daily = remember(g.today) { g.daily() }; val doneToday = save.lastDaily == g.today
-    // The ten real boards arrive one by one, so the screen itself opens at once.
+    // The real boards arrive one by one, so the screen itself opens at once.
     var boards by rememberSaveable { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) { delay(250); while (boards < 10) { boards++; withFrameNanos {}; withFrameNanos {} }; poke++ }
+    LaunchedEffect(Unit) { delay(250); while (boards < Kind.entries.size) { boards++; withFrameNanos {}; withFrameNanos {} }; poke++ }
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Small("Hi ${save.name}", Ink, size = 18, bold = true)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { Stars1(save.total); IconKey(Glyph.GEAR, Paper, "Settings", { go("settings") }, size = 46.dp) }
@@ -119,7 +119,7 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
                 Small("${300 - save.xp % 300} XP to go", Ink, size = 14, bold = true) }
         }
     }
-    Big("Ten ways to get stuck", 22, Ink, Modifier.padding(top = 8.dp))
+    Big("Fifteen ways to get stuck", 22, Ink, Modifier.padding(top = 8.dp))
     Kind.entries.chunked(2).forEach { row -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) { row.forEach { WorldTile(g, save, it, boards > it.ordinal, Modifier.weight(1f)) { go("world/${it.name}") } } } }
     Spacer(Modifier.height(20.dp))
 }
@@ -128,9 +128,17 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
     Canvas(Modifier.size(20.dp)) { shape(3, Sun, center, size.width * .5f) }; Small(" $n", Paper, size = 16, bold = true)
 }
 
+/** The creature on the cover. It is not one of the levels, so it spoils nothing. */
+private val Boo = Level("boo", Kind.HIDE, 1, "", 7, 7, "0100010011111011010111111111101111100101010100010".map { it - '0' }, emptyList(), emptyList())
+
 /** Shows the real board of the first level, not a picture of it. */
 @Composable private fun Mini(l: Level, m: Modifier) = CompositionLocalProvider(LocalCalm provides true) {
-    val s = remember(l.id) { l.kind.rules.initial(l).let { if (l.kind == Kind.BALANCE) IntArray(it.size) { i -> Balance.answers(l)[0][i] } else it } }
+    val s = remember(l.id) { l.kind.rules.initial(l).let { when (l.kind) {
+        Kind.BALANCE -> IntArray(it.size) { i -> Balance.answers(l)[0][i] }
+        Kind.THREAD, Kind.FIT -> l.solution.take(l.solution.size * 3 / 5).fold(it) { s, m -> l.kind.rules.apply(l, s, m) ?: s }
+        Kind.HIDE -> l.grid.toIntArray()
+        else -> it
+    } } }
     Box(m.clipToBounds()) { Board(Play(l, s, false), Modifier.fillMaxSize().padding(bottom = 8.dp)) }
 }
 
@@ -138,7 +146,7 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
     val all = remember(k) { g.levels.filter { it.kind == k } }; val done = all.count { it.id in save.stars }; val c = if (k == Kind.TWINS) Paper else k.world
     Toy(c, open, m.height(216.dp), 9.dp, 28.dp, label = k.title) {
         Column(Modifier.fillMaxSize().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (!ready) Spacer(Modifier.weight(1f)) else Mini(all[if (k == Kind.TWINS || k == Kind.FLOW) 3.coerceAtMost(all.lastIndex) else 0], Modifier.fillMaxWidth().weight(1f))
+            if (!ready) Spacer(Modifier.weight(1f)) else Mini(if (k == Kind.HIDE) Boo else all[if (k == Kind.TWINS || k == Kind.FLOW) 3.coerceAtMost(all.lastIndex) else 0], Modifier.fillMaxWidth().weight(1f))
             Row(Modifier.fillMaxWidth().padding(4.dp, 6.dp, 4.dp, 0.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Big(k.title, 13, c.ink, Modifier.weight(1f), lines = 2); Small("$done/${all.size}", c.ink, size = 14, bold = true) }
         }
     }
@@ -147,7 +155,7 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
 @Composable fun WorldScreen(g: Game, save: Save, k: Kind, go: (String) -> Unit, back: () -> Unit) = Page(k.world) {
     val ink = k.world.ink; val all = remember(k) { g.levels.filter { it.kind == k } }; var duo by rememberSaveable { mutableStateOf(false) }
     Head(k.title, ink, back)
-    Mini(all[all.size / 2], Modifier.fillMaxWidth().height(250.dp))
+    Mini(if (k == Kind.HIDE) Boo else all[all.size / 2], Modifier.fillMaxWidth().height(250.dp))
     Small(if (duo) k.duo else k.rule, ink, size = 18)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { KeyText("Solo", if (!duo) Paper else k.world.shade(.18f), { duo = false }, size = 15); KeyText("Duo", if (duo) Paper else k.world.shade(.18f), { duo = true }, size = 15) }
     all.groupBy { it.difficulty }.forEach { (d, list) ->
@@ -206,7 +214,7 @@ private val SkinAt = listOf(0, 0, 4, 10, 18, 28, 40, 55); private val HatAt = li
     Big("Badges", 22, Ink, Modifier.padding(top = 8.dp))
     val kinds = save.stars.keys.map { it.substringBefore("-") }.toSet().size
     listOf(
-        Triple("First Aha", "Solve your first puzzle", save.stars.isNotEmpty()), Triple("Curious", "Try all ten kinds of puzzle", kinds == 10), Triple("Better Together", "Win 5 games as a duo", save.duoWins >= 5),
+        Triple("First Aha", "Solve your first puzzle", save.stars.isNotEmpty()), Triple("Curious", "Try every kind of puzzle", kinds == Kind.entries.size), Triple("Better Together", "Win 5 games as a duo", save.duoWins >= 5),
         Triple("Regular", "Play the daily 3 days in a row", save.streak >= 3), Triple("Spotless", "Get 3 stars on 15 levels", save.stars.values.count { it == 3 } >= 15), Triple("Big Brain", "Solve a Master level", save.stars.keys.any { "-5-" in it }),
     ).forEachIndexed { i, (t, d, on) -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(if (on) Paper else Color.White.copy(.28f)).padding(14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Canvas(Modifier.size(46.dp)) { drawCircle(if (on) Ink else Ink.copy(.2f)); shape(i, if (on) ShapeColors[i] else Color.White.copy(.5f), center, size.width * .28f) }

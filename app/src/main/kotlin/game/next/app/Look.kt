@@ -39,6 +39,7 @@ val Kind.world: Color get() = when (this) {
     Kind.TWINS -> Sun; Kind.TILT -> Color(0xFF12966F); Kind.SLIDE -> Color(0xFFFF7A3D); Kind.PULSE -> Color(0xFF231C48)
     Kind.FLOW -> Color(0xFF2B55F0); Kind.PRISM -> Color(0xFF571238); Kind.ECHO -> Rose; Kind.VAULT -> Color(0xFF0E5552)
     Kind.BALANCE -> Color(0xFFE9CF9A); Kind.SPOT -> Color(0xFFD93247)
+    Kind.POUR -> Color(0xFFB79CFF); Kind.FIT -> Color(0xFFB5DB3F); Kind.CLOCK -> Color(0xFF8A3E1F); Kind.HIDE -> Color(0xFF4A1E8C); Kind.THREAD -> Color(0xFFA9DEFF)
 }
 
 @OptIn(ExperimentalTextApi::class)

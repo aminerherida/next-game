@@ -11,7 +11,7 @@ for r in home duo me settings; do open "--es route $r"; shot 02-$r; done
 open "--es route home" 3; adb shell input swipe 540 1900 540 500 400; sleep 2; shot 03-home-down
 adb logcat -d | grep "Displayed $P" > out/start.log
 open "--es route world/FLOW"; shot 04-world
-for k in twins tilt slide pulse flow prism echo vault balance spot; do
+for k in twins tilt slide pulse flow prism echo vault balance spot pour fit clock hide thread; do
   open "--es route play/$k-3-1/solo" 8; shot 10-$k
   open "--es route play/$k-2-1/duo" 5; shot 11-$k-duo
   open "--es route play/$k-1-1/solo --ez auto true" 9; shot 12-$k-won

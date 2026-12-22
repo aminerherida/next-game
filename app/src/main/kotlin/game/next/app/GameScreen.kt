@@ -36,6 +36,11 @@ private fun tip(k: Kind) = when (k) {
     Kind.VAULT -> "Start with the clue with the most or the fewest matches. Zeros are gold."
     Kind.BALANCE -> "Compare two scales that look alike. The difference tells you a lot."
     Kind.SPOT -> "Pick one color and compare only its marks. Then the next color."
+    Kind.POUR -> "Empty one glass completely first. A free glass is worth gold."
+    Kind.FIT -> "Start with the corners and the awkward pieces. Keep the easy ones for last."
+    Kind.CLOCK -> "The order never matters. Find a wheel that only one other wheel can move."
+    Kind.HIDE -> "Start with the biggest number. Its middle squares are filled wherever it sits."
+    Kind.THREAD -> "Corners have only two ways in and out. Never leave a square alone behind you."
 }
 
 @Composable fun GameScreen(g: Game, save: Save, l: Level, duo: Boolean, daily: Boolean, auto: Boolean, back: () -> Unit, next: (Level) -> Unit) {
@@ -59,7 +64,7 @@ private fun tip(k: Kind) = when (k) {
         moves++
         if (bad) { strikes++; oops++; feel.play("no") }
         else if (round) feel.play("open")
-        else when (l.kind) { Kind.ECHO -> {}; Kind.TILT -> feel.play("roll"); Kind.TWINS, Kind.SLIDE -> feel.play("move", .9f + .08f * (moves % 4)); else -> feel.play("tap", .92f + .05f * (moves % 5)) }
+        else when (l.kind) { Kind.ECHO -> {}; Kind.TILT, Kind.POUR -> feel.play("roll"); Kind.FIT -> feel.play("move", 1.1f); Kind.THREAD -> feel.play("tap", .8f + .02f * n.size.coerceAtMost(45)); Kind.TWINS, Kind.SLIDE -> feel.play("move", .9f + .08f * (moves % 4)); else -> feel.play("tap", .92f + .05f * (moves % 5)) }
         if (r.solved(l, n)) {
             val q = Score.stars(hints, strikes); gain = g.win(l, q, seconds, duo, daily); talking = false; feel.play("win"); stars = q
         }

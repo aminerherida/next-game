@@ -16,8 +16,8 @@ class EngineTest {
         var n = 0
         while (!r.solved(l, s)) {
             val m = r.next(l, s)
-            // Rolling balls can end in a dead end; the game then offers a fresh start.
-            if (m == null && l.kind == Kind.TILT) return@forEach
+            // Rolling balls and full glasses can end in a dead end; the game then offers a fresh start.
+            if (m == null && (l.kind == Kind.TILT || l.kind == Kind.POUR)) return@forEach
             s = assertNotNull(r.apply(l, s, assertNotNull(m, "${l.id} stuck"))); assertTrue(++n < 300, l.id)
         }
     }

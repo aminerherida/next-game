@@ -55,7 +55,8 @@ object Verifier {
                 if (p.size != 2 || Spot.tiles(l, i).toSet().size != l.w * l.h - 1) out.add("round $i: not exactly one pair")
                 else if (p.map { r.role(l, Move(it)) }.toSet().size != 2) out.add("round $i: pair on one side")
             }
-            Kind.TWINS, Kind.TILT, Kind.SLIDE -> {
+            Kind.HIDE -> if (!Hide.fair(l)) out.add("needs guessing")
+            Kind.TWINS, Kind.TILT, Kind.SLIDE, Kind.POUR, Kind.FIT, Kind.CLOCK, Kind.THREAD -> {
                 val roles = l.solution.map { r.role(l, it) }.toSet()
                 if (roles.size < 2) out.add("one player could do everything")
             }

@@ -36,6 +36,11 @@ class Play(
     Kind.VAULT -> VaultBoard(p, m)
     Kind.BALANCE -> BalanceBoard(p, m)
     Kind.SPOT -> SpotBoard(p, m)
+    Kind.POUR -> PourBoard(p, m)
+    Kind.FIT -> FitBoard(p, m)
+    Kind.CLOCK -> ClockBoard(p, m)
+    Kind.HIDE -> HideBoard(p, m)
+    Kind.THREAD -> ThreadBoard(p, m)
 }
 
 /** The biggest w x h grid that fits, with square cells. */

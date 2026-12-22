@@ -15,6 +15,11 @@ object Generator {
         Kind.VAULT to "Beginner's Luck,Warm and Cold,Safe Bet,Almost,Inside Job,Combination,Close Call,Cracked,Third Drawer,Night Guard,Bluff,Cold Case,Poker Face,The Big One,Zero Doubt",
         Kind.BALANCE to "Fair Trade,Heavy Heart,Give and Take,Even Steven,Counterweight,Scale Up,Tipping Point,Light Lunch,Market Day,Feather or Lead,Pound for Pound,Equal Parts,Fine Print,Overweight,Dead Level",
         Kind.SPOT to "Double Take,Seeing Double,Lookalikes,Spot On,Mirror Mirror,Odd Socks,Lost Twin,Eagle Eye,Squint,Copy That,Needle,Haystack,Blur,Two of a Kind,Cross-eyed",
+        Kind.POUR to "Happy Hour,Lemonade,Shaken,Bottoms Up,Soda Stream,No Spill,Refill,Two Sips,Fizz,Mixed Up,Last Call,Juice Bar,Brimful,Potion,Clear as Water",
+        Kind.FIT to "Suitcase,Snug,Lunchbox,Tetrify,Drawer,Shoehorn,Patchwork,Attic,Moving Van,Jigsaw,Squeeze In,Cupboard,Mosaic,Carry-on,Not an Inch",
+        Kind.CLOCK to "Tick,Tock,Wind Up,Small Hours,Cogs,Overtime,Alarm,Half Past,Ratchet,Big Hand,Noon,Pendulum,Time Out,Rewind,High Noon",
+        Kind.HIDE to "Who's There?,Peekaboo,Boo!,Shy One,Under the Bed,Tiny Terror,Closet,Moon Guy,Gatecrasher,Grumpy,Night Visitor,Old Friend,Big Ears,Deep Sleeper,The Boss",
+        Kind.THREAD to "First Stitch,Shoelace,Yarn,Needlework,Zigzag Stitch,Loose End,Spool,Sweater,Tangle,Long Yarn,Hem,Embroidery,Ball of Wool,Maze Runner,Last Stitch",
     )
 
     fun pack(seed: Long, perCell: Int, log: (String) -> Unit = {}): List<Level> = Kind.entries.flatMap { k ->
@@ -39,6 +44,8 @@ object Generator {
             Kind.SLIDE -> listOf(7, 12, 18, 25, 32)[d - 1] to 350
             Kind.PULSE -> listOf(2, 4, 5, 6, 7)[d - 1] to 200
             Kind.PRISM -> listOf(2, 3, 4, 4, 5)[d - 1] to 1500
+            Kind.POUR -> listOf(7, 10, 13, 16, 19)[d - 1] to 60
+            Kind.CLOCK -> listOf(3, 5, 7, 9, 10)[d - 1] to 200
             else -> 0 to 300
         }
         var best: Draft? = null
@@ -48,6 +55,7 @@ object Generator {
                 Kind.TWINS -> twins(d, g); Kind.TILT -> tilt(d, g); Kind.SLIDE -> slide(d, g); Kind.PULSE -> pulse(d, g)
                 Kind.FLOW -> flow(d, g); Kind.PRISM -> prism(d, g); Kind.ECHO -> echo(d, g); Kind.VAULT -> vault(d, g)
                 Kind.BALANCE -> balance(d, g); Kind.SPOT -> spot(d, g)
+                Kind.POUR -> pour(d, g); Kind.FIT -> fit(d, g); Kind.CLOCK -> clock(d, g); Kind.HIDE -> hide(d, g); Kind.THREAD -> thread(d, g)
             } ?: continue
             if (best == null || x.quality > best.quality) best = x
             if (x.quality >= goal) return x
@@ -61,6 +69,68 @@ object Generator {
         val s = Solver.solve(l, limit = limit) ?: return null
         if (s.map { k.rules.role(l, it) }.toSet().size < 2) return null
         return Draft(w, h, grid, extra, s, quality(s))
+    }
+
+    private fun pour(d: Int, g: Rng): Draft? {
+        val colours = 2 + d; val w = colours + 2; val h = 4
+        val e = g.shuffled((1..colours).flatMap { c -> List(h) { c } }) + List(2 * h) { 0 }
+        val l = Level("", Kind.POUR, 1, "", w, h, emptyList(), e, emptyList())
+        val s = Pour.solve(l, Pour.initial(l), 20_000) ?: return null
+        return if (s.map { Pour.role(l, it) }.toSet().size < 2) null else Draft(w, h, emptyList(), e, s, s.size)
+    }
+
+    private fun fit(d: Int, g: Rng): Draft? {
+        val w = listOf(4, 5, 5, 6, 6)[d - 1]; val h = listOf(4, 4, 5, 6, 7)[d - 1]; val most = if (d < 3) 4 else 5
+        val owner = IntArray(w * h) { -1 }; val shapes = ArrayList<List<Int>>()
+        while (true) {
+            val first = owner.indices.firstOrNull { owner[it] < 0 } ?: break
+            val p = arrayListOf(first); val size = 3 + g.int(most - 2)
+            while (p.size < size) {
+                val free = p.flatMap { c -> (0..3).mapNotNull { k -> val x = c % w + DX[k]; val y = c / w + DY[k]; if (x in 0 until w && y in 0 until h) y * w + x else null } }.filter { owner[it] < 0 && it !in p }.distinct().sorted()
+                if (free.isEmpty()) return null
+                p += g.pick(free)
+            }
+            p.forEach { owner[it] = shapes.size }; shapes += p.sorted()
+        }
+        val extra = g.shuffled(shapes).flatMap { p -> val x = p.minOf { it % w }; val y = p[0] / w; listOf(p.size) + p.map { (it / w - y) * w + it % w - x } }
+        val l = Level("", Kind.FIT, 1, "", w, h, List(w * h) { 0 }, extra, emptyList()); val r = Fit.fill(l, Fit.initial(l)) ?: return null
+        return Draft(w, h, l.grid, extra, r.indices.map { Move(it, r[it]) }, 0)
+    }
+
+    private fun clock(d: Int, g: Rng): Draft? {
+        val w = listOf(3, 4, 4, 5, 6)[d - 1]
+        val drags = List(w) { i -> g.shuffled((0 until w).filter { it != i }).take(if (d < 3) 1 else 1 + g.int(2)).fold(1 shl i) { a, j -> a or (1 shl j) } }
+        val blank = Level("", Kind.CLOCK, 1, "", w, 4, emptyList(), List(w) { 0 } + drags, emptyList())
+        var s = Clock.initial(blank); repeat(30) { s = Clock.apply(blank, s, Move(g.int(w)))!! }
+        val b = Clock.best(blank, s)!!
+        return if (b.count { it > 0 } < 2 || b.indices.filter { b[it] > 0 }.map { it % 2 }.toSet().size < 2) null
+        else Draft(w, 4, emptyList(), s.toList() + drags, b.flatMapIndexed { i, n -> List(n) { Move(i) } }, b.sum())
+    }
+
+    /** Little symmetrical creatures that can be found without a single guess. */
+    private fun hide(d: Int, g: Rng): Draft? {
+        val w = listOf(5, 5, 7, 7, 9)[d - 1]; val h = listOf(5, 6, 7, 8, 9)[d - 1]
+        val half = List(h) { y -> List(w / 2 + 1) { x -> if (g.int(10) < if (y in 1..h - 2 && x > 0) 7 else 4) 1 else 0 } }
+        val grid = half.flatMap { r -> List(w) { x -> r[if (x <= w / 2) x else w - 1 - x] } }
+        val l = Level("", Kind.HIDE, 1, "", w, h, grid, emptyList(), emptyList())
+        if ((0 until h).any { Hide.row(l, it).isEmpty() } || (0 until w).any { Hide.column(l, it).isEmpty() }) return null
+        val seen = hashSetOf(grid.indexOf(1)); val q = ArrayDeque(seen)
+        while (q.isNotEmpty()) { val c = q.removeFirst(); for (k in 0..3) { val x = c % w + DX[k]; val y = c / w + DY[k]; if (x in 0 until w && y in 0 until h && grid[y * w + x] == 1 && seen.add(y * w + x)) q.add(y * w + x) } }
+        if (seen.size != grid.sum() || grid.sum() * 100 / grid.size !in 45..78 || !Hide.fair(l)) return null
+        return Draft(w, h, grid, emptyList(), grid.indices.filter { grid[it] == 1 }.map { Move(it, 1) }, 0)
+    }
+
+    private fun thread(d: Int, g: Rng): Draft {
+        val w = listOf(4, 4, 5, 6, 6)[d - 1]; val h = listOf(4, 5, 6, 6, 7)[d - 1]; val beads = listOf(4, 5, 6, 6, 7)[d - 1]
+        var p = (0 until h).flatMap { y -> List(w) { y * w + if (y % 2 == 0) it else w - 1 - it } }
+        // Shuffle a path that already visits everything: bite its own tail, again and again.
+        repeat(w * h * 25) {
+            if (g.int(2) == 0) p = p.reversed()
+            val j = g.pick(p.indices.filter { it < p.size - 1 && Thread.near(Level("", Kind.THREAD, 1, "", w, h, emptyList(), emptyList(), emptyList()), p[it], p.last()) })
+            p = p.take(j + 1) + p.drop(j + 1).reversed()
+        }
+        val at = listOf(0) + g.shuffled((2 until p.size - 2).toList()).take(beads - 2).sorted() + (p.size - 1)
+        return Draft(w, h, emptyList(), at.map { p[it] }, p.drop(1).map { Move(it) }, 0)
     }
 
     private fun twins(d: Int, g: Rng): Draft? {
