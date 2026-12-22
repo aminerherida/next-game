@@ -19,7 +19,7 @@ import next.engine.*
 private val PadColors = listOf(Huh, Aha, Mint, Sun, Color(0xFF8A5BE8), Ruby, Color(0xFF1FA7C9), Color(0xFFFFF0C2), Color(0xFF9BCB3C))
 
 @Composable internal fun EchoBoard(p: Play, m: Modifier) {
-    val l = p.l; val feel = LocalFeel.current; val b = beat()
+    val l = p.l; val feel = LocalFeel.current; val b by beat()
     var lit by remember { mutableIntStateOf(-1) }; var showing by remember { mutableStateOf(true) }; var tap by remember { mutableIntStateOf(0) }
     var ready by remember(l.id) { mutableStateOf(!p.duo) }
     LaunchedEffect(l.id, p.s[1], p.replay, ready) {
@@ -73,7 +73,7 @@ private val PadColors = listOf(Huh, Aha, Mint, Sun, Color(0xFF8A5BE8), Ruby, Col
 }
 
 @Composable private fun Dial(color: Color, hint: Int, up: () -> Unit, down: () -> Unit, size: Dp, value: @Composable () -> Unit) {
-    val b = beat()
+    val b by beat()
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
         IconKey(Glyph.UP, if (hint > 0) lerp(Sun, Rose, b) else color, "Next", up, size = 48.dp)
         Box(Modifier.size(size).drawBehind {
@@ -143,7 +143,7 @@ private fun Modifier.card(c: Color = Paper) = drawBehind {
 }
 
 @Composable internal fun SpotBoard(p: Play, m: Modifier) {
-    val l = p.l; val round = p.s[0].coerceAtMost(l.extra[0] - 1); val t = Spot.tiles(l, round); val b = beat()
+    val l = p.l; val round = p.s[0].coerceAtMost(l.extra[0] - 1); val t = Spot.tiles(l, round); val b by beat()
     Column(m, horizontalAlignment = Alignment.CenterHorizontally) {
         Grid(l.w, l.h, Modifier.weight(1f).fillMaxWidth(), 14.dp, 92.dp) { cell ->
             for (i in t.indices) key(round, i) {

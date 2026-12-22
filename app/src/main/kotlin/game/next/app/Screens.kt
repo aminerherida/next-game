@@ -78,7 +78,9 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
 
 @Composable fun HomeScreen(g: Game, save: Save, go: (String) -> Unit) = Page(Sun) {
     var poke by remember { mutableIntStateOf(0) }; val next = remember(save.stars) { g.after(null) }; val daily = remember(g.today) { g.daily() }; val doneToday = save.lastDaily == g.today
-    LaunchedEffect(Unit) { delay(500); poke++ }
+    // The ten real boards arrive one by one, so the screen itself opens at once.
+    var boards by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { delay(250); while (boards < 10) { boards++; withFrameNanos {}; withFrameNanos {} }; poke++ }
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Small("Hi ${save.name}", Ink, size = 18, bold = true)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { Stars1(save.total); IconKey(Glyph.GEAR, Paper, "Settings", { go("settings") }, size = 46.dp) }
@@ -118,7 +120,7 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
         }
     }
     Big("Ten ways to get stuck", 22, Ink, Modifier.padding(top = 8.dp))
-    Kind.entries.chunked(2).forEach { row -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) { row.forEach { WorldTile(g, save, it, Modifier.weight(1f)) { go("world/${it.name}") } } } }
+    Kind.entries.chunked(2).forEach { row -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) { row.forEach { WorldTile(g, save, it, boards > it.ordinal, Modifier.weight(1f)) { go("world/${it.name}") } } } }
     Spacer(Modifier.height(20.dp))
 }
 
@@ -132,11 +134,11 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
     Box(m.clipToBounds()) { Board(Play(l, s, false), Modifier.fillMaxSize().padding(bottom = 8.dp)) }
 }
 
-@Composable private fun WorldTile(g: Game, save: Save, k: Kind, m: Modifier, open: () -> Unit) {
+@Composable private fun WorldTile(g: Game, save: Save, k: Kind, ready: Boolean, m: Modifier, open: () -> Unit) {
     val all = remember(k) { g.levels.filter { it.kind == k } }; val done = all.count { it.id in save.stars }; val c = if (k == Kind.TWINS) Paper else k.world
     Toy(c, open, m.height(216.dp), 9.dp, 28.dp, label = k.title) {
         Column(Modifier.fillMaxSize().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Mini(all[if (k == Kind.TWINS || k == Kind.FLOW) 3.coerceAtMost(all.lastIndex) else 0], Modifier.fillMaxWidth().weight(1f))
+            if (!ready) Spacer(Modifier.weight(1f)) else Mini(all[if (k == Kind.TWINS || k == Kind.FLOW) 3.coerceAtMost(all.lastIndex) else 0], Modifier.fillMaxWidth().weight(1f))
             Row(Modifier.fillMaxWidth().padding(4.dp, 6.dp, 4.dp, 0.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Big(k.title, 13, c.ink, Modifier.weight(1f), lines = 2); Small("$done/${all.size}", c.ink, size = 14, bold = true) }
         }
     }

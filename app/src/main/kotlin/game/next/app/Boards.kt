@@ -52,13 +52,14 @@ internal fun Modifier.tray(c: Color, pad: Dp = 10.dp, depth: Dp = 10.dp) = drawB
     drawRoundRect(c, Offset(-q, -q), Size(size.width + q * 2, size.height + q * 2), r)
 }
 
-@Composable internal fun beat(ms: Int = 900): Float =
-    if (LocalCalm.current) .5f
-    else rememberInfiniteTransition("beat").animateFloat(0f, 1f, infiniteRepeatable(tween(ms, easing = FastOutSlowInEasing), RepeatMode.Reverse), "beat").value
+/** Boards read these while drawing only, so an animation repaints the board without rebuilding it. */
+@Composable internal fun beat(ms: Int = 900): State<Float> =
+    if (LocalCalm.current) remember { mutableFloatStateOf(.5f) }
+    else rememberInfiniteTransition("beat").animateFloat(0f, 1f, infiniteRepeatable(tween(ms, easing = FastOutSlowInEasing), RepeatMode.Reverse), "beat")
 
-@Composable internal fun spin(ms: Int): Float =
-    if (LocalCalm.current) 0f
-    else rememberInfiniteTransition("spin").animateFloat(0f, 1f, infiniteRepeatable(tween(ms, easing = LinearEasing)), "spin").value
+@Composable internal fun spin(ms: Int): State<Float> =
+    if (LocalCalm.current) remember { mutableFloatStateOf(0f) }
+    else rememberInfiniteTransition("spin").animateFloat(0f, 1f, infiniteRepeatable(tween(ms, easing = LinearEasing)), "spin")
 
 @Composable internal fun Modifier.press(on: Boolean, label: String, f: () -> Unit): Modifier =
     clickable(remember { MutableInteractionSource() }, null, on, label, Role.Button, onClick = f)
@@ -101,7 +102,7 @@ private fun DrawScope.brick(x: Float, y: Float, w: Float, h: Float, c: Color, r:
 private val Gates = listOf(Ruby, Mint, Color(0xFF8A5BE8))
 
 @Composable private fun TwinsBoard(p: Play, m: Modifier) = Grid(p.l.w, p.l.h, m) { cell ->
-    val l = p.l; val s = p.s; val feel = LocalFeel.current; val b = beat()
+    val l = p.l; val s = p.s; val feel = LocalFeel.current; val b by beat()
     val c = with(LocalDensity.current) { cell.toPx() }
     val open = List(3) { animateFloatAsState(if (Twins.open(l, s, it)) 1f else 0f, spring(.6f, 350f), label = "door").value }
     val anyOpen = (0..2).filter { Twins.open(l, s, it) }
@@ -159,7 +160,7 @@ private fun DrawScope.mark(who: Int, c: Color, o: Offset, r: Float) {
 }
 
 @Composable private fun TiltBoard(p: Play, m: Modifier) {
-    val l = p.l; val n = p.s.size; val b = beat()
+    val l = p.l; val n = p.s.size; val b by beat()
     var lean by remember { mutableStateOf(Offset.Zero) }
     LaunchedEffect(lean) { if (lean != Offset.Zero) { delay(260); lean = Offset.Zero } }
     val t by animateOffsetAsState(lean, spring(.4f, 260f), label = "lean")
@@ -213,7 +214,7 @@ private fun DrawScope.mark(who: Int, c: Color, o: Offset, r: Float) {
 }
 
 @Composable private fun SlideBoard(p: Play, m: Modifier) = Grid(6, 6, m, 24.dp) { cell ->
-    val l = p.l; val s = p.s; val b = beat()
+    val l = p.l; val s = p.s; val b by beat()
     val c = with(LocalDensity.current) { cell.toPx() }
     val out by animateFloatAsState(if (p.won) 7f else 0f, tween(650, easing = FastOutLinearInEasing), label = "out")
     val pos = s.mapIndexed { i, v -> animateFloatAsState(v.toFloat(), spring(.7f, 900f), label = "block").value + if (i == 0) out else 0f }
@@ -248,7 +249,7 @@ private fun DrawScope.mark(who: Int, c: Color, o: Offset, r: Float) {
 }
 
 @Composable private fun PulseBoard(p: Play, m: Modifier) = Grid(p.l.w, p.l.h, m, 24.dp) { cell ->
-    val l = p.l; val b = beat(1400); val wave = remember { Animatable(1f) }
+    val l = p.l; val b by beat(1400); val wave = remember { Animatable(1f) }
     var hitAt by remember { mutableIntStateOf(-1) }; var n by remember { mutableIntStateOf(0) }
     LaunchedEffect(n) { if (n > 0) { wave.snapTo(0f); wave.animateTo(1f, tween(480, easing = LinearOutSlowInEasing)) } }
     Canvas(Modifier.fillMaxSize().tray(Color(0xFF38306B), 14.dp)) {
@@ -270,7 +271,7 @@ private fun DrawScope.mark(who: Int, c: Color, o: Offset, r: Float) {
 }
 
 @Composable private fun FlowBoard(p: Play, m: Modifier) = Grid(p.l.w, p.l.h, m, 20.dp) { cell ->
-    val l = p.l; val fed = Flow.fed(l, p.s); val b = beat(); val run = spin(1100)
+    val l = p.l; val fed = Flow.fed(l, p.s); val b by beat(); val run by spin(1100)
     Box(Modifier.fillMaxSize().tray(Color(0xFF14286F), 12.dp))
     for (i in p.s.indices) {
         // Pipes always turn forwards, even when the engine goes from three quarter turns back to zero.
@@ -295,7 +296,7 @@ private fun DrawScope.mark(who: Int, c: Color, o: Offset, r: Float) {
 }
 
 @Composable private fun PrismBoard(p: Play, m: Modifier) = Grid(p.l.w, p.l.h, m, 26.dp) { cell ->
-    val l = p.l; val beam = Prism.beam(l, p.s); val hit = beam.map { it.first }.toSet(); val b = beat(); val run = spin(700)
+    val l = p.l; val beam = Prism.beam(l, p.s); val hit = beam.map { it.first }.toSet(); val b by beat(); val run by spin(700)
     val mirrors = remember(l.id) { Prism.mirrors(l) }; val grow = remember { Animatable(1f) }; val light = Color(0xFFFFE36B)
     LaunchedEffect(p.s.toList()) { grow.snapTo(0f); grow.animateTo(1f, tween(330)) }
     Canvas(Modifier.fillMaxSize().tray(Color(0xFF7A2350), 14.dp)) {
