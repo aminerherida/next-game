@@ -129,7 +129,7 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
 }
 
 /** The creature on the cover. It is not one of the levels, so it spoils nothing. */
-private val Boo = Level("boo", Kind.HIDE, 1, "", 7, 7, "0100010011111011010111111111101111100101010100010".map { it - '0' }, emptyList(), emptyList())
+private val Boo = Level("boo", Kind.HIDE, 1, "", 7, 7, "0100010011111011111111111111101110100101000110110".map { it - '0' }, emptyList(), emptyList())
 
 /** Shows the real board of the first level, not a picture of it. */
 @Composable private fun Mini(l: Level, m: Modifier) = CompositionLocalProvider(LocalCalm provides true) {

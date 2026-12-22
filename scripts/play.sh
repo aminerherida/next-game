@@ -19,6 +19,14 @@ done
 open "--es route home" 3; shot 20-home-after
 adb shell monkey -p $P --pct-syskeys 0 --throttle 60 -s 7 2500 > out/monkey.log 2>&1; tail -3 out/monkey.log
 adb shell dumpsys gfxinfo $P | grep -E "Total frames|Janky|percentile" > out/frames.log
+# Real fingers: solve the first lesson by dragging, on the screen a new player sees.
+adb shell pm clear $P; open "" 6; adb shell input tap 540 1790; sleep 3
+# Board cells measured on the 1080 x 2400 screen: 4 columns, 3 rows.
+X=(195 420 645 870); Y=(1055 1280 1500)
+drag() { adb shell input swipe ${X[$1]} ${Y[$2]} ${X[$3]} ${Y[$4]} 600; sleep 1; }
+drag 0 2 0 1; shot 40-touch-plate
+drag 0 0 3 0; shot 41-touch-huh-home
+drag 0 1 0 2; drag 0 2 3 2; shot 42-touch-won
 # The optimised build is the one people install: make sure it starts, plays and stays smooth.
 adb logcat -d -b crash > out/crash0.log; adb logcat -d | grep -E "FATAL|ANR in $P" >> out/crash0.log; adb uninstall $P; adb install next-test.apk; open "" 6; shot 30-release-hello
 adb shell input tap 540 1790; sleep 3; shot 31-release-learn

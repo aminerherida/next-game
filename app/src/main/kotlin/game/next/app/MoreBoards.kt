@@ -84,7 +84,8 @@ private fun DrawScope.digit(t: TextLayoutResult, o: Offset, c: Color) = drawText
     val c = minOf(width * .94f / l.w, height * .6f / l.h); val tray = height - l.h * c - c * .7f
     val ox = (width - c * l.w) / 2; val oy = c * .2f; val slotW = width / per; val slotH = tray / lines; val small = min(.62f, min(slotW, slotH) / (c * 4.1f))
     val held = remember(l.id) { mutableStateMapOf<Int, Offset>() }; val now by rememberUpdatedState(p)
-    fun wide(i: Int) = ps[i].maxOf { it % l.w } + 1; fun tall(i: Int) = ps[i].maxOf { it / l.w } + 1
+    fun wide(i: Int): Int = 1 + ps[i].maxOf { it % l.w }
+    fun tall(i: Int): Int = 1 + ps[i].maxOf { it / l.w }
     fun home(i: Int) = Offset(slotW * (i % per + .5f) - wide(i) * c * small / 2, height - tray + slotH * (i / per + .5f) - tall(i) * c * small / 2)
     fun rest(i: Int) = now.s[i].let { if (it < 0) home(i) else Offset(ox + it % l.w * c, oy + it / l.w * c) }
     fun spot(i: Int, o: Offset): Int { val x = ((o.x - ox) / c).roundToInt(); val y = ((o.y - oy) / c).roundToInt(); return if (x in 0 until l.w && y in 0 until l.h) y * l.w + x else -1 }
