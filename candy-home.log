@@ -1,0 +1,5 @@
+/home/runner/work/next-game/next-game/art.py:15: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m = bpy.data.materials.new('m'); m.use_nodes = True; n = m.node_tree.nodes; b = next(x for x in n if x.type == 'BSDF_PRINCIPLED'); l = m.node_tree.links
+/home/runner/work/next-game/next-game/art.py:164: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  wo = bpy.data.worlds.new('w'); sc.world = wo; wo.use_nodes = True; bg = next(n for n in wo.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = rgb(P['sky']); bg.inputs[1].default_value = dict(candy=.75, clay=.6, night=.7)[STYLE]
+03:12.861  render           | Saved: '/home/runner/work/next-game/next-game/o/r/candy-home.png'
