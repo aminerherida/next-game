@@ -70,21 +70,22 @@ internal fun Modifier.tray(c: Color, pad: Dp = 10.dp, depth: Dp = 10.dp) = drawB
     clickable(remember { MutableInteractionSource() }, null, on, label, Role.Button, onClick = f)
 
 /** Lets several fingers drag several pieces at once. [step] gets the leftover travel and returns what remains after moving. */
-@Composable private fun Modifier.dragPieces(key: Any, on: Boolean, pick: (Offset) -> Int?, step: (Int, Offset) -> Offset): Modifier {
+@Composable private fun Modifier.dragPieces(key: Any, on: Boolean, pick: (Offset) -> Int?, grip: (Set<Int>) -> Unit = {}, step: (Int, Offset) -> Offset): Modifier {
     val pickNow by rememberUpdatedState(pick)
     val stepNow by rememberUpdatedState(step)
+    val gripNow by rememberUpdatedState(grip)
     if (!on) return this
-    return pointerInput(key) {
+    return pointerInput(key) { try {
         awaitPointerEventScope {
             val held = HashMap<PointerId, Pair<Int, Offset>>()
             while (true) for (c in awaitPointerEvent().changes) {
                 val h = held[c.id]
-                if (c.changedToDown()) pickNow(c.position)?.let { held[c.id] = it to Offset.Zero; c.consume() }
-                else if (!c.pressed) held.remove(c.id)
+                if (c.changedToDown()) pickNow(c.position)?.let { held[c.id] = it to Offset.Zero; c.consume(); gripNow(held.values.map { h -> h.first }.toSet()) }
+                else if (!c.pressed) { if (held.remove(c.id) != null) gripNow(held.values.map { it.first }.toSet()) }
                 else if (h != null) { held[c.id] = h.first to stepNow(h.first, h.second + c.positionChange()); c.consume() }
             }
         }
-    }
+    } finally { gripNow(emptySet()) } }
 }
 
 private fun axis(o: Offset) = if (abs(o.x) > abs(o.y)) (if (o.x > 0) 1 else 3) else (if (o.y > 0) 2 else 0)
@@ -116,10 +117,11 @@ private val HedgeGates = listOf(Ruby, Color(0xFF1FA7C9), Color(0xFF8A5BE8), Rose
     LaunchedEffect(anyOpen) { if (anyOpen.isNotEmpty() && p.live) feel.play("open") }
     val pos = List(2) { animateOffsetAsState(Offset((s[it] % l.w).toFloat(), (s[it] / l.w).toFloat()), spring(.62f, 700f), label = "hero").value }
     val crates = if (team) (2 until l.extra.size).filter { s[it] >= 0 }.map { i -> key(i) { animateOffsetAsState(Offset((s[i] % l.w).toFloat(), (s[i] / l.w).toFloat()), spring(.75f, 700f), label = "crate").value } } else emptyList()
-    val colors = listOf(Huh, Aha)
+    val colors = listOf(Huh, Aha); var held by remember(l.id) { mutableStateOf(emptySet<Int>()) }
+    val lives = List(2) { life(it, it in held && !p.won) }
     fun middle(i: Int) = Offset((s[i] % l.w + .5f) * c, (s[i] / l.w + .5f) * c)
     Canvas(Modifier.fillMaxSize().tray(Paper).semantics { contentDescription = tr("Board. Drag Huh or Aha.") }
-        .dragPieces(l.id, p.live, { o -> (0..1).minBy { (o - middle(it)).getDistance() }.takeIf { (o - middle(it)).getDistance() < c * 1.1f } }) { i, acc ->
+        .dragPieces(l.id, p.live, { o -> (0..1).minBy { (o - middle(it)).getDistance() }.takeIf { (o - middle(it)).getDistance() < c * 1.1f } }, { held = it }) { i, acc ->
             val d = axis(acc)
             if (max(abs(acc.x), abs(acc.y)) < c * .55f) acc
             else if (p.onMove(Move(i, d))) acc - Offset(DX[d] * c, DY[d] * c)
@@ -156,8 +158,9 @@ private val HedgeGates = listOf(Ruby, Color(0xFF1FA7C9), Color(0xFF8A5BE8), Rose
         for (q in crates) { val at = l.grid[(q.y.roundToInt() * l.w + q.x.roundToInt()).coerceIn(l.grid.indices)]; crate(q.x * c, q.y * c, c, if (at in 10..19) at - 10 else -1, gates) }
         for (i in if (s[0] / l.w <= s[1] / l.w) listOf(0, 1) else listOf(1, 0)) {
             val gap = pos[1 - i] - pos[i]
-            hero(i, colors[i], Offset((pos[i].x + .5f) * c, (pos[i].y + .42f) * c), c * .72f, if (gap.getDistance() > 0) gap / gap.getDistance() else gap,
-                mood = if (p.won) Mood.HAPPY else Mood.CALM, hop = if (p.won) b else 0f)
+            val v = lives[i]; val at = Offset((pos[i].x + .5f) * c, (pos[i].y + .42f) * c)
+            rotate(v.turn.value * 5f + v.wag.value * v.hands.value * 4f, at + Offset(0f, c * .4f)) { hero(i, colors[i], at, c * .72f, if (v.away) v.idle else if (gap.getDistance() > 0) gap / gap.getDistance() else gap, v.blink.value,
+                mood = if (p.won) Mood.HAPPY else Mood.CALM, hop = if (p.won) b else v.hands.value * .45f, turn = v.turn.value, hands = if (p.won) 1f else v.hands.value, wag = if (p.won) b * 2 - 1 else v.wag.value) }
         }
         // The way to walk now, up to the place where this one has to wait.
         if (p.trail.size > 1) { var q = Offset((s[p.trail[0].a] % l.w + .5f) * c, (s[p.trail[0].a] / l.w + .5f) * c)

@@ -22,6 +22,8 @@ import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import next.engine.Kind
 import kotlin.math.*
 
@@ -153,7 +155,7 @@ val Eyes = listOf("Bare", "Round", "Shades", "Patch", "Star", "Sleepy")
 enum class Mood { CALM, HAPPY, OOPS }
 
 /** Draws Huh (0, a question mark) or Aha (1, an exclamation mark). [u] is the width of the body. */
-fun DrawScope.hero(who: Int, c: Color, o: Offset, u: Float, look: Offset = Offset.Zero, blink: Float = 0f, mood: Mood = Mood.CALM, hat: Int = 0, eyes: Int = 0, hop: Float = 0f, face: Boolean = true) {
+fun DrawScope.hero(who: Int, c: Color, o: Offset, u: Float, look: Offset = Offset.Zero, blink: Float = 0f, mood: Mood = Mood.CALM, hat: Int = 0, eyes: Int = 0, hop: Float = 0f, face: Boolean = true, turn: Float = 0f, hands: Float = 0f, wag: Float = 0f) {
     val dark = if (face) c.shade(.35f) else c; val lip = u * .06f; val base = Offset(o.x - u / 2, o.y - u * .66f - hop * u * .35f)
     fun p(x: Float, y: Float) = Offset(base.x + x * u, base.y + y * u)
     if (face) drawOval(Color.Black.copy(.18f), Offset(o.x - u * .28f * (1 - hop * .4f), o.y + u * .62f), Size(u * .56f * (1 - hop * .4f), u * .14f))
@@ -175,12 +177,17 @@ fun DrawScope.hero(who: Int, c: Color, o: Offset, u: Float, look: Offset = Offse
     // The dot stays on the ground a little longer: that is the foot.
     val foot = Offset(o.x, o.y + u * .56f - hop * u * .16f)
     drawCircle(dark, u * .155f, foot + Offset(0f, lip)); drawCircle(c, u * .155f, foot)
+    // Two small hands, only out when needed: up in the air and shaking.
+    if (face && hands > .02f) for (side in listOf(-1, 1)) {
+        val from = p(.5f + side * .2f, .44f); val to = p(.5f + side * (.2f + .42f * hands), .44f - .34f * hands + side * wag * .1f)
+        for ((col, dy) in listOf(dark to lip, c to 0f)) { drawLine(col, from + Offset(0f, dy), to + Offset(0f, dy), u * .1f, StrokeCap.Round); drawCircle(col, u * .11f * hands.coerceAtMost(1.1f), to + Offset(0f, dy)) }
+    }
     body(dark, lip); body(c, 0f)
     if (!face) return
     val ey = if (who == 0) .17f else .27f; val dx = if (who == 0) .19f else .155f; val er = u * if (who == 0) .155f else .14f
-    val open = if (eyes == 5) .45f else 1f - blink
+    val open = if (eyes == 5) .45f else 1f - blink; val fx = turn * .075f
     for (side in listOf(-1, 1)) {
-        val e = p(.5f + side * dx, ey)
+        val e = p(.5f + fx + side * dx * (1f - .14f * abs(turn)), ey)
         when {
             eyes == 4 -> { shape(3, Color.White, e, er * 1.35f); drawCircle(Ink, er * .4f, e + look * er * .3f) }
             eyes == 2 -> {}
@@ -195,10 +202,10 @@ fun DrawScope.hero(who: Int, c: Color, o: Offset, u: Float, look: Offset = Offse
         }
         if (eyes == 1) drawCircle(Ink, er * 1.18f, e, style = Stroke(u * .045f))
     }
-    if (eyes == 1) drawLine(Ink, p(.5f - dx * .28f, ey), p(.5f + dx * .28f, ey), u * .045f)
-    if (eyes == 2) { drawRoundRect(Ink, p(.5f - dx * 2f, ey - .1f), Size(u * dx * 4f, u * .19f), CornerRadius(u * .08f)); drawLine(Color.White.copy(.6f), p(.5f - dx * 1.3f, ey - .04f), p(.5f - dx * .8f, ey - .04f), u * .03f, StrokeCap.Round) }
+    if (eyes == 1) drawLine(Ink, p(.5f + fx - dx * .28f, ey), p(.5f + fx + dx * .28f, ey), u * .045f)
+    if (eyes == 2) { drawRoundRect(Ink, p(.5f + fx - dx * 2f, ey - .1f), Size(u * dx * 4f, u * .19f), CornerRadius(u * .08f)); drawLine(Color.White.copy(.6f), p(.5f - dx * 1.3f, ey - .04f), p(.5f - dx * .8f, ey - .04f), u * .03f, StrokeCap.Round) }
     if (who == 1) {
-        val m = p(.5f, .54f)
+        val m = p(.5f + fx, .54f)
         when (mood) {
             Mood.HAPPY -> drawArc(Ink, 0f, 180f, true, m - Offset(u * .12f, u * .1f), Size(u * .24f, u * .22f))
             Mood.OOPS -> drawOval(Ink, m - Offset(u * .05f, u * .04f), Size(u * .1f, u * .13f))
@@ -207,7 +214,7 @@ fun DrawScope.hero(who: Int, c: Color, o: Offset, u: Float, look: Offset = Offse
     } else for (side in listOf(-1, 1)) {
         // Huh always wonders: one eyebrow sits higher than the other. Both fly up with joy.
         val lift = when (mood) { Mood.HAPPY -> .1f; Mood.OOPS -> .05f; Mood.CALM -> if (side == 1) .085f else .015f }; val tip = if (mood == Mood.OOPS) -.05f else .015f
-        drawLine(Ink, p(.5f + side * .11f, -.05f - lift), p(.5f + side * .27f, -.05f - lift + tip * (if (mood == Mood.OOPS) -1f else 1f)), u * .045f, StrokeCap.Round)
+        drawLine(Ink, p(.5f + fx + side * .11f, -.05f - lift), p(.5f + fx + side * .27f, -.05f - lift + tip * (if (mood == Mood.OOPS) -1f else 1f)), u * .045f, StrokeCap.Round)
     }
     val t = p(.5f, if (who == 0) -.08f else -.04f); fun h(x: Float, y: Float) = t + Offset(x * u, y * u)
     fun tri(col: Color, q: List<Offset>) = drawPath(Path().apply { q.forEachIndexed { i, v -> if (i == 0) moveTo(v.x, v.y) else lineTo(v.x, v.y) }; close() }, col)
@@ -222,16 +229,36 @@ fun DrawScope.hero(who: Int, c: Color, o: Offset, u: Float, look: Offset = Offse
     }
 }
 
+/** What keeps a hero alive: it blinks (sometimes twice), looks elsewhere, turns its head, and waves its hands while somebody holds it. */
+class Life { val blink = Animatable(0f); val turn = Animatable(0f); val hands = Animatable(0f); val wag = Animatable(0f); var idle by mutableStateOf(Offset.Zero); var away by mutableStateOf(false) }
+@Composable fun life(who: Int, held: Boolean = false): Life {
+    val calm = LocalCalm.current; val v = remember { Life() }
+    if (!calm) LaunchedEffect(Unit) {
+        val r = kotlin.random.Random(System.nanoTime() + who)
+        while (true) {
+            delay(r.nextLong(900, 3400))
+            repeat(if (r.nextInt(5) == 0) 2 else 1) { v.blink.animateTo(1f, tween(70)); v.blink.animateTo(0f, tween(120)) }
+            if (r.nextInt(5) < 2) {
+                val to = if (r.nextBoolean()) 1f else -1f
+                v.away = true; v.idle = Offset(to * .9f, r.nextInt(-1, 2) * .4f)
+                v.turn.animateTo(to * (.6f + r.nextFloat() * .4f), spring(.7f, 120f)); delay(r.nextLong(500, 1500))
+                v.away = false; v.idle = Offset.Zero; v.turn.animateTo(0f, spring(.7f, 120f))
+            }
+        }
+    }
+    LaunchedEffect(held) {
+        if (!held) { v.hands.animateTo(0f, spring(.6f, 260f)); v.wag.snapTo(0f) }
+        else { launch { v.hands.animateTo(1f, spring(.45f, 500f)) }; if (!calm) while (true) { v.wag.animateTo(1f, tween(85)); v.wag.animateTo(-1f, tween(85)) } }
+    }
+    return v
+}
+
 /** Living hero: it breathes, blinks, looks around, and jumps when poked. */
 @Composable fun Hero(who: Int, color: Color, m: Modifier = Modifier, look: Offset? = null, mood: Mood = Mood.CALM, hat: Int = 0, eyes: Int = 0, poke: Int = 0, tappable: Boolean = false) {
-    val calm = LocalCalm.current; val feel = LocalFeel.current
-    val hop = remember { Animatable(0f) }; val blink = remember { Animatable(0f) }; var idle by remember { mutableStateOf(Offset.Zero) }; var taps by remember { mutableIntStateOf(0) }
-    LaunchedEffect(poke, taps, mood) { if (poke + taps > 0 || mood == Mood.HAPPY) { hop.animateTo(1f, tween(170, easing = FastOutSlowInEasing)); hop.animateTo(0f, spring(.35f, 420f)); if (mood == Mood.HAPPY && !calm) repeat(5) { kotlinx.coroutines.delay(420L + who * 130); hop.animateTo(.7f, tween(150, easing = FastOutSlowInEasing)); hop.animateTo(0f, spring(.4f, 420f)) } } }
-    if (!calm) LaunchedEffect(Unit) {
-        var i = who * 3
-        while (true) { kotlinx.coroutines.delay(1300L + (i * 733 % 1900)); i++; blink.animateTo(1f, tween(70)); blink.animateTo(0f, tween(110)); if (i % 2 == 0) idle = Offset(((i * 7) % 5 - 2) / 2f, ((i * 3) % 3 - 1) / 2f) }
-    }
-    val l = animateOffsetAsState(look ?: idle, spring(stiffness = 300f), label = "look")
+    val calm = LocalCalm.current; val feel = LocalFeel.current; var held by remember { mutableStateOf(false) }; val v = life(who, held)
+    val hop = remember { Animatable(0f) }; var taps by remember { mutableIntStateOf(0) }
+    LaunchedEffect(poke, taps, mood) { if (poke + taps > 0 || mood == Mood.HAPPY) try { held = true; hop.animateTo(1f, tween(170, easing = FastOutSlowInEasing)); hop.animateTo(0f, spring(.35f, 420f)); if (mood == Mood.HAPPY && !calm) repeat(5) { delay(420L + who * 130); hop.animateTo(.7f, tween(150, easing = FastOutSlowInEasing)); hop.animateTo(0f, spring(.4f, 420f)) } } finally { held = false } }
+    val l = animateOffsetAsState(if (v.away) v.idle else look ?: v.idle, spring(stiffness = 300f), label = "look")
     val breathe = if (calm) null else rememberInfiniteTransition("b").animateFloat(0f, 1f, infiniteRepeatable(tween(1500 + who * 200, easing = FastOutSlowInEasing), RepeatMode.Reverse), "b")
     val src = remember { MutableInteractionSource() }
     androidx.compose.foundation.Canvas(if (tappable) m.clickable(src, null, onClickLabel = tr("Say hi")) { taps++; feel.play("pad${3 + who * 2 + taps % 3}") } else m) {
@@ -239,7 +266,7 @@ fun DrawScope.hero(who: Int, c: Color, o: Offset, u: Float, look: Offset = Offse
         // Read here, while drawing, so a breath never rebuilds the screen.
         val b = breathe?.value ?: 0f
         withTransform({ scale(1f + .015f * b, 1f - .02f * b + .05f * hop.value, Offset(size.width / 2, size.height * .9f)) }) {
-            hero(who, color, Offset(size.width / 2, size.height * .56f), u, l.value, blink.value, mood, hat, eyes, hop.value)
+            hero(who, color, Offset(size.width / 2, size.height * .56f), u, l.value, v.blink.value, mood, hat, eyes, hop.value, turn = v.turn.value, hands = v.hands.value, wag = v.wag.value)
         }
     }
 }
