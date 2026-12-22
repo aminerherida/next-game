@@ -42,7 +42,7 @@ for r in home duo me settings; do open "--es route $r"; shot 02-$r; done
 open "--es route home" 3; adb shell input swipe 540 1900 540 500 400; sleep 2; shot 03-home-down
 adb logcat -d | grep "Displayed $P" > out/start.log
 open "--es route world/FLOW"; shot 04-world
-for k in twins tilt slide pulse flow prism echo vault balance spot pour fit clock thread maze team; do
+for k in twins tilt slide flow prism echo vault balance spot pour fit clock thread maze team; do
   open "--es route play/$k-3-1/solo" 8; shot 10-$k
   open "--es route play/$k-2-1/duo" 5; shot 11-$k-duo
   open "--es route play/$k-1-1/solo --ez auto true" 9; shot 12-$k-won
@@ -52,7 +52,7 @@ adb shell monkey -p $P --pct-syskeys 0 --throttle 60 -s 7 2500 > out/monkey.log 
 adb shell dumpsys gfxinfo $P | grep -E "Total frames|Janky|percentile" > out/frames.log
 # The guided lessons, then the hand on a new game.
 for n in 4 10 24; do open "--es route trip/team/$n --ez teach true" 5; shot 21-lesson-$n; tapon Skip; sleep 3; shot 22-lesson-$n-b; done
-for k in tilt slide pulse flow prism pour fit clock thread; do open "--es route play/$k-1-1/solo --ez teach true" 5; shot 23-hand-$k; done
+for k in tilt slide flow prism pour fit clock thread; do open "--es route play/$k-1-1/solo --ez teach true" 5; shot 23-hand-$k; done
 # The other theme, on the same screens.
 for r in home me journey duo play/team-2-1/duo play/maze-2-1/duo play/tilt-2-1/solo play/slide-2-1/solo play/pour-2-1/solo play/fit-2-1/solo; do open "--es theme candy --es route $r" 6; shot 24-candy-${r//\//_}; done
 open "--es theme candy --es route play/team-1-1/duo --ez auto true" 9; shot 24-candy-won; open "--es theme clay --es route home" 4
@@ -98,7 +98,7 @@ for r in language style hello home duo me settings journey; do open "$F --es rou
 open "$F --es route home" 4; for i in 1 2 3 4 5; do adb shell input swipe 540 2000 540 500 500; sleep 2; shot 51-fr-home-$i; done
 open "$F --es route settings" 4; adb shell input swipe 540 2000 540 500 500; sleep 2; shot 51-fr-settings-2
 open "$F --es route me" 4; adb shell input swipe 540 2000 540 500 500; sleep 2; shot 51-fr-me-2
-for k in twins tilt slide pulse flow prism echo vault balance spot pour fit clock thread maze team; do
+for k in twins tilt slide flow prism echo vault balance spot pour fit clock thread maze team; do
   open "$F --es route play/$k-1-1/solo" 5; shot 52-fr-$k; open "$F --es route play/$k-2-1/duo" 5; shot 53-fr-$k-duo; open "$F --es route world/${k^^}" 4; shot 54-fr-$k-list
 done
 for n in 1 2 3 4 7 10 24 340; do open "$F --es route trip/team/$n --ez teach true" 5; shot 55-fr-teach-$n; done
@@ -119,7 +119,7 @@ open "--es lang en --es route settings" 5; tapon Français; sleep 6; shot 53-set
 open "--es route settings" 5; shot 54-settings-restarted
 adb shell "am start -W -n $P/.MainActivity --es lang en --es theme clay" >/dev/null; sleep 2
 # Random fingers on every kind of board.
-for k in twins tilt slide pulse flow prism echo vault balance spot pour fit clock thread maze team; do
+for k in twins tilt slide flow prism echo vault balance spot pour fit clock thread maze team; do
   open "--es route play/$k-2-2/$([ $((RANDOM % 2)) = 0 ] && echo duo || echo solo)" 4
   adb shell monkey -p $P --pct-syskeys 0 --pct-appswitch 0 --pct-touch 45 --pct-motion 45 --throttle 40 -s $RANDOM 500 >> out/monkey3.log 2>&1
 done

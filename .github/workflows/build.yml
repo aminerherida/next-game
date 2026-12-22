@@ -22,7 +22,7 @@ jobs:
           F=app/src/main/assets/levels.txt
           if [ -f $F ]; then A="verify $PWD/$F"; else A="generate $PWD/$F 2026 $PWD/content/team.txt"; fi
           gradle --console=plain -q :content:run --args="$A" 2>&1 | tee out/pack.log
-          case "$A" in generate*) python3 scripts/journey.py;; esac; cp app/src/main/assets/journey.txt out/
+          case "$A" in generate*) python3 scripts/roads.py;; esac; cp app/src/main/assets/{adventure,mix}.txt out/
           cp $F out/; python3 scripts/roads.py check | tee out/roads.log
           gradle --console=plain -q :content:run --args="verify $PWD/app/src/main/assets/multi.txt" 2>&1 | tee out/multi.log
       - name: Build the app

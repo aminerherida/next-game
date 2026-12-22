@@ -13,14 +13,15 @@ def check():
         bad += len(wrong) + twice + (near if f == 'mix.txt' else 0) + (n < 500)
     sys.exit(bool(bad))
 if 'check' in sys.argv: check()
-old = [l.split() for l in open(A + 'journey.txt', encoding='utf8') if l.strip()]; R = random.Random(7)
-mix = [t[0] for t in old if len(t) == 1]
-# Only a few very easy levels, one new idea after the other; then it climbs and never falls back.
-easy = [i for i in ids if i.startswith('team-1-')][::4]; easy[1:1] = ['twins-1-1']; easy[5:5] = ['maze-1-1']; easy[8:8] = ['twins-1-3']
+R = random.Random(7)
+# A road starts with a few levels that teach, already with something to think about; then it climbs and never falls back.
+easy = ['team-1-10', 'twins-1-4', 'team-1-20', 'team-1-30', 'team-1-40']
 rest = sorted((i for i in ids if kind(i) in HEROES and rate[i] >= 2), key=lambda i: rate[i] + R.random() * .3)
-for i in range(1, len(mix) - 1):
-    if kind(mix[i]) == kind(mix[i - 1]):
-        j = next((j for j in range(i + 1, len(mix) - 1) if kind(mix[j]) not in (kind(mix[i - 1]), kind(mix[i + 1])) and kind(mix[i]) not in (kind(mix[j - 1]), kind(mix[j + 1]))), None)
-        if j: mix[i], mix[j] = mix[j], mix[i]
+GAMES = ['tilt', 'slide', 'pour', 'flow', 'prism', 'thread', 'fit']  # The weaker games (spot, echo, clock, balance, vault) stay out.
+mix = [k + '-1-4' for k in GAMES]; left = sorted((i for i in ids if kind(i) in GAMES and rate[i] >= 2), key=lambda i: rate[i] + R.random() * .2)
+while left: # The easiest one left whose game was not played just before.
+    i = next((i for i in left if kind(i) not in [kind(m) for m in mix[-3:]]), None) or next((i for i in left if kind(i) != kind(mix[-1])), None)
+    if not i: break
+    left.remove(i); mix.append(i)
 for f, t in (('adventure.txt', easy + rest), ('mix.txt', mix)): open(A + f, 'w', encoding='utf8', newline='\n').write('\n'.join(t) + '\n')
 check()

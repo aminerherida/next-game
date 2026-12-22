@@ -109,7 +109,7 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
 }
 
 /** The big teamwork games come first. */
-val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEAM - Kind.TWINS - Kind.MAZE)
+val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEAM - Kind.TWINS - Kind.MAZE - Kind.PULSE)
 
 @Composable fun HomeScreen(g: Game, save: Save, go: (String) -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().background(Sand)) {
     var poke by remember { mutableIntStateOf(0) }; val team = g.roads.getValue("team"); val mix = g.roads.getValue("mix"); val next = team[save.team.reached.coerceAtMost(team.size - 1)]; val other = mix[save.mix.reached.coerceAtMost(mix.size - 1)]; val daily = remember(g.today) { g.daily() }; val doneToday = save.lastDaily == g.today
@@ -266,7 +266,7 @@ private val SkinAt = listOf(0, 0, 4, 10, 18, 28, 40, 55); private val HatAt = li
     Loud(tr("Badges"), 22, Modifier.padding(top = 8.dp))
     val kinds = (save.stars.keys.filter { !it.startsWith("multi-") }.map { it.substringBefore("-") } + listOf("team", "mix").flatMap { w -> save.on(w).road.keys.mapNotNull { n -> g.roads.getValue(w).getOrNull(n - 1)?.level?.kind?.name?.lowercase() } }).toSet().size
     listOf(
-        Triple("First Aha", "Solve your first puzzle", save.total > 0), Triple("Curious", "Try every kind of puzzle", kinds == Kind.entries.size), Triple("Better Together", "Win 5 games as a duo", save.duoWins >= 5),
+        Triple("First Aha", "Solve your first puzzle", save.total > 0), Triple("Curious", "Try every kind of puzzle", kinds >= Worlds.size), Triple("Better Together", "Win 5 games as a duo", save.duoWins >= 5),
         Triple("Regular", "Play the daily 3 days in a row", save.streak >= 3), Triple("Spotless", "Get 3 stars on 15 levels", save.stars.values.count { it == 3 } >= 15), Triple("Big Brain", "Solve a Master level", save.stars.keys.any { "-5-" in it }),
     ).forEachIndexed { i, (t, d, on) -> Row(Modifier.fillMaxWidth().plate(if (on) Paper else Sand.shade(.1f), 22.dp).padding(14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Canvas(Modifier.size(46.dp)) { drawCircle(if (on) Ink else Ink.copy(.2f)); shape(i, if (on) ShapeColors[i] else Color.White.copy(.5f), center, size.width * .28f) }
