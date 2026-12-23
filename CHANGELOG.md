@@ -1,0 +1,15 @@
+# Ce qui a changé
+
+## 0.10.0 (23 décembre 2026)
+- Fin de niveau : feux d'artifice, petites explosions et 30 phrases dites par le petit lutin, en français et en anglais.
+- Musique douce et longue. Trois réglages séparés : voix, musique, bruits du jeu.
+- Personnages : coiffures, nouveaux chapeaux, habits, chaussures, lunettes. Une surprise s'ouvre avec les étoiles.
+- 18 badges et « mes chiffres ».
+- À deux téléphones sur le même Wi-Fi : inviter avec un code, rejoindre, huit petites phrases, reprise après une coupure.
+- Page du défi du jour : cinq semaines d'un coup d'œil, temps restant, rappel du soir si on le veut.
+
+## 0.9.0 (23 décembre 2026, jamais publiée seule)
+- L'aventure avance par chapitres. Téléporteurs et glace. Les nouveautés se mélangent aux anciennes.
+
+## 0.8.0 (22 décembre 2026)
+- Plus aucun niveau contournable, sens uniques, difficulté par vagues.
