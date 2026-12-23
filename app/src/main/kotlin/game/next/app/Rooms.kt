@@ -253,7 +253,7 @@ private fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(loo
                 Box(Modifier.weight(1f).padding(bottom = 22.dp)) {
                     val t = hears; val on = !v.solved && (t != null || talking)
                     if (!on && !v.solved) Toy(Sun, { words = !words }, depth = 4.dp, radius = 16.dp, label = tr("Say something")) { Small(tr("Say something"), Ink, Modifier.padding(16.dp, 9.dp), 15, true) }
-                    if (on) Small(t?.let { "${friend}: $it" } ?: say, Ink, Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true).plate(if (t != null) Sun else Paper, 20.dp, 4.dp).clickable { talking = false; hears = null }.padding(15.dp, 11.dp), 15, t != null)
+                    if (on) Small(t?.let { tr("{0}: {1}", friend, it) } ?: say, Ink, Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true).plate(if (t != null) Sun else Paper, 20.dp, 4.dp).clickable { talking = false; hears = null }.padding(15.dp, 11.dp), 15, t != null)
                 }
                 Hero(his.hero, Skins[his.color], Modifier.size(70.dp, 96.dp).graphicsLayer { alpha = if (v.linked) 1f else .4f }, Offset(-.6f, -.8f), mood, his, tappable = true)
             }
