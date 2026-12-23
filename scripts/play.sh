@@ -1,5 +1,5 @@
 #!/bin/bash
-# Opens every screen on an emulator, plays every kind of level, takes pictures and looks for crashes. The visit is cut in six parts that run on six emulators: play.sh 1 ... play.sh 6.
+# Opens every screen on an emulator, plays every kind of level, takes pictures and looks for crashes. The visit is cut in seven parts that run on seven emulators: play.sh 1 ... play.sh 7.
 P=game.next.app; O=out/shots; mkdir -p $O
 # Two levels of the adventure with one-way squares, and the first levels of the road, wherever they are today.
 ARROWS=$(python3 -c "
@@ -34,7 +34,7 @@ PY
 }
 open() { adb shell am force-stop $P; adb shell "am start -W -n $P/.MainActivity $(real "$1")" >/dev/null; sleep ${2:-5}; }
 # Writes down what is on the page. A page that moves too much is asked again, and an old answer is never used.
-look() { rm -f out/ui.xml; for t in 1 2 3 4 5; do adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml 2>/dev/null > out/ui.xml; if grep -q "responding" out/ui.xml; then adb shell input tap $(python3 -c "import re;t=open('out/ui.xml',encoding='utf8').read();n=[n for n in re.findall(r'<node [^>]*>',t) if 'text=\"Wait\"' in n];a=list(map(int,re.findall(r'\d+',re.search(r'bounds=\"([^\"]*)\"',n[0])[1]))) if n else [0,0,2,2];print((a[0]+a[2])//2,(a[1]+a[3])//2)"); echo "SYSTEM POPUP" >> out/taps.log; sleep 2; continue; fi; grep -q "<node" out/ui.xml && return; sleep 1; done; echo "NO PAGE" >> out/taps.log; }
+look() { local t; rm -f out/ui.xml; for t in 1 2 3 4 5; do adb shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml 2>/dev/null > out/ui.xml; if grep -q "responding" out/ui.xml; then adb shell input tap $(python3 -c "import re;t=open('out/ui.xml',encoding='utf8').read();n=[n for n in re.findall(r'<node [^>]*>',t) if 'text=\"Wait\"' in n];a=list(map(int,re.findall(r'\d+',re.search(r'bounds=\"([^\"]*)\"',n[0])[1]))) if n else [0,0,2,2];print((a[0]+a[2])//2,(a[1]+a[3])//2)"); echo "SYSTEM POPUP" >> out/taps.log; sleep 2; continue; fi; grep -q "<node" out/ui.xml && return; sleep 1; done; echo "NO PAGE" >> out/taps.log; }
 # Taps the thing that carries this name (its text or its spoken label), wherever the page puts it.
 tapon() {
   look; local at=$(python3 - "$1" <<'PY'
@@ -125,7 +125,7 @@ open "--es route play/fit-1-1/solo" 6; adb shell input swipe 180 1700 400 900 70
 open "--es route play/pour-1-1/solo" 6; adb shell input tap 200 1000; sleep 1; shot 46-touch-pour
 ;;
 2)
-for id in flow-2-1 flow-3-1 thread-2-1 fil-1-1 fil-2-90 fil-5-400 slide-2-1 $ROAD $ARROW1 $ARROW2 $ARROW3 multi-3-5; do id=$(real $id); open "--es lang en --es theme clay --es route play/$id/solo" 5; look
+for id in flow-2-1 flow-3-1 thread-2-1 fil-1-1 fil-2-90 fil-5-400 slide-2-1 $ARROW1 $ARROW2 $ARROW3 multi-3-5; do id=$(real $id); open "--es lang en --es theme clay --es route play/$id/solo" 5; look
   python3 /tmp/win.py $id > /tmp/do.txt; while read -r line; do adb shell input $line </dev/null; sleep .4; done < /tmp/do.txt; sleep 7; shot 47-fingers-$id
   look; if grep -q "Next?!" out/ui.xml; then echo "WON BY FINGERS $id" >> out/fingers.log; else echo "NOT WON $id" >> out/fingers.log; fi; done
 for d in 1 2 4 5; do open "--es route play/maze-$d-1/duo" 5; shot 60-maze-$d; done
@@ -218,6 +218,12 @@ adb shell monkey -p $P --pct-syskeys 0 --throttle 60 -s 11 2500 > out/monkey2.lo
 adb shell dumpsys gfxinfo $P | grep -E "Total frames|Janky frames:|50th percentile" >> out/frames.log
 shot 32-release-after
 for i in 1 2 3; do adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity | grep TotalTime; sleep 3; done >> out/start.log
+;;
+7)
+# The road, played by fingers from the first step to the last.
+for id in $ROAD; do id=$(real $id); open "--es lang en --es theme clay --es route play/$id/solo" 5; look
+  python3 /tmp/win.py $id > /tmp/do.txt; while read -r line; do adb shell input $line </dev/null; sleep .4; done < /tmp/do.txt; sleep 7; shot 47-fingers-$id
+  look; if grep -q "Next?!" out/ui.xml; then echo "WON BY FINGERS $id" >> out/fingers.log; else echo "NOT WON $id" >> out/fingers.log; fi; done
 ;;
 esac
 adb logcat -d | grep -o "CUT .*" | sort -u > out/cut.log

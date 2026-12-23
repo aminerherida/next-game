@@ -207,7 +207,7 @@ const val EVERY = 90
             if (save.skips > 0) KeyText(tr("Use a pass ({0} left)", save.skips), Huh, { ask = false; skip() }, Modifier.fillMaxWidth(), 19)
             KeyText(tr("Keep trying"), Sand, { ask = false }, Modifier.fillMaxWidth(), 15)
         }
-        AnimatedVisibility(party && won && !demo, enter = slideInVertically(spring(.72f, 260f)) { it } + fadeIn(), exit = slideOutVertically { it }) {
+        AnimatedVisibility(party && won && !demo, enter = slideInVertically(spring(1f, 260f)) { it } + fadeIn(), exit = slideOutVertically { it }) {
             Result(l, save, fresh, { g.dress(it) }, stars, gain, lamps, seconds, hints, duo, daily, words, shown, { shown = true }, onAgain = { shown = false; stars = 0; seconds = 0; hints = 0; strikes = 0; moves = 0; restart() }, onSolution = ::solution, onNext = { next(g.after(l)) }, onShare = {
                 val t = "NEXT?! ${if (daily) tr("Daily") else tr(l.kind.title)} \"$name\"\n${"★".repeat(stars)}${"☆".repeat(3 - stars)}  ${clock(seconds)}${if (duo) "  " + tr("as a duo") else ""}\n${if (hints == 0) tr("No hints. Can you do better?") else tr("Your turn!")}"
                 context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null))

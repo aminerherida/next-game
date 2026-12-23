@@ -42,11 +42,11 @@ class Play(
     Kind.THREAD -> ThreadBoard(p, m)
 }
 
-/** The biggest w x h grid that fits, with square cells. */
-@Composable internal fun Grid(w: Int, h: Int, m: Modifier, pad: Dp = 12.dp, maxCell: Dp = 96.dp, content: @Composable BoxScope.(cell: Dp) -> Unit) =
+/** The biggest w x h grid that fits, with square cells. [head] is the room, in cells, that somebody standing on the first row needs above it. */
+@Composable internal fun Grid(w: Int, h: Int, m: Modifier, pad: Dp = 12.dp, maxCell: Dp = 96.dp, head: Float = 0f, content: @Composable BoxScope.(cell: Dp) -> Unit) =
     BoxWithConstraints(m, Alignment.Center) {
-        val c = minOf((maxWidth - pad * 2) / w, (maxHeight - pad * 2) / h, maxCell)
-        Box(Modifier.size(c * w, c * h)) { content(c) }
+        val c = minOf((maxWidth - pad * 2) / w, (maxHeight - pad * 2) / (h + head), maxCell); val low = (c * head + pad - (maxHeight - c * h) / 2).coerceAtLeast(0.dp)
+        Box(Modifier.offset(y = low).size(c * w, c * h)) { content(c) }
     }
 
 /** A thick frame around a sunken floor. */
@@ -109,7 +109,7 @@ private fun DrawScope.brick(x: Float, y: Float, w: Float, h: Float, c: Color, r:
 
 private val Gates get() = listOf(Ruby, Mint, Violet, Rose, Sun)
 
-@Composable private fun TwinsBoard(p: Play, m: Modifier) = Grid(p.l.w, p.l.h, m) { cell ->
+@Composable private fun TwinsBoard(p: Play, m: Modifier) = Grid(p.l.w, p.l.h, m, head = .6f) { cell ->
     val l = p.l; val s = p.s; val feel = LocalFeel.current; val b by beat()
     val c = with(LocalDensity.current) { cell.toPx() }
     val maze = l.kind == Kind.MAZE; val team = l.kind == Kind.TEAM; val wall = if (maze) "wall_hedge" else if (team) "wall_team" else "wall_twins"

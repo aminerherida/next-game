@@ -315,7 +315,7 @@ internal fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(lo
         if (words && !v.solved && v.linked) Sheet({ words = false }) { Talking(g.rooms, friend, text) { words = false; tell(tr("You said: {0}", tr(it))) } }
         if (asking && stars == 0) Sheet({ asking = false }) { Big(tr("Leave the game?"), 24, Ink, align = TextAlign.Center); Small(tr("{0} will be told. This level will not count.", friend), Ink, size = 17, align = TextAlign.Center); KeyText(tr("Keep playing"), Huh, { asking = false }, Modifier.fillMaxWidth(), 19); KeyText(tr("Leave"), Sand, leave, Modifier.fillMaxWidth(), 15) }
         var party by remember { mutableStateOf(shown) }; LaunchedEffect(stars) { if (stars > 0 && !party) { delay(1000); party = true } }
-        AnimatedVisibility(party && stars > 0, enter = slideInVertically(spring(.72f, 260f)) { it } + fadeIn()) {
+        AnimatedVisibility(party && stars > 0, enter = slideInVertically(spring(1f, 260f)) { it } + fadeIn()) {
             Result(l, save, fresh, { g.dress(it) }, stars, gain, lamps, seconds, v.hints, true, false, pick, shown, { shown = true }, onAgain = null, onSolution = null, onNext = { if (v.linked || me == 1) link.next() else leave() }, onShare = {
                 val t = "NEXT?!\n${"★".repeat(stars)}${"☆".repeat(3 - stars)}  ${clock(seconds)}  " + tr("as a duo") + "\n" + tr("Your turn!")
                 c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null)) }, faces = mine to his, note = if (v.problem == Problem.LEFT) tr("{0} left the game.", friend) else null)
