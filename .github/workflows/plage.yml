@@ -1,0 +1,40 @@
+name: plage
+on: {push: {branches: [plage]}}
+permissions: {contents: write}
+concurrency: {group: plage, cancel-in-progress: true}
+jobs:
+  physique:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    strategy: {fail-fast: false, matrix: {t: [car, things]}}
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tests/${{matrix.t}}.test.js
+  vues:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy: {fail-fast: false, matrix: {part: ["depart telephone debout derriere","derapage voiture arriere","dessus haut drone capot","parasols barque cabane","eau dunes plage"]}}
+    steps:
+      - uses: actions/checkout@v4
+      - run: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i --no-save --no-audit --no-fund playwright@1.49.1
+      - run: |
+          python3 -m http.server 8437 --bind 127.0.0.1 >/dev/null 2>&1 &
+          sleep 1; f=0
+          for s in ${{matrix.part}}; do timeout 170 node tests/look.mjs $s || f=1; done; exit $f
+      - if: always()
+        run: echo "n=$(echo '${{matrix.part}}' | cut -d' ' -f1)" >> $GITHUB_ENV
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "v-${{env.n}}", path: out, if-no-files-found: ignore}
+  photos:
+    needs: vues
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: v, merge-multiple: true}
+      - run: |
+          mkdir -p s; mv v/* s/; cd s; git init -q -b plage-vues; git config user.name bot; git config user.email bot@users.noreply.github.com
+          git add .; git commit -qm "${{github.sha}}"; git push -qf https://x-access-token:${{github.token}}@github.com/${{github.repository}} plage-vues

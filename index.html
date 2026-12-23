@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>4x4 sur la plage</title>
+<meta name="claude:search" content="Jeu de conduite 3D dans le navigateur : un 4x4 sur une plage entre deux mers, avec sable, vagues, traces de pneus et objets qui se cassent. On conduit au doigt, au clavier ou à la manette, vue de derrière, drone, dessus ou capot. Simulation de conduite, bac à sable tout-terrain.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfe3e8;font:600 16px/1.35 "Avenir Next","Segoe UI",Roboto,system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+#speed{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;text-shadow:0 1px 8px #0007}
+#kmh{font-size:44px;line-height:1;font-weight:500;font-variant-numeric:tabular-nums}
+#speed small{font-size:14px;line-height:1.2}
+#tell{position:absolute;top:70px;left:50%;transform:translateX(-50%);background:#2b2620b8;padding:7px 14px;border-radius:9px;opacity:0;transition:opacity .25s;white-space:nowrap}
+#tell.on{opacity:1}
+#top{position:absolute;top:12px;right:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+button{font:inherit;color:#fff;background:#2b2620a6;border:1px solid #ffffff4d;border-radius:12px;min-height:44px;padding:0 15px;pointer-events:auto;touch-action:none;cursor:pointer}
+button:focus-visible{outline:3px solid #fff}
+#steer{position:absolute;left:0;bottom:0;width:46%;height:62%;pointer-events:auto;touch-action:none}
+#rail{position:absolute;left:26px;bottom:34px;width:180px;height:64px;border-radius:32px;background:#2b262070;border:1px solid #ffffff4d;display:grid;place-items:center}
+#knob{width:58px;height:58px;border-radius:50%;background:#fffffff0;box-shadow:0 2px 10px #0005}
+#rail::before,#rail::after{content:"‹";position:absolute;left:12px;font-size:30px;line-height:58px;opacity:.8}#rail::after{content:"›";left:auto;right:12px}
+#pedals{position:absolute;right:18px;bottom:26px;display:grid;grid-template-columns:auto auto;gap:10px;align-items:end}
+#pedals button{width:78px;height:78px;padding:0;font-size:14px;border-radius:20px}#pedals #gas{height:122px;background:#d9622bcc}#pedals #hand{grid-column:1/3;width:100%;height:46px;justify-self:end}
+#pedals button.on{background:#fff;color:#2b2620}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(18px,5vw,56px);background:linear-gradient(0deg,#2b2620d9,#2b262040 60%,#2b262000)}
+#start h1{margin:0 0 8px;font-size:clamp(34px,7vw,64px);line-height:1.02;font-weight:800;text-wrap:balance}
+#start p{margin:0 0 6px;max-width:60ch;font-weight:500}
+#go{margin-top:12px;align-self:flex-start;background:#d9622b;border:0;font-size:20px;min-height:56px;padding:0 38px}#go:disabled{background:#6d6257}
+#load{height:5px;background:#fff4;border-radius:3px;max-width:320px;margin-top:12px}#bar{height:100%;width:0;background:#fff;border-radius:3px}
+.keys{display:none}@media(hover:hover) and (pointer:fine){.keys{display:block}.thumbs,#steer,#pedals{display:none}}
+@media(max-height:420px){#pedals #gas{height:96px}#pedals button{height:66px}#pedals #hand{height:40px}#top{flex-direction:row}#kmh{font-size:36px}#tell{top:58px}#rail{bottom:22px}#pedals{bottom:14px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+</head><body>
+<canvas id="c" aria-label="Plage et 4x4 en 3D"></canvas>
+<div id="hud" hidden>
+ <div id="steer" class="thumbs"><div id="rail"><div id="knob"></div></div></div>
+ <div id="speed"><span id="kmh">0</span><small>km/h<br><span id="gear">1</span></small></div>
+ <div id="tell" role="status"></div>
+ <div id="top"><button id="view">Vue</button><button id="high">Hauteur</button><button id="snd">Son</button><button id="reset">Replacer</button></div>
+ <div id="pedals"><button id="brake">Frein</button><button id="gas">Gaz</button><button id="hand">Frein à main</button></div>
+</div>
+<div id="start"><h1>4x4 sur la plage</h1>
+ <p class="thumbs">Glisse le pouce gauche pour tourner. Le frein sert aussi à reculer. Mets le téléphone à l'horizontale.</p>
+ <p class="keys">Flèches pour conduire, espace pour le frein à main, C pour changer de vue, V pour la hauteur, R pour replacer la voiture. Une manette marche aussi.</p>
+ <button id="go" disabled>Chargement…</button><div id="load"><div id="bar"></div></div><p id="err" hidden></p></div>
+<script>addEventListener('error',function(e){var p=document.getElementById('err');p.hidden=false;p.textContent='Le jeu ne démarre pas : '+(e.message||'la 3D n\'a pas pu se charger')},true)</script>
+<script type="module" src="js/main.js"></script>
+</body></html>
