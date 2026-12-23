@@ -205,7 +205,10 @@ adb uninstall $P; adb install debug.apk
 # Change the language by hand in the settings, then restart: it must be remembered.
 open "--es lang en --es route settings" 5; tapon Français; sleep 6; shot 53-settings-tapped
 open "--es route settings" 5; shot 54-settings-restarted
-adb shell "am start -W -n $P/.MainActivity --es lang en --es theme clay" >/dev/null; sleep 2
+open "--es lang en --es theme clay" 2
+# The game opened one way, then again from its icon, is still one game: two copies would work at the same time.
+open "--es route play/twins-2-2/solo" 4; adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n $P/.MainActivity >/dev/null; sleep 3
+N=$(adb shell dumpsys activity activities | grep -E "^ *\* Hist .*$P/" | sort -u | wc -l); echo "copies of the game: $N" | tee out/copies.log; [ "$N" = 1 ] || exit 1
 # Random fingers on every kind of board.
 for k in twins tilt slide flow prism echo vault balance spot pour fit clock thread maze team; do
   open "--es route play/$k-2-2/$([ $((RANDOM % 2)) = 0 ] && echo duo || echo solo)" 4

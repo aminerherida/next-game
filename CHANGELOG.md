@@ -14,6 +14,7 @@
 - La garde-robe s'ouvre tout de suite, et chaque surprise dit son nom (« Tout vert », « Yeux verts »).
 - Trois secondes après un coup qui bloque tout, le personnage montre le bouton bleu qui annule.
 - Le « ! » reste toujours bleu et le « ? » toujours orange, sauf couleur choisie.
+- Le jeu ne peut plus s'ouvrir deux fois l'un par-dessus l'autre.
 - Le jeu s'ouvre plus vite : les niveaux ne sont plus tous lus au démarrage.
 
 ## 0.11.0 (23 décembre 2026)
