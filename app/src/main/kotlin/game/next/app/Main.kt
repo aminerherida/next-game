@@ -52,6 +52,8 @@ class Book(private val lines: Map<String, String>) {
     fun getValue(id: String) = get(id) ?: throw NoSuchElementException(id)
 }
 
+private val DAILY = listOf("team", "tilt", "slide", "flow", "prism", "pour", "thread", "fit")
+
 class Game(app: Application) : AndroidViewModel(app) {
     private fun lines(app: Application, f: String) = app.assets.open(f).bufferedReader().readLines().filter { it.isNotBlank() }
     private val solo = lines(app, "levels.txt"); private val pairs = lines(app, "multi.txt"); private val single = lines(app, "thread.txt")
@@ -62,7 +64,7 @@ class Game(app: Application) : AndroidViewModel(app) {
     val rooms = Rooms(this, app, viewModelScope)
     override fun onCleared() { rooms.leave(); if (rooms.open && rooms.agreed) rooms.friends.close(); rooms.lookAround(false); feel.voice.hush(); feel.music.here = false }
     /** The levels one can choose by name: three per difficulty, from the easiest to the hardest. */
-    val levels by lazy { solo.groupBy { it.split("|", limit = 4).let { p -> p[1] to p[2] } }.values.flatMap { c -> listOf(c.first(), c[c.size / 2], c.last()) }.map { byId.getValue(it.substringBefore("|")) } }
+    val levels by lazy { solo.groupBy { it.split("|", limit = 4).let { p -> p[1] to p[2] } }.values.flatMap { c -> listOf(c.first(), c[c.size / 2], c.last()).distinct() }.map { byId.getValue(it.substringBefore("|")) } }
     val roads = mapOf("team" to "adventure.txt", "mix" to "mix.txt").mapValues { (_, f) -> lines(app, f).mapIndexed { i, t -> Stop(i + 1, t.trim(), byId) } } + ("thread" to single.mapIndexed { i, l -> Stop(i + 1, l.substringBefore("|"), byId) })
     val feel = Feel(app)
     init { Lang.load(app); Art.open(app) }
@@ -113,7 +115,10 @@ class Game(app: Application) : AndroidViewModel(app) {
 
     /** The day changes at 00:00 UTC for everybody. The server will confirm it once accounts exist. */
     val today: Long get() = LocalDate.now(ZoneOffset.UTC).toEpochDay()
-    fun daily(day: Long = today) = levels.filter { it.difficulty in 2..4 }.let { l -> l[Rng(day * 7919 + 17).int(l.size)] }
+    /** The best games only, shuffled once for ever: gentle to medium on weekdays, harder on Saturday and Sunday. */
+    private val days by lazy { solo.map { it.substringBefore("|") }.groupBy { it.substringBefore("-") }.let { all -> DAILY.map { k -> listOf(2..3, 4..4).map { r -> all.getValue(k).filter { it.split("-")[1].toInt() in r }.sortedBy { Rng(it.hashCode().toLong()).int(1_000_000) } } } } }
+    /** Never the same game two days in a row, and no level comes back before more than half a year. */
+    fun daily(day: Long = today) = days[(day * 3 % DAILY.size).toInt()][if ((day + 3) % 7 >= 5) 1 else 0].let { byId.getValue(it[(day / DAILY.size % it.size).toInt()]) }
 
     class Prize(val xp: Int, val bulbs: Int, val opens: List<Pair<Int, Int>> = emptyList())
     /** Saves a win and returns what it brought. A level pays once; after that one can only win its missing stars. A duo pays five times more. */
@@ -133,7 +138,7 @@ class Game(app: Application) : AndroidViewModel(app) {
             if (daily) { val d = map(p[sDays]).filterKeys { it.toLong() > today - 60 }; p[sDays] = text(d + ("$today" to maxOf(d["$today"] ?: 0, stars))) }
         }
         if (daily) Reminder.done(getApplication(), today)
-        return Prize(gain, more, opened(s.total, s.total + maxOf(0, stars - old)))
+        return Prize(gain, more, opened(s.total, s.total + maxOf(0, stars - old), s.outfit.hero))
     }
     private val lately = ArrayDeque<String>(); private var deals = 0
     /** A teamwork level at random: first the ones never solved. The very first ones are the gentlest, but never simple. */

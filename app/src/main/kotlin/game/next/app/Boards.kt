@@ -113,6 +113,8 @@ private val Gates get() = listOf(Ruby, Mint, Violet, Rose, Sun)
     val l = p.l; val s = p.s; val feel = LocalFeel.current; val b by beat()
     val c = with(LocalDensity.current) { cell.toPx() }
     val maze = l.kind == Kind.MAZE; val team = l.kind == Kind.TEAM; val wall = if (maze) "wall_hedge" else if (team) "wall_team" else "wall_twins"
+    // The gates change color from one level to the next, for the eyes only: the same red door for ever looked like the same level for ever.
+    val turn = if (team) l.id.substringAfterLast("-").toIntOrNull()?.let { it % 7 * 3 % 7 % 4 }?.let { if (it > 0) it + 1 else 0 } ?: 0 else 0; fun hue(g: Int) = (g + turn) % 5
     val open = List(5) { animateFloatAsState(if (isOpen(l, s, it)) 1f else 0f, spring(.6f, 350f), label = "door").value }
     val anyOpen = (0..4).filter { isOpen(l, s, it) }
     LaunchedEffect(anyOpen) { if (anyOpen.isNotEmpty() && p.live) feel.play("open") }
@@ -140,7 +142,10 @@ private val Gates get() = listOf(Ruby, Mint, Violet, Rose, Sun)
             val x = i % l.w * c; val y = i / l.w * c; val g = l.grid[i]
             if (g != 1) square(x, y, c, if ((i % l.w + i / l.w) % 2 == 0) Sand else Sand.shade(.06f))
             when {
-                (g == 4 || g == 5) && team -> { piece("pass_${g - 4}", x, y, c, tint = paint[g - 4]); mark(g - 4, Color.White, Offset(x + c / 2, y + c / 2), c * .26f) }
+                (g == 4 || g == 5) && team -> { // A tile to walk on, flat and pale: a round one looked like a second home.
+                    val e = c * .07f; drawRoundRect(colors[g - 4].copy(.3f), Offset(x + e, y + e), Size(c - e * 2, c - e * 2), CornerRadius(c * .16f))
+                    drawRoundRect(colors[g - 4], Offset(x + e, y + e), Size(c - e * 2, c - e * 2), CornerRadius(c * .16f), style = Stroke(c * .045f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(c * .13f, c * .09f))))
+                    mark(g - 4, colors[g - 4].shade(.12f), Offset(x + c / 2, y + c / 2), c * .27f) }
                 (g == 6 || g == 7) && team -> when (Team.ground(l, s, i)) { 0 -> piece("crack", x, y, c); 1 -> piece("hole", x, y, c); else -> { piece("hole", x, y, c); piece("filled", x, y, c) } }
                 g in 30..33 -> oneWay(x, y, c, g - 30, b)
                 g == 8 && team -> ice(x, y, c)
@@ -153,14 +158,14 @@ private val Gates get() = listOf(Ruby, Mint, Violet, Rose, Sun)
                 when {
                     g == 1 -> piece(wall, x, y, c)
                     g in 10..19 -> { val on = (0 until if (team) l.extra.size else 2).any { s[it] == i }
-                        piece("plate_${g - 10}_${if (on) "down" else "up"}", x, y, c); shape(g - 9, Color.White.copy(.95f), Offset(x + c / 2, y + c * if (on) .43f else .37f), c * .13f) }
-                    g in 20..29 -> { val a = open[g - 20].coerceIn(0f, 1f); piece("door_${g - 20}_open", x, y, c, a); piece("door_${g - 20}_shut", x, y, c, 1 - a)
-                        if (a < .5f) shape(g - 19, Color.White.copy(.95f), Offset(x + c / 2, y + c * .3f), c * .14f) }
+                        piece("plate_${hue(g - 10)}_${if (on) "down" else "up"}", x, y, c); shape(hue(g - 10) + 1, Color.White.copy(.95f), Offset(x + c / 2, y + c * if (on) .43f else .37f), c * .13f) }
+                    g in 20..29 -> { val a = open[g - 20].coerceIn(0f, 1f); piece("door_${hue(g - 20)}_open", x, y, c, a); piece("door_${hue(g - 20)}_shut", x, y, c, 1 - a)
+                        if (a < .5f) shape(hue(g - 20) + 1, Color.White.copy(.95f), Offset(x + c / 2, y + c * .3f), c * .14f) }
                 }
             }
             for ((q, o) in crates) if ((o.y + .5f).toInt() == row) { piece("crate", o.x * c, o.y * c, c)
                 // On a plate, a crate shows the color it is holding down.
-                val g = l.grid[s[q]]; if (g in 10..19) { val m = Offset((o.x + .5f) * c, (o.y + .16f) * c); drawCircle(Color.White, c * .23f, m); drawCircle(Gates[g - 10], c * .19f, m); shape(g - 9, Color.White, m, c * .11f) } }
+                val g = l.grid[s[q]]; if (g in 10..19) { val m = Offset((o.x + .5f) * c, (o.y + .16f) * c); drawCircle(Color.White, c * .23f, m); drawCircle(Gates[hue(g - 10)], c * .19f, m); shape(hue(g - 10) + 1, Color.White, m, c * .11f) } }
             for (i in 0..1) if ((pos[i].y + .5f).toInt() == row) { val gap = pos[1 - i] - pos[i]
                 val v = lives[i]; val at = Offset((pos[i].x + .5f) * c, (pos[i].y + .08f) * c)
                 rotate(v.turn.value * 5f + v.wag.value * v.hands.value * 4f, at + Offset(0f, c * .55f)) { hero(i, colors[i], at, c * .8f, if (v.away) v.idle else if (gap.getDistance() > 0) gap / gap.getDistance() else gap, v.blink.value,
@@ -168,6 +173,11 @@ private val Gates get() = listOf(Ruby, Mint, Violet, Rose, Sun)
                     // Between two squares the shoes make one pair of steps; in a square they stand still.
                     step = if (p.won) b * 2 - 1 else kotlin.math.sin((pos[i].x + pos[i].y) * 2 * Math.PI.toFloat())) } }
         }
+        // Whoever stands just below a home or a plate hides it: a little sign in the corner says what is there.
+        if (!p.won) for (i in 0..1) { val u = s[i] - l.w; if (u < 0 || (0 until if (team) l.extra.size else 2).any { s[it] == u }) continue
+            val g = l.grid[u]; val o = Offset((u % l.w + .82f) * c, (u / l.w + .2f) * c)
+            if (g == 2 || g == 3) { drawCircle(Color.White, c * .2f, o); drawCircle(colors[g - 2], c * .165f, o); mark(g - 2, Color.White, o, c * .13f) }
+            else if (g in 10..19) { drawCircle(Color.White, c * .2f, o); drawCircle(Gates[hue(g - 10)], c * .165f, o); shape(hue(g - 10) + 1, Color.White, o, c * .1f) } }
         // The way to walk now, up to the place where this one has to wait.
         if (p.trail.size > 1 && !p.coach) { var q = Offset((s[p.trail[0].a] % l.w + .5f) * c, (s[p.trail[0].a] / l.w + .5f) * c)
             for (h in p.trail) { val n = q + Offset(DX[h.b] * c, DY[h.b] * c); drawLine(Ink, q, n, c * .16f, StrokeCap.Round); drawLine(colors[h.a], q, n, c * .08f, StrokeCap.Round); q = n

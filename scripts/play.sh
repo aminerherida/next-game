@@ -104,7 +104,7 @@ open "--es route home" 3; shot 20-home-after
 adb shell monkey -p $P --pct-syskeys 0 --throttle 60 -s 7 2500 > out/monkey.log 2>&1; tail -3 out/monkey.log
 adb shell dumpsys gfxinfo $P | grep -E "Total frames|Janky|percentile" > out/frames.log
 # The guided lessons, then the hand on a new game.
-for n in 2 9 19; do open "--es route trip/team/$n --ez teach true" 5; shot 21-lesson-$n; tapon Skip; sleep 3; shot 22-lesson-$n-b; done
+for n in 2 5 13; do open "--es route trip/team/$n --ez teach true" 5; shot 21-lesson-$n; tapon Skip; sleep 3; shot 22-lesson-$n-b; done
 for k in tilt slide flow prism pour fit clock thread; do open "--es route play/$k-1-1/solo --ez teach true" 5; shot 23-hand-$k; done
 # The other theme, on the same screens.
 for r in home me journey duo play/team-2-1/duo play/maze-2-1/duo play/tilt-2-1/solo play/slide-2-1/solo play/pour-2-1/solo play/fit-2-1/solo; do open "--es theme candy --es route $r" 6; shot 24-candy-${r//\//_}; done
@@ -118,7 +118,7 @@ if [ -n "$y1" ]; then c=$(( (x1 - x0) / 5 )); X() { echo $(( x0 + c * $1 + c / 2
 else echo "NO BOARD" >> out/taps.log; fi
 # One step that spoils a level of the beginning: three seconds later the hero shows the free button.
 read n cw ch steps <<< "$(node scripts/team/stuck.js)"; if [ -n "$n" ]; then open "--es lang fr --es route trip/team/$n" 6; look; read x0 y0 x1 y1 <<< "$(sed 's/Plateau. Fais glisser/Board. Drag/' out/ui.xml > out/ui2.xml; sed 's#out/ui.xml#out/ui2.xml#' /tmp/cells.py | python3)"; c=$(( (x1 - x0) / cw ))
-  set -- $steps; while [ $# -ge 4 ]; do adb shell input swipe $((x0 + c * $1 + c / 2)) $((y0 + c * $2 + c / 2)) $((x0 + c * $3 + c / 2)) $((y0 + c * $4 + c / 2)) 500; sleep 1; shift 4; done; sleep 5; shot 44-fr-stuck; fi; open "--es lang en --es route home" 3
+  set -- $steps; while [ $# -ge 4 ]; do adb shell input swipe $((x0 + c * $1 + c / 2)) $((y0 + c * $2 + c / 2)) $((x0 + c * $3 + c / 2)) $((y0 + c * $4 + c / 2)) 500; sleep 1; shift 4; done; sleep 5; shot 44-fr-stuck; tapon Recommencer; sleep 2; shot 44-fr-stuck-again; tapon Annuler; sleep 2; shot 44-fr-stuck-back; fi; open "--es lang en --es route home" 3
 # Fingers on the new boards: thread, pieces, glasses.
 open "--es route play/thread-1-1/solo" 6; adb shell input swipe 648 850 648 1490 700; sleep 1; shot 43-touch-thread
 open "--es route play/fit-1-1/solo" 6; adb shell input swipe 180 1700 400 900 700; sleep 1; shot 45-touch-fit
@@ -158,7 +158,9 @@ i=0; for d in 0,0,1,1,1,1 1,1,5,2,2,2 0,2,9,3,3,3 1,3,14,4,4,4 0,4,17,5,5,5 1,5,
 i=0; for d in 0,0,0,0,0,8,11,1,0,1,1 1,1,0,0,0,11,9,9,0,0,5 0,0,0,0,0,2,8,1,4,1,2 1,1,0,1,0,11,13,7,0,6,3 0,0,1,0,0,10,9,5,5,1,0 1,1,0,2,0,9,14,11,2,2,0 0,0,0,0,2,12,11,7,6,2,4 1,1,0,5,0,9,8,6,8,9,5 1,1,0,8,1,10,10,6,3,3,0 0,0,0,4,0,13,15,1,7,1,1; do i=$((i+1)); T=$([ $((i%2)) = 0 ] && echo candy || echo clay)
   open "--es lang fr --es theme $T --es look $d --es route trip/team/$((i*3+4))" 5; shot 60-fr-dressed-$i; [ $i -gt 7 ] || { open "--es lang fr --es theme $T --es look $d --es route me" 4; shot 60-fr-me-$i; }; done
 open "$F --es look 1,2,0,0,0,9,8,6,8,9,5 --es route play/team-1-1/solo --ez auto true" 9; shot 60-fr-dressed-won; open "$F --es look 1,1,0,0,0,13,8,1,1,2,1 --es route me" 8
-for t in "Tenues entières" Cheveux Chapeau Yeux Lunettes Hauts Vestes Pantalons Chaussures Accessoires; do tapon "$t"; sleep 2; shot "57-fr-tab-${t%% *}"; done
+for t in "Tenues entières" "Couleur du ?" Badges "Mes chiffres" Cheveux Chapeau Yeux Lunettes Hauts Vestes Pantalons Chaussures Accessoires; do tapon "$t"; sleep 2; shot "57-fr-tab-${t%% *}"; done
+# Something closed says why, right under the hero, and the hero stays in sight when the drawer moves.
+tapon Vestes; sleep 1; tapon "21 étoiles"; sleep 2; shot 57-fr-closed; tapon "Tenues entières"; adb shell input swipe 540 2100 540 1500 500; sleep 2; shot 57-fr-moved; tapon "Sans habits"
 open "$F --es look 0,0,0,0,0,0 --es route settings" 4; for i in 1 2 3; do adb shell input swipe 540 1900 540 700 500; sleep 2; shot 51-fr-settings-$i; done
 open "$F --es route duo" 4; adb shell input swipe 540 2000 540 500 500; sleep 2; shot 51-fr-duo-2
 open "$F --es route home" 4; for i in 1 2 3 4 5; do adb shell input swipe 540 2000 540 500 500; sleep 2; shot 51-fr-home-$i; done
@@ -167,7 +169,7 @@ open "$F --es route me" 4; adb shell input swipe 540 2000 540 500 500; sleep 2; 
 for k in twins tilt slide flow prism echo vault balance spot pour fit clock thread maze team; do
   open "$F --es route play/$k-1-1/solo" 5; shot 52-fr-$k; open "$F --es route play/$k-2-1/duo" 5; shot 53-fr-$k-duo; open "$F --es route world/${k^^}" 4; shot 54-fr-$k-list
 done
-for n in 1 2 3 4 9 19 29 340; do open "$F --es route trip/team/$n --ez teach true" 5; shot 55-fr-teach-$n; done
+for n in 1 2 3 4 5 13 21 340; do open "$F --es route trip/team/$n --ez teach true" 5; shot 55-fr-teach-$n; done
 open "$F --es route play/team-1-1/duo --ez auto true" 9; shot 56-fr-won
 # The chosen colors, one for each hero, are the same on every screen: number 2 is the color of the hero with the clothes, the last one the color of the other.
 L="$F --es look 0,3,3,0,0,1,14,1,0,1,0,6"; for r in home duo me journey style daily friends; do open "$L --es route $r" 5; shot 64-fr-color-$r; done
@@ -199,10 +201,10 @@ open "$F --es route play/team-2-17/duo" 6; tapon Indice; sleep 2; shot 56-fr-no-
 # The one-way squares: the lesson, then real levels.
 open "$F --es route play/$ARROW1/solo --ez teach true" 6; for i in 1 2 3 4 5 6 7 8; do look; grep -q "Sens unique" out/ui.xml && break; tapon Passer; sleep 2; done; shot 61-fr-arrow-lesson
 for i in $ARROW1 $ARROW2; do open "$F --es route play/$i/solo" 5; shot 61-fr-arrow-$i; done; open "--es theme candy --es route play/$ARROW2/solo" 5; shot 61-candy-arrow
-for n in 1 2 5 8 9 19 29 32 37 43 54 55 57 63 84 118 170 600; do open "$F --es route trip/team/$n" 5; shot 62-fr-road-$n; done
+for n in 1 2 5 6 7 8 11 12 13 16 21 24 30 37 46 57 63 84 112 170 600; do open "$F --es route trip/team/$n" 5; shot 62-fr-road-$n; done
 # The lessons of the new squares, shown by the hand.
-adb shell pm clear $P >/dev/null; for w in "29 Les téléporteurs portal" "54 La glace ice"; do n=${w%% *}; id=${w##* }; t=${w#* }; t=${t% *}; open "$F --es route trip/team/$n --ez teach true" 6; for i in 1 2 3 4 5 6 7 8; do look; grep -q "$t" out/ui.xml && break; tapon Passer; sleep 2; done; shot 63-fr-lesson-$id; done
-open "--es theme candy --es route trip/team/57" 5; shot 63-candy-ice; open "--es theme candy --es route trip/team/37" 5; shot 63-candy-portal
+adb shell pm clear $P >/dev/null; for w in "21 Les téléporteurs portal" "46 La glace ice"; do n=${w%% *}; id=${w##* }; t=${w#* }; t=${t% *}; open "$F --es route trip/team/$n --ez teach true" 6; for i in 1 2 3 4 5 6 7 8; do look; grep -q "$t" out/ui.xml && break; tapon Passer; sleep 2; done; shot 63-fr-lesson-$id; done
+open "--es theme candy --es route trip/team/47" 5; shot 63-candy-ice; open "--es theme candy --es route trip/team/23" 5; shot 63-candy-portal
 for r in language style hello home duo me settings journey; do open "--es lang es --es theme candy --es route $r" 5; shot 57-es-$r; done
 ;;
 6)

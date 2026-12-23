@@ -359,7 +359,7 @@ Test: open every level|Test : ouvrir tous les niveaux|Prueba: abrir todos los n
 {0} XP to go|Encore {0} XP|Faltan {0} XP
 Pick a game|Choisis un jeu|Elige un juego
 Helping Hand|Coup de main|Échame una mano
-Push crates onto plates or into holes, open doors for each other, and get both of them home.|Pousse les caisses sur les plaques ou dans les trous, ouvrez-vous les portes, et ramène les deux à la maison.|Empuja las cajas a las placas o a los agujeros, abríos las puertas y lleva a los dos a casa.
+Push crates onto plates or into holes, open doors for each other, and get both of them home.|Pousse les caisses sur les plaques ou dans les trous, ouvre les portes, et ramène-les tous les deux à la maison.|Empuja las cajas a las placas o a los agujeros, abre las puertas y lleva a los dos a casa.
 One of you is Huh, the other is Aha. One wrong push can spoil it, so talk first.|L'un est Huh, l'autre est Aha. Une caisse mal poussée peut tout gâcher, alors parlez avant.|Uno es Huh, el otro es Aha. Un mal empujón puede estropearlo, así que hablad antes.
 Before you push: where does this crate end up, and who gets shut out? Every crate has one best job.|Avant de pousser : où finit cette caisse, et qui reste enfermé ? Chaque caisse a sa mission.|Antes de empujar: ¿dónde acaba esta caja y quién se queda fuera? Cada caja tiene su misión.
 Undo|Annuler|Deshacer
@@ -826,6 +826,8 @@ Joker|Farceur|Bromista
 Pop star|Star de la pop|Estrella del pop
 Calm|Zen|Tranquilo
 Full outfits|Tenues entières|Conjuntos
+No clothes|Sans habits|Sin ropa
+Also new in your wardrobe: {0}|Aussi dans ta garde-robe : {0}|También en tu armario: {0}
 Violet ends|Pointes violettes|Puntas violetas
 Pink bob|Carré rose|Melena rosa
 Dreadlocks|Dreadlocks|Rastas

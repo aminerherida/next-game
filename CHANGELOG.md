@@ -1,5 +1,14 @@
 # Ce qui a changé
 
+## 0.13.0 (23 décembre 2026)
+- Le début change plus souvent : les trous arrivent au niveau 5, les flèches au 13, les téléporteurs au 21. Des niveaux sans aucune porte dès le 6, et les portes changent de couleur.
+- « Recommencer » s'annule avec la flèche bleue, même si le téléphone a fermé le jeu entre-temps.
+- Un petit signe montre la maison ou la plaque cachée derrière un personnage. Les cases réservées ne ressemblent plus à une maison.
+- Garde-robe : le personnage reste en haut, tous les tiroirs se voient, le message « s'ouvre à X étoiles » s'affiche sous le personnage. « Sans habits » enlève tout. Badges et chiffres ont leur tiroir.
+- Les couleurs gagnées sont annoncées comme les habits.
+- Défi du jour : les meilleurs jeux seulement, jamais le même deux jours de suite, plus dur le week-end.
+- « Coup de main » facile ne montre plus trois fois le même niveau. L'écran reste debout. Les pages ne passent plus sous l'heure.
+
 ## 0.12.1 (23 décembre 2026)
 - La couleur choisie se voit partout : sur le plateau, l'accueil, la page à deux, la victoire, et chez l'ami. Les anneaux et les cases réservées prennent la même couleur.
 - Une couleur pour le « ? » et une pour le « ! ». Ils ne peuvent pas avoir la même.

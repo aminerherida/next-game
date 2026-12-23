@@ -38,7 +38,7 @@ import kotlin.math.*
 @Composable internal fun Page(place: String, whole: Boolean = false, content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize()) {
     SkyBars(place); Scene(place)
     if (whole) Whole(Modifier.fillMaxSize().systemBarsPadding().widthIn(max = 620.dp).align(Alignment.TopCenter), 16.dp, Arrangement.spacedBy(14.dp), .72f, Alignment.Start, content) else
-    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).systemBarsPadding().padding(20.dp, 12.dp).widthIn(max = 620.dp).align(Alignment.TopCenter), Arrangement.spacedBy(16.dp), content = content)
+    Column(Modifier.fillMaxSize().imePadding().statusBarsPadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(20.dp, 12.dp).widthIn(max = 620.dp).align(Alignment.TopCenter), Arrangement.spacedBy(16.dp), content = content)
 }
 
 @Composable internal fun Head(title: String, back: () -> Unit, extra: @Composable RowScope.() -> Unit = {}) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
@@ -253,6 +253,7 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
 /** Whole outfits, one for every kind of person, whose pieces go together: shoes, hair, top, jacket, bottoms, hat, glasses, extra. */
 private class Style(val name: String, val shoes: Int, val hair: Int, val top: Int, val coat: Int, val low: Int, val hat: Int = 0, val glasses: Int = 0, val extra: Int = 0) {
     fun on(o: Outfit) = o.copy(shoes = shoes, hair = hair, top = top, coat = coat, low = low, hat = hat, eyes = glasses, wear = extra) }
+private val Bare = Style("No clothes", 0, 0, 0, 0, 0)
 private val Styles = listOf(Style("Relaxed", 8, 11, 1, 0, 1), Style("Sunny", 11, 9, 9, 0, 0), Style("Sporty", 8, 12, 3, 0, 5), Style("Team player", 1, 15, 15, 0, 5),
     Style("Runner", 8, 15, 1, 10, 12), Style("Gothic", 14, 16, 12, 0, 0), Style("Mysterious", 14, 14, 16, 9, 13), Style("Rocker", 9, 1, 11, 2, 13, glasses = 2),
     Style("Very classy", 12, 11, 7, 11, 2, extra = 2), Style("Gala night", 11, 14, 10, 0, 0), Style("Hippie", 15, 18, 14, 0, 1, glasses = 1, extra = 7), Style("Bookworm", 12, 13, 7, 0, 6, glasses = 4),
@@ -265,7 +266,7 @@ private class Part(val name: String, val names: List<String>, val need: List<Int
     /** The hero this drawer is about: the one with the clothes, except for the color of a given hero. */
     fun face(o: Outfit) = o.both[who ?: o.hero]
     /** Taps on something one already wears take it off. */
-    fun off(o: Outfit) = when (name) { "Who" -> o; "Full outfits" -> o.copy(shoes = 0, hair = 0, top = 0, coat = 0, low = 0, hat = 0, eyes = 0, wear = 0); else -> set(o, 0) }
+    fun off(o: Outfit) = when (name) { "Who" -> o; "Full outfits" -> Bare.on(o); else -> set(o, 0) }
 }
 private fun shades(who: Int, name: String) = Part(name, List(7) { "" }, listOf(0, 4, 10, 18, 28, 40, 55), { o -> o.hue(who).let { if (it < 2) 0 else it - 1 } }, who = who) { o, i -> o.paint(who, if (i == 0) 0 else i + 1) }
 private val Drawers = listOf(
@@ -283,14 +284,15 @@ private val Drawers = listOf(
     Part("Extras", Extras, listOf(0, 7, 16, 32, 55, 85, 130, 190), { it.wear }, .75f) { o, i -> o.copy(wear = i) })
 /** A style opens with the last of its pieces. */
 private fun need(o: Outfit) = Drawers.drop(3).maxOf { it.need[it.at(o)] }
-private val Parts = Styles.sortedBy { need(it.on(Outfit())) }.let { all -> listOf(Part("Full outfits", all.map { it.name }, all.map { need(it.on(Outfit())) }, { o -> all.indexOfFirst { it.on(o) == o } }) { o, i -> all[i].on(o) }) } + Drawers
+private val Parts = Styles.sortedBy { need(it.on(Outfit())) }.let { all -> listOf(Part("Full outfits", listOf("No clothes") + all.map { it.name }, listOf(0) + all.map { need(it.on(Outfit())) }, { o -> if (Bare.on(o) == o) 0 else all.indexOfFirst { it.on(o) == o }.let { if (it < 0) it else it + 1 } }) { o, i -> if (i == 0) Bare.on(o) else all[i - 1].on(o) }) } + Drawers
 
 private val Colors = listOf("Its own color", "All green", "Pink", "Purple", "Red", "Turquoise", "Grey")
 /** The name of a choice, clear even far from its drawer. */
 private fun Part.label(i: Int) = when (name) { "Who" -> names[i]; "Color of ?", "Color of !" -> tr(Colors[i]); "Eyes" -> tr("{0} eyes", tr(names[i]).replaceFirstChar { it.lowercase() }); else -> tr(names[i]) }
 
 /** What opens when the stars go from [a] to [b]: the part and the choice. */
-fun opened(a: Int, b: Int) = Parts.flatMapIndexed { p, x -> x.need.indices.filter { p > 0 && x.who == null && x.need[it] in a + 1..b }.map { p to it } }
+fun opened(a: Int, b: Int, hero: Int) = Parts.flatMapIndexed { p, x -> x.need.indices.filter { p > 0 && (x.who == null || x.who == hero) && x.need[it] in a + 1..b }.map { p to it } }
+fun named(what: Pair<Int, Int>) = Parts[what.first].label(what.second)
 /** Something new to wear, right after the win that opened it. */
 @Composable fun Surprise(what: Pair<Int, Int>, o: Outfit, wear: (Outfit) -> Unit) { val (p, i) = what; val part = Parts[p]; val x = part.set(o, i); val on = part.at(o) == i; var before by remember { mutableStateOf(o) }
     Row(Modifier.fillMaxWidth().plate(Paper, 24.dp).padding(14.dp, 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -302,24 +304,28 @@ fun opened(a: Int, b: Int) = Parts.flatMapIndexed { p, x -> x.need.indices.filte
 }
 private class Badge(val name: String, val how: String, val now: Int, val goal: Int)
 
+/** The hero and the drawers stay in sight; only what is inside the open drawer moves under the finger. */
 @OptIn(ExperimentalLayoutApi::class)
-@Composable fun MeScreen(g: Game, save: Save, back: () -> Unit) = Page("land_0") {
+@Composable fun MeScreen(g: Game, save: Save, back: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) { val tall = (maxHeight * .25f).coerceIn(130.dp, 230.dp); SkyBars("land_0"); Scene("land_0")
+  Column(Modifier.fillMaxHeight().systemBarsPadding().padding(16.dp, 10.dp).widthIn(max = 620.dp).align(Alignment.TopCenter), Arrangement.spacedBy(10.dp)) {
     val o = save.outfit; var tab by rememberSaveable { mutableIntStateOf(0) }; var poke by remember { mutableIntStateOf(0) }; var locked by remember { mutableStateOf<String?>(null) }; val feel = LocalFeel.current
     Head(save.name.ifBlank { tr("Me") }, back) { Stars1(save.total) }
-    Box(Modifier.fillMaxWidth().height(270.dp), Alignment.BottomCenter) {
-        Canvas(Modifier.size(230.dp, 62.dp)) { drawOval(Ink.copy(.25f), Offset(0f, 10.dp.toPx()), Size(size.width, size.height - 10.dp.toPx())); drawOval(Paper, Offset(0f, 0f), Size(size.width, size.height - 12.dp.toPx())) }
-        val f = Parts[tab].face(o); Hero(f.hero, Skins[f.color], Modifier.size(200.dp, 280.dp).offset(y = (-6).dp), dress = f, poke = poke, tappable = true)
+    Box(Modifier.fillMaxWidth().height(tall), Alignment.BottomCenter) {
+        Canvas(Modifier.size(tall * .85f, tall * .23f)) { drawOval(Ink.copy(.25f), Offset(0f, 10.dp.toPx()), Size(size.width, size.height - 10.dp.toPx())); drawOval(Paper, Offset(0f, 0f), Size(size.width, size.height - 12.dp.toPx())) }
+        val f = Parts.getOrNull(tab)?.face(o) ?: o; Hero(f.hero, Skins[f.color], Modifier.size(tall * .74f, tall * 1.03f).offset(y = tall * -.022f), dress = f, poke = poke, tappable = true)
         IconKey(Glyph.DICE, Violet, tr("Surprise me"), {
             // A style that is already open, with other hair and other eyes: whatever comes out goes together.
-            fun any(p: Part, x: Outfit) = p.set(x, p.need.indices.filter { save.total >= p.need[it] && (p.name != "Hair" || it > 0) }.random())
+            fun any(p: Part, x: Outfit) = p.set(x, p.need.indices.filter { save.total >= p.need[it] && (p.name != "Hair" && p.name != "Full outfits" || it > 0) }.random())
             var x = o; for (n in listOf("Full outfits", "Hair", "Eyes")) x = any(Parts.first { it.name == n }, x); g.dress(if (x == o) any(Parts[0], x) else x); poke++; locked = null
         }, Modifier.align(Alignment.BottomEnd), size = 58.dp)
     }
     // The next thing to win is always in sight.
-    val coming = Drawers.filter { it.who == null }.flatMap { p -> p.need.mapIndexed { i, n -> Triple(p, i, n) } }.filter { it.third > save.total }.minByOrNull { it.third }
-    coming?.let { (p, i, n) -> Panel { Small(tr(if (n - save.total == 1) "Next surprise in one star: {1}" else "Next surprise in {0} stars: {1}", n - save.total, p.label(i)), Ink, size = 16, bold = true) } }
-    FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(7.dp), Arrangement.spacedBy(6.dp)) { Parts.forEachIndexed { i, p -> val c = if (tab == i) Ink else Paper; Toy(c, { tab = i; locked = null }, depth = 5.dp, radius = 16.dp) { Small(tr(p.name), c.ink, Modifier.padding(12.dp, 11.dp), 15, true) } } }
-    val part = Parts[tab]; val need = part.need
+    val coming = Drawers.filter { it.who == null || it.who == o.hero }.flatMap { p -> p.need.mapIndexed { i, n -> Triple(p, i, n) } }.filter { it.third > save.total }.minByOrNull { it.third }
+    // Why something is closed is said right here, where one is looking.
+    (locked ?: coming?.let { (p, i, n) -> tr(if (n - save.total == 1) "Next surprise in one star: {1}" else "Next surprise in {0} stars: {1}", n - save.total, p.label(i)) })?.let { Panel { Small(it, Ink, size = 15, bold = true) } }
+    FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(5.dp), Arrangement.spacedBy(5.dp)) { (Parts.map { it.name } + "Badges" + "My numbers").forEachIndexed { i, n -> val c = if (tab == i) Ink else Paper; Toy(c, { tab = i; locked = null }, depth = 4.dp, radius = 14.dp) { Small(tr(n), c.ink, Modifier.padding(9.dp, 9.dp), 13, true) } } }
+    key(tab) { Column(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(18.dp)).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
+    if (tab < Parts.size) { val part = Parts[tab]; val need = part.need
     val wide = if (tab == 0) 3 else 4
     need.indices.sortedBy { need[it] }.chunked(wide).forEach { row -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
         row.forEach { i ->
@@ -338,7 +344,7 @@ private class Badge(val name: String, val how: String, val now: Int, val goal: I
         }
         repeat(wide - row.size) { Spacer(Modifier.weight(1f)) }
     } }
-    locked?.let { Panel { Small(it, Ink, size = 16, bold = true) } }
+    }
     val kinds = (save.stars.keys.filter { !it.startsWith("multi-") }.map { it.substringBefore("-") } + listOf("team", "mix", "thread").flatMap { w -> save.on(w).road.keys.mapNotNull { n -> g.roads.getValue(w).getOrNull(n - 1)?.level?.kind?.name?.lowercase() } }).toSet().size
     val perfect = save.stars.values.count { it == 3 } + listOf(save.team, save.mix, save.thread).sumOf { t -> t.won.values.count { it == 3 } }; val solved = save.stars.size + save.team.won.size + save.mix.won.size + save.thread.won.size
     val badges = listOf(
@@ -349,7 +355,7 @@ private class Badge(val name: String, val how: String, val now: Int, val goal: I
         Badge("Regular", "Play the daily 3 days in a row", save.streak, 3), Badge("Faithful", "Play the daily 30 days in a row", save.streak, 30),
         Badge("Spotless", "Get 3 stars on 15 levels", perfect, 15), Badge("Perfectionist", "Get 3 stars on 150 levels", perfect, 150), Badge("Star catcher", "Collect 500 stars", save.total, 500),
         Badge("Big Brain", "Solve a Master level", save.stars.keys.count { "-5-" in it } + listOf("team", "mix", "thread").sumOf { w -> save.on(w).road.keys.count { n -> g.roads.getValue(w).getOrNull(n - 1)?.level?.difficulty == 5 } }, 1), Badge("Seasoned", "Reach rank 20", save.rank, 20))
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Loud(tr("Badges"), 22); Loud("${badges.count { it.now >= it.goal }}/${badges.size}", 20) }
+    if (tab == Parts.size) { Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Loud(tr("Badges"), 22); Loud("${badges.count { it.now >= it.goal }}/${badges.size}", 20) }
     // What is won comes first, then what is nearest.
     badges.withIndex().sortedByDescending { min(1f, it.value.now / it.value.goal.toFloat()) }.forEach { (i, b) -> val on = b.now >= b.goal
         Row(Modifier.fillMaxWidth().plate(if (on) Paper else Sand.shade(.1f), 22.dp).padding(14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
@@ -357,10 +363,12 @@ private class Badge(val name: String, val how: String, val now: Int, val goal: I
             Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) { Big(tr(b.name), 15, Ink); Small(tr(b.how), Ink, size = 15)
                 if (!on) Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(50)).background(Ink.copy(.16f))) { Box(Modifier.fillMaxHeight().fillMaxWidth((b.now / b.goal.toFloat()).coerceIn(.03f, 1f)).clip(RoundedCornerShape(50)).background(Mint)) }; Small("  ${b.now}/${b.goal}", Ink, size = 13, bold = true) } }
         } }
-    Loud(tr("My numbers"), 22, Modifier.padding(top = 8.dp))
-    Panel { listOf(tr("Rank") to "${save.rank}", tr("Levels solved") to "$solved", tr("Levels with 3 stars") to "$perfect", tr("Games won as a duo") to "${save.duoWins}", tr("Days in a row") to "${if (save.lastDaily >= g.today - 1) save.streak else 0}").forEach { (n, v) ->
+    }
+    if (tab > Parts.size) Panel { listOf(tr("Rank") to "${save.rank}", tr("Levels solved") to "$solved", tr("Levels with 3 stars") to "$perfect", tr("Games won as a duo") to "${save.duoWins}", tr("Days in a row") to "${if (save.lastDaily >= g.today - 1) save.streak else 0}").forEach { (n, v) ->
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Small(n, Ink, Modifier.weight(1f), 17); Big(v, 17, Ink) } } }
-    Spacer(Modifier.height(24.dp))
+    Spacer(Modifier.height(16.dp))
+    } }
+  }
 }
 
 @Composable fun SettingsScreen(g: Game, save: Save, back: () -> Unit) = Page("land_1") {

@@ -22,9 +22,13 @@ def parts(i):
     g = [int(a) for a in rows[i][6].split(',')]; tests = {'door': range(20, 30), 'two': range(21, 30), 'crack': (6,), 'hole': (7,), 'pass': (4, 5), 'arrow': range(30, 34), 'ice': (8,), 'portal': (9,)}
     return frozenset({k for k, v in tests.items() if any(a in v for a in g)} | ({'crate'} if kind(i) == 'team' and rows[i][7].count(',') > 1 else set()))
 # What is new, and how many levels later the next new thing comes: quickly at first, then after longer and longer stretches of blends.
-NEW = [('door', 1), ('crate', 7), ('arrow', 10), ('hole', 10), ('portal', 10), ('', 15), ('ice', 10), ('', 20), ('crack', 10), ('', 20), ('pass', 10), ('', 30), ('two', 10)]
+NEW = [('door', 1), ('crate', 3), ('hole', 8), ('arrow', 8), ('portal', 10), ('', 15), ('ice', 10), ('', 22), ('crack', 10), ('', 22), ('pass', 10), ('', 34), ('two', 10)]
+DOORS = 3  # at the beginning, never more levels with a door in a row: the same red door nineteen times felt like the same level nineteen times
 BLEND = ('e', 'm', 'h', 'm', 'v', 'e', 'm', 'h', 'm', 'v')  # rest, medium, hard, medium, summit
 EASY = 2.75  # below this one can breathe
+def hides(i):
+    """A hero who starts just below a home stands in front of it."""
+    w = int(rows[i][4]); g = [int(a) for a in rows[i][6].split(',')]; return any(s >= w and g[s - w] in (2, 3) for s in map(int, rows[i][7].split(',')[:2]))
 def check():
     bad = 0
     for f, ok, of in (('adventure.txt', HEROES, hard), ('mix.txt', GAMES, own)):
@@ -35,7 +39,10 @@ def check():
     for new, size in NEW: # Nothing shows up before its lesson, and its first two levels are simple and free of the other special things.
         known |= {new} - {''}; part = t[n:n + size]; n += size
         early = [i for i in part if parts(i) - known]; first = [i for i in part[:2] if new and (hard[i] > 2.7 or new not in parts(i) or parts(i) - {new, 'door', 'crate'})]; calm = sum(hard[i] < EASY + .3 for i in part)
-        print(f'{new or "blend":7}', ' '.join(f'{hard[i]:.1f}' for i in part), '| too early', early, '| not simple', first); bad += len(early) + len(first) + (size == 10 and calm < 2)
+        print(f'{new or "blend":7}', ' '.join(f'{hard[i]:.1f}' for i in part), '| too early', early, '| not simple', first); bad += len(early) + len(first) + (size >= 8 and calm < 2)
+    row = most = 0
+    for i in t[:40]: row = row + 1 if 'door' in parts(i) else 0; most = max(most, row)
+    under = [a + 1 for a, i in enumerate(t[:30]) if hides(i)]; print('doors in a row in the first 40:', most, '; heroes that start in front of a home:', under); bad += most > DOORS + 2  # the very first five are the lessons of the door and the crate
     tens = [t[a:a + 10] for a in range(n, len(t) - 9, 10)]; calm = [sum(hard[i] < 3.5 for i in c) for c in tens]; same = sum(parts(a) == parts(b) for a, b in zip(t[n:], t[n + 1:])); print('after the lessons:', len(tens), 'tens, easy ones in each:', min(calm), 'to', max(calm), '; same blend twice in a row:', same, dict(Counter('+'.join(sorted(parts(i) - {'door', 'crate'})) for i in t[n:]).most_common(12))); bad += min(calm) < 2
     late = [i for i in t[200:] if hard[i] < 2.4]; top = [steps[i] for a in range(200, len(t)) for i in [t[a]] if hard[i] > 4.3]; print('too easy after 200:', len(late), '; summits after 200:', len(top), 'steps', min(top), 'to', max(top), 'mean', sum(top) // len(top)); bad += len(late)
     kinds = {k: [i for a, i in enumerate(t[163:]) if BLEND[a % 10] == k] for k in 'emhv'}; print('in the blends:', '; '.join(f'{k} {sum(steps[i] for i in c) / len(c):.0f} steps {sum(trap[i] for i in c) / len(c):.0%} dead ends' for k, c in kinds.items()))
@@ -61,7 +68,7 @@ def shape(i, n, calm, summit=False, mark=''):
 def take(want, ok, n, fresh=None, rich=False, calm=False, mark=''):
     summit = mark == 'v'; last = [P[r] & SPECIAL for r in road[-4:]]
     def cost(i):
-        s = P[i] & SPECIAL; c = abs(hard[i] - want) * (2.6 if calm else 1) + max(0, steps[i] - longest(n)) * .12 + (.3 if kind(i) != 'team' and n > 3 else 0) + shape(i, n, calm or bool(fresh), summit, mark)
+        s = P[i] & SPECIAL; c = abs(hard[i] - want) * (2.6 if calm else 1) + max(0, steps[i] - longest(n)) * .12 + (.3 if kind(i) != 'team' and n > 3 else 0) + shape(i, n, calm or bool(fresh), summit, mark) + (2 if n <= 30 and hides(i) else 0)
         if rich and len(s) < 2: c += .7  # a blend is made of several things
         for k, q in enumerate(reversed(last)): c += (.6, .3, .15, .1)[k] * (len(s & q) / len(s | q) if s | q else 1) if not fresh else 0
         return c, i
@@ -72,7 +79,7 @@ def put(i):
     if not i: sys.exit(f'nothing left for level {len(road) + 1}, new thing: {new or "blend"}')
     left.remove(i); road.append(i)
 # Ten levels of a chapter: (how hard, how many older special things may join).
-CHAPTER = [(2.2, 0), (2.5, 0), (3.0, 0), (3.3, 0), (3.6, 1), (2.8, 1), (3.5, 1), (3.8, 1), (2.9, 1), (4.0, 2)]
+CHAPTER = [(2.3, 0), (2.6, 0), (3.0, 0), (3.3, 0), (3.6, 1), (2.8, 1), (3.5, 1), (3.8, 1), (2.9, 1), (4.0, 2)]
 # Further on people know how to play: one gentle look at the new thing, and it bites from the third level on.
 LATER = [(2.3, 0), (2.5, 0), (3.2, 0), (3.5, 1), (3.8, 1), (2.8, 1), (3.6, 1), (3.9, 1), (2.9, 1), (4.2, 2)]
 # Two summits in every ten, and after each one a level to breathe, that still asks for a little thought: the further on, the less it is given away.
@@ -82,9 +89,11 @@ stage = 0
 for new, size in NEW:
     known |= {new} - {''}
     for a in range(size):
-        n = len(road) + 1
+        n = len(road) + 1; row = next((k for k, r in enumerate(reversed(road)) if 'door' not in P[r]), len(road))
         if new == 'door': i = take(1.7, lambda p, k: k == 'twins' and p == {'door'}, n, True)
-        elif new == 'crate': i = take((1.8, 2.4, 2.8, 3.1, 2.6, 3.3, 3.6)[a], lambda p, k: p - {'door'} == {'crate'} if k == 'team' else False, n, True)
+        elif new == 'crate': i = take((1.8, 2.5, 3.0)[a], lambda p, k: p - {'door'} == {'crate'} if k == 'team' else False, n, True)
+        elif n <= 40 and a > 1 and (row >= DOORS or row and a == size - 1): # A level without any door, whatever else it is made of.
+            i = take(min(CHAPTER[a % 10][0], 3.8), lambda p, k: k == 'team' and 'door' not in p and p <= known, n, True, calm=a in (5, 8))
         elif new:
             late = stage > 3; w, more = (LATER if late else CHAPTER)[a]; w = min(w, 3.8) if n <= 25 else w; alone = new in ('arrow', 'portal', 'crack', 'pass')
             i = take(w + (.12 * stage if a > 3 and a not in (5, 8) else 0), lambda p, k: k == 'team' and new in p and p <= known and ('crate' in p) == (not alone or a > 1) and len(p & SPECIAL) - 1 <= more and (a not in (6, 7) or len(p & SPECIAL) > 1 or len(known & SPECIAL) == 1), n, a < (2 if late else 4), calm=a in (5, 8))

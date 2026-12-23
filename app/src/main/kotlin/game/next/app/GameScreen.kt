@@ -105,7 +105,7 @@ const val EVERY = 90
     }
 
     // Every crate pushed or floor broken can be taken back, one after the other, for free.
-    val undo = remember(l.id) { mutableStateListOf<IntArray>() }; var ask by remember(l.id) { mutableStateOf(false) }
+    val undo = rememberSaveable(l.id, saver = androidx.compose.runtime.saveable.listSaver<androidx.compose.runtime.snapshots.SnapshotStateList<IntArray>, IntArray>({ it.takeLast(80) }, { it.toMutableStateList() })) { mutableStateListOf<IntArray>() }; var ask by remember(l.id) { mutableStateOf(false) }
     var told by remember(l.id) { mutableStateOf(false) }
     fun act(m: Move): Boolean {
         val n = r.apply(l, s, m) ?: run { if (r == Team && !demo && !told && Team.wrongWay(l, s, m)) { told = true; say = tr("Not against the arrow!"); talking = true }; return false }
@@ -141,7 +141,8 @@ const val EVERY = 90
         // The hero really checks the board as it is now, so nobody searches for an answer that is gone.
         val here = s; scope.launch { val lost = withContext(Dispatchers.Default) { Solver.stuck(l, here) }; if (won || !s.contentEquals(here)) return@launch
             say = if (lost) tr(if (l.kind == Kind.TEAM) "That push closed the way. Undo it, it's free!" else "This one is a dead end. Start over, it's free!") else tr("I checked: it can still be solved from here.") + " " + tr(tip(l.kind)); talking = true } }
-    fun restart() { undo.clear(); s = r.initial(l); hint = null; trail = emptyList(); replay++; feel.play("move") }
+    // Starting over can be taken back too: the button is right next to the other one, and a long level is easily lost.
+    fun restart() { val new = r.initial(l); if (won || l.kind != Kind.TEAM) undo.clear() else if (!s.contentEquals(new)) undo.add(s); s = new; hint = null; trail = emptyList(); replay++; feel.play("move") }
     fun solution() { demo = true; scope.launch {
         s = r.initial(l); hint = null; trail = emptyList(); delay(700)
         for (m in l.solution) { act(m); delay((12_000L / l.solution.size).coerceIn(70, 380)) }
@@ -240,7 +241,7 @@ private val Pairs = setOf(Kind.TEAM, Kind.TWINS, Kind.MAZE)
         if (!open) Column(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClickLabel = tr("Next?!")) { open = true }.systemBarsPadding().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val grow = remember { Animatable(0f) }; LaunchedEffect(Unit) { delay(1650); grow.animateTo(1f, spring(.45f, 260f)) }
             Spacer(Modifier.weight(1.25f))
-            Loud(tr(Praise[words]), 37, Modifier.graphicsLayer { scaleX = grow.value; scaleY = grow.value; alpha = min(1f, grow.value * 2) }, color = Sun, align = TextAlign.Center)
+            Loud(tr(Praise[words]), if (tr(Praise[words]).length > 20) 30 else 37, Modifier.graphicsLayer { scaleX = grow.value; scaleY = grow.value; alpha = min(1f, grow.value * 2) }, color = Sun, align = TextAlign.Center)
             Spacer(Modifier.weight(.35f))
             Row(verticalAlignment = Alignment.Bottom) { Hero(o.hero, Skins[o.color], Modifier.size(120.dp, 160.dp), Offset(.3f, -1f), Mood.HAPPY, o); if (duo || l.kind in Pairs) Hero(pal.hero, Skins[pal.color], Modifier.size(120.dp, 160.dp), Offset(-.3f, -1f), Mood.HAPPY, pal) }
         }
@@ -258,6 +259,7 @@ private val Pairs = setOf(Kind.TEAM, Kind.TWINS, Kind.MAZE)
                 Chip("+${count.value.roundToInt()} XP"); if (duo && gain > 0) Chip("x$DUO_XP", Aha); if (lamps > 0) Chip(tr(if (lamps > 1) "+{0} bulbs" else "+{0} bulb", lamps), Ruby); Chip(clock(seconds), Paper); if (hints > 0) Chip(if (hints > 1) tr("{0} hints", hints) else tr("{0} hint", hints)); if (daily) Chip(tr("Day {0}", max(1, save.streak)))
             }
             for (f in fresh.take(2)) key(f) { Surprise(f, save.outfit, wear) }
+            if (fresh.size > 2) Panel { Small(tr("Also new in your wardrobe: {0}", fresh.drop(2).joinToString(", ") { named(it) }), Ink, Modifier.fillMaxWidth(), 15, true, TextAlign.Center) }
             Spacer(Modifier.height(4.dp))
             if (note != null) Panel { Small(note, Ink, Modifier.fillMaxWidth(), 16, true, TextAlign.Center) }
             KeyText(tr("Next?!"), Huh, onNext, Modifier.fillMaxWidth(), 24)
