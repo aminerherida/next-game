@@ -365,6 +365,10 @@ def edge(z, rx, ry, r, m, gap=0.):
     g = gap / 2; pts = [(math.cos(math.radians(-90 + g + (360 - 2 * g) * i / 32)) * rx, math.sin(math.radians(-90 + g + (360 - 2 * g) * i / 32)) * ry, z) for i in range(33 if gap else 32)]
     return tube(pts, r, m, closed=not gap, n=3)
 def dot(x, z, y, r, m): return ball((x, y, z), r, m, s=(1, .5, 1))
+def cut(f, top=1.3):
+    """Nothing behind the middle of the body is kept: the neck, the t-shirt or the legs are drawn there by the app."""
+    def g(): f(); box((0, .06, top / 2 - .05), (1.2, .02, top), .004, M('000000')).is_holdout = True
+    return g
 Torso = [(.82, .15, .14), (.785, .215, .18), (.72, .245, .2), (.6, .245, .205), (.47, .24, .205), (.4, .235, .2)]
 def longer(to, w, d): return Torso[:4] + [((.6 + to) / 2, (.245 + w) / 2, (.205 + d) / 2), (to, w, d)]
 def wide(rows, k): return [(z, x * k, y * k) for z, x, y in rows]
@@ -403,7 +407,7 @@ def jacket(i):
         shell(O, [C(Denim)], gap=52); edge(.42, .27, .23, .03, C('335780'), 54)
         for x in (-1, 1): tube([(x * .17, .02, .85), (x * .16, -.13, .83), (x * .1, -.21, .74)], [.035, .045, .02], C(DenimL)); box((x * .185, -.185, .64), (.09, .03, .08), .012, C('335780'), rot=x * .75); dot(x * .19, .66, -.21, .014, C(Gold))
     if i == 2:  # leather
-        L = M('23212C', rough=.32, coat=.5); shell(O, [L], gap=58, flare=-.25); edge(.42, .27, .23, .03, L, 46)
+        L = M('353142', rough=.5, coat=.1); shell(O, [L], gap=58, flare=-.25); edge(.42, .27, .23, .03, L, 46)
         for x in (-1, 1): tube([(x * .17, .02, .85), (x * .18, -.13, .8), (x * .1, -.225, .66)], [.03, .055, .02], L); tube([(x * .125, -.225, .7), (x * .1, -.235, .44)], .011, M('D5D9E6', rough=.25), n=4)
     if i == 3:  # long coat
         shell(wide(longer(.12, .3, .26), 1.16), [C(Camel)], gap=44, flare=.35); [dot(x * .17, z, -.255, .023, C(Brown)) for x in (-1, 1) for z in (.56, .45)]
@@ -423,7 +427,7 @@ def jacket(i):
     if i == 8:  # rose coat
         shell(wide(longer(.16, .34, .29), 1.13), [C('EFA3B8')], gap=12, flare=.6); edge(.55, .285, .24, .026, C('CF6F8C')); [dot(x * .055, z, -.265, .022, C(Snow)) for x in (-1, 1) for z in (.69, .62)]
         [ball((math.cos(a) * .18, math.sin(a) * .16, .83), .07, C('FFF4F0')) for a in [k * math.pi / 7 for k in range(14)]]
-SleeveJacket = {1: (Denim, DenimL), 2: ('23212C', '35323F'), 3: (Camel, 'AD7439'), 4: ('F8C21C', 'E0A50E'), 5: ('E2493B', 'C63A2E'), 6: (Navy, '1C294F'), 7: ('F6EBD8', Navy), 8: ('EFA3B8', 'FFF4F0')}
+SleeveJacket = {1: (Denim, DenimL), 2: ('353142', '4A4558'), 3: (Camel, 'AD7439'), 4: ('F8C21C', 'E0A50E'), 5: ('E2493B', 'C63A2E'), 6: (Navy, '1C294F'), 7: ('F6EBD8', Navy), 8: ('EFA3B8', 'FFF4F0')}
 def armjacket(i):
     if i == 5: [ball((0, 0, z), .1, M('E2493B', rough=.4, coat=.3), s=(1, 1, .72)) for z in (-.02, -.1, -.18, -.26)]; ring((0, 0, -.31), .058, .03, M('C63A2E', rough=.4))
     else: k, c = SleeveJacket[i]; sleeve(k, 1, c, fat=1.14)
@@ -437,8 +441,8 @@ def bottom(i):
     if i == 1: legs('35598C', .92, [.115, .112, .108], DenimL); edge(.47, .185, .17, .022, C('2B4870')); [tube([(x * .17, -.13, .44), (x * .12, -.19, .4), (x * .07, -.2, .45)], .008, C(Gold), n=4) for x in (-1, 1)]
     if i == 2: legs('2B2A38', .97, [.112, .104, .096]); edge(.47, .185, .17, .022, C('45425A')); box((0, -.19, .47), (.06, .03, .05), .012, M('D5D9E6', rough=.25))
     if i == 3: legs('D3B07C', .92, [.115, .11, .104], 'BC9660'); edge(.47, .185, .17, .024, C(Brown)); box((0, -.19, .47), (.06, .03, .05), .012, M(Gold, rough=.3))
-    if i == 4: legs('5F8CC0', .34, [.118, .125, .13], 'BFD8EE'); edge(.47, .185, .17, .022, C('4A75A8'))
-    if i == 5: legs(Red, .4, [.118, .128, .134]); edge(.47, .185, .17, .026, C(Snow)); [tube([(x * .215, -.06, .4), (x * .245, -.06, .24)], .014, C(Snow)) for x in (-1, 1)]
+    if i == 4: shell([(.49, .185, .165), (.38, .235, .2), (.21, .275, .225)], [C('5F8CC0')]); edge(.215, .272, .222, .026, C('BFD8EE')); tube([(0, -.225, .33), (0, -.25, .22)], .012, C('3E6796')); edge(.47, .19, .172, .022, C('4A75A8'))
+    if i == 5: shell([(.49, .185, .165), (.38, .24, .205), (.21, .295, .24)], [C(Red)]); tube([(0, -.225, .32), (0, -.262, .215)], .012, C('9E2233')); edge(.47, .19, .172, .026, C(Snow)); [tube([(x * .21, -.13, .4), (x * .262, -.13, .22)], .014, C(Snow)) for x in (-1, 1)]
     if i == 6: shell([(.49, .185, .165), (.4, .24, .21), (.2, .33, .28)], [C(Navy)], wave=.07, waves=18); edge(.49, .185, .165, .024, C('1C294F'))
     if i == 7: shell([(.49, .185, .165), (.4, .26, .22), (.19, .37, .31)], [C('F08DB0')], wave=.06, waves=11); edge(.49, .185, .165, .026, C(Snow))
     if i == 8: legs('7E879B', .9, [.12, .118, .1], '656D80'); edge(.47, .19, .175, .03, C('656D80')); [tube([(x * .02, -.2, .46), (x * .045, -.215, .36)], .01, C(Snow)) for x in (-1, 1)]
@@ -470,27 +474,29 @@ def hair4(i):
     if i == 11:  # short, side parting
         m = cap('4A2D1E', h=.29); strands([([(-.2, -.2, 1.62), (.0, -.3, 1.66), (.2, -.27, 1.6), (.31, -.14, 1.48)], [.05, .09, .08, .04]), ([(-.2, -.2, 1.62), (-.3, -.13, 1.5)], [.05, .04])], m)
     if i == 12:  # afro
-        m = C('2B1C18'); random.seed(5)
-        for a in range(150):
-            t = random.uniform(-.15, math.pi + .15); d = random.uniform(.1, .42); x, z = math.cos(t) * d, 1.5 + math.sin(t) * d * .95
-            if not (abs(x) < .29 and z < 1.5): ball((x, -.12 + random.uniform(0, .12), z), .075, m)
+        m = C('35231D'); ball((0, .06, 1.56), .36, m, s=(1.12, .7, .95))
+        for r_, n_ in ((.4, 19), (.3, 14), (.19, 9), (.07, 4)):
+            for a in range(n_):
+                t = math.radians(-22 + 224 * a / (n_ - 1)); x, z = math.cos(t) * r_, 1.55 + math.sin(t) * r_ * .92
+                if not (abs(x) < .3 and z < 1.52): ball((x, -.2 + r_ * .35, z), .078, m)
+        for x in range(-3, 4): ball((x * .088, -.28, 1.545 + .012 * (3 - abs(x))), .066, m)
     if i == 13:  # two braids
         m = cap('3A2319'); strands([([(0, -.27, 1.66), (x * .18, -.27, 1.58), (x * .31, -.14, 1.45)], [.045, .06, .045]) for x in (-1, 1)], m)
         for x in (-1, 1): [ball((x * (.37 + .02 * (k % 2)), -.06, 1.36 - k * .085), .072, m, s=(1, 1, .85)) for k in range(6)]; ball((x * .38, -.06, .86), .045, C(Red)); ball((x * .38, -.06, .8), .05, m)
     if i == 14:  # long, black, straight
-        m = M('1E1B2B', rough=.35, coat=.4); cap('', m=m); strands([([(x * .062, -.3, 1.62), (x * .068, -.325, 1.5), (x * .07, -.32, 1.45)], [.045, .045, .035]) for x in range(-4, 5)] + [([(x * .31, -.06, 1.52), (x * .37, -.05, 1.25), (x * .37, -.05, .84)], [.075, .08, .065]) for x in (-1, 1)], m)
+        m = M('2A2540', rough=.62, coat=0.); cap('', m=m); strands([([(x * .062, -.3, 1.62), (x * .068, -.325, 1.5), (x * .07, -.32, 1.45)], [.045, .045, .035]) for x in range(-4, 5)] + [([(x * .31, -.06, 1.52), (x * .37, -.05, 1.25), (x * .37, -.05, .84)], [.075, .08, .065]) for x in (-1, 1)], m)
     if i == 15:  # short and messy
         m = cap('E9B949', h=.25); random.seed(8); strands([([(math.cos(t) * .2, -.14, 1.5 + math.sin(t) * .13), (math.cos(t) * .33, -.17, 1.5 + math.sin(t) * .24), (math.cos(t) * .4 + .04, -.17, 1.5 + math.sin(t) * .33)], [.08, .065, .018]) for t in [math.radians(a) for a in range(8, 180, 21)]] + [([(x * .09, -.28, 1.63), (x * .1 + .03, -.33, 1.5)], [.055, .018]) for x in (-2, -1, 0, 1, 2)], m)
 def behind(i):
     if i == 9: shell([(1.6, .24, .1), (1.4, .38, .13), (1.1, .4, .13), (.86, .42, .12), (.76, .36, .1)], [C('DDAA3E')], wave=.05, waves=16)
-    if i == 14: shell([(1.6, .24, .1), (1.4, .37, .13), (1.1, .4, .13), (.78, .41, .12)], [M('171522', rough=.35, coat=.4)])
+    if i == 14: shell([(1.6, .24, .1), (1.4, .37, .13), (1.1, .4, .13), (.78, .41, .12)], [M('1D1930', rough=.7, coat=0.)])
     if i == 8: shell([(1.6, .24, .1), (1.4, .36, .13), (1.1, .37, .12), (1.0, .3, .1)], [C('55301C')])
 W4 = (1.3, 2.2, 2.15, 200); A4 = (.5, .6, .14, 200)
 for i in range(1, 12):
-    J(front, f'top_{i}', (lambda i=i: top(i)), *W4)
+    J(front, f'top_{i}', cut(lambda i=i: top(i)), *W4)
     if i in SleeveTop: J(front, f'armt_{i}', (lambda i=i: armtop(i)), *A4)
-for i in range(1, 9): J(front, f'coat_{i}', (lambda i=i: jacket(i)), *W4); J(front, f'armc_{i}', (lambda i=i: armjacket(i)), *A4)
-for i in range(1, 10): J(front, f'low_{i}', (lambda i=i: bottom(i)), *W4)
+for i in range(1, 9): J(front, f'coat_{i}', cut(lambda i=i: jacket(i)), *W4); J(front, f'armc_{i}', (lambda i=i: armjacket(i)), *A4)
+for i in range(1, 10): J(front, f'low_{i}', cut(lambda i=i: bottom(i)), *W4)
 for i in range(8, 14): J(front, f'shoe_{i}', (lambda i=i: shoes4(i)), *W4)
 for i in range(8, 16): J(front, f'hair_{i}', (lambda i=i: hair4(i)), *W4)
 for i in (8, 9, 14): J(front, f'back_{i}', (lambda i=i: behind(i)), *W4)
