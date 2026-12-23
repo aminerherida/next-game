@@ -6,7 +6,7 @@ data class Card(val name: String, val look: List<Int>) {
     companion object {
         /** Whatever arrives from another phone is cut and cleaned before it is shown. */
         fun decode(t: String): Card {
-            val p = t.split(";"); val look = p.getOrElse(1) { "" }.split(",").mapNotNull { it.toIntOrNull() }.take(6)
+            val p = t.split(";"); val look = p.getOrElse(1) { "" }.split(",").mapNotNull { it.toIntOrNull() }.take(12)
             return Card(p[0].filter { it >= ' ' && it != '\u007f' }.trim().take(14), look.map { it.coerceIn(0, 40) })
         }
     }

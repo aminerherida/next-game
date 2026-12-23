@@ -45,18 +45,25 @@ data class Save(
     val into get() = Score.rank(xp).second
 }
 
+/** All the levels by name, each one read from its line the first time it is opened. */
+class Book(private val lines: Map<String, String>) {
+    private val open = java.util.concurrent.ConcurrentHashMap<String, Level>()
+    operator fun get(id: String): Level? = open[id] ?: lines[id]?.let { Level.decode(it) }?.also { open[id] = it }
+    fun getValue(id: String) = get(id) ?: throw NoSuchElementException(id)
+}
+
 class Game(app: Application) : AndroidViewModel(app) {
     private fun lines(app: Application, f: String) = app.assets.open(f).bufferedReader().readLines().filter { it.isNotBlank() }
-    private val all = lines(app, "levels.txt").map { Level.decode(it) }
+    private val solo = lines(app, "levels.txt"); private val pairs = lines(app, "multi.txt"); private val single = lines(app, "thread.txt")
+    /** Nearly four thousand levels: reading them all before the first picture froze a tired phone, so each one is read when somebody needs it. */
+    val byId = Book((solo + pairs + single).associateBy { it.substringBefore("|") })
     /** Teamwork puzzles for two, drawn at random: they belong to no road. */
-    val multi = lines(app, "multi.txt").map { Level.decode(it) }
-    private val threads = lines(app, "thread.txt").map { Level.decode(it) }
+    val multi = pairs.map { it.substringBefore("|") }
     val rooms = Rooms(this, app, viewModelScope)
     override fun onCleared() { rooms.leave(); if (rooms.open && rooms.agreed) rooms.friends.close(); rooms.lookAround(false); feel.voice.hush(); feel.music.here = false }
-    val byId = (all + multi + threads).associateBy { it.id }
     /** The levels one can choose by name: three per difficulty, from the easiest to the hardest. */
-    val levels = all.groupBy { it.kind to it.difficulty }.values.flatMap { c -> listOf(c.first(), c[c.size / 2], c.last()) }
-    val roads = mapOf("team" to "adventure.txt", "mix" to "mix.txt").mapValues { (_, f) -> lines(app, f).mapIndexed { i, t -> Stop(i + 1, byId.getValue(t)) } } + ("thread" to threads.mapIndexed { i, l -> Stop(i + 1, l) })
+    val levels by lazy { solo.groupBy { it.split("|", limit = 4).let { p -> p[1] to p[2] } }.values.flatMap { c -> listOf(c.first(), c[c.size / 2], c.last()) }.map { byId.getValue(it.substringBefore("|")) } }
+    val roads = mapOf("team" to "adventure.txt", "mix" to "mix.txt").mapValues { (_, f) -> lines(app, f).mapIndexed { i, t -> Stop(i + 1, t.trim(), byId) } } + ("thread" to single.mapIndexed { i, l -> Stop(i + 1, l.substringBefore("|"), byId) })
     val feel = Feel(app)
     init { Lang.load(app); Art.open(app) }
 
@@ -81,7 +88,7 @@ class Game(app: Application) : AndroidViewModel(app) {
         else if (had == 2) {
             // The single road became two: every star follows its own level.
             val old = lines(app, "journey.txt"); val n = it[iTrip] ?: 0; val won = map(it[sRoad])
-            fun moved(road: String) = text(roads.getValue(road).mapNotNull { s -> old.indexOfFirst { o -> o.substringBefore(" ") == s.level.id }.let { i -> won["${i + 1}"] }?.let { q -> "${s.n}" to q } }.toMap())
+            fun moved(road: String) = text(roads.getValue(road).mapNotNull { s -> old.indexOfFirst { o -> o.substringBefore(" ") == s.id }.let { i -> won["${i + 1}"] }?.let { q -> "${s.n}" to q } }.toMap())
             val a = moved("team"); val b = moved("mix"); it[sRoad] = a; it[sMix] = b
             it[iTrip] = old.take(n).count { o -> o.endsWith(" duo") }; it[iMix] = old.take(n).count { o -> !o.endsWith(" duo") }
         }
@@ -131,9 +138,9 @@ class Game(app: Application) : AndroidViewModel(app) {
     private val lately = ArrayDeque<String>(); private var deals = 0
     /** A teamwork level at random: first the ones never solved. The very first ones are the gentlest, but never simple. */
     @Synchronized fun draw(d: Int = 0): Level {
-        val s = save.value; val soft = d == 0 && s.pairs < 5; val pool = multi.filter { it.id !in lately && (if (soft) it.difficulty == 3 else d == 0 || it.difficulty == d) }.ifEmpty { multi }
-        val l = pool.filter { it.id !in s.stars }.ifEmpty { pool }.let { it[Rng(System.nanoTime() + deals).int(it.size)] }
-        lately.addLast(l.id); while (lately.size > 40) lately.removeFirst(); return l
+        val s = save.value; val soft = d == 0 && s.pairs < 5; val pool = multi.filter { val hard = it.split("-")[1].toInt(); it !in lately && (if (soft) hard == 3 else d == 0 || hard == d) }.ifEmpty { multi }
+        val l = pool.filter { it !in s.stars }.ifEmpty { pool }.let { it[Rng(System.nanoTime() + deals).int(it.size)] }
+        lately.addLast(l); while (lately.size > 40) lately.removeFirst(); return byId.getValue(l)
     }
     /** The way to the next game for two. One in three changes every 90 seconds. */
     fun deal(changing: Boolean? = null) = "multi/${draw().id}/${if (changing ?: (++deals % 3 == 0)) 1 else 0}"

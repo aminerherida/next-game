@@ -149,8 +149,11 @@ const val EVERY = 90
     } }
     if (auto) LaunchedEffect(l.id) { delay(1200); for (m in l.solution) { act(m); delay(60) } }
     // A spoiled board is told for free, but only after some thinking, and only when it is certain.
-    if (l.kind in Traps) LaunchedEffect(s) { if (moves > 0 && !won && !demo) { delay(if (l.kind == Kind.TEAM) 12_000 else 5_000); val here = s
-        if (withContext(Dispatchers.Default) { Solver.stuck(l, here) } && !won) { say = tr(if (l.kind == Kind.TEAM) "That push closed the way. Undo it, it's free!" else "This one is a dead end. Start over, it's free!"); talking = true } } }
+    // On the first levels it comes quickly, so that everybody learns the two free buttons; later one gets time to notice it alone.
+    var blocked by remember(l.id) { mutableStateOf(false) }
+    if (l.kind in Traps) LaunchedEffect(s) { blocked = false; if (moves > 0 && !won && !demo) { delay(if (stop in 1..60) 3_000 else if (l.kind == Kind.TEAM) 10_000 else 5_000); val here = s
+        if (withContext(Dispatchers.Default) { Solver.stuck(l, here) } && !won) { blocked = true; say = tr(if (l.kind == Kind.TEAM && undo.isNotEmpty()) "Hey, it looks like you're stuck! The blue arrow takes back your last push. It's free!" else "Hey, it looks like you're stuck! The green button starts over. It's free!"); talking = true } } }
+    val beat = if (blocked && !won) rememberInfiniteTransition(label = "help").animateFloat(1f, 1.14f, infiniteRepeatable(tween(420), RepeatMode.Reverse), label = "help").value else 1f
     BackHandler { if (ask) ask = false else back() }
     if (school.isNotEmpty()) { School(school, { g.learned(it) }) { school = emptyList(); talking = true }; return }
 
@@ -179,7 +182,7 @@ const val EVERY = 90
                 Hero(o.hero, Skins[o.color], Modifier.size(82.dp, 108.dp), if (talking) Offset(.8f, -.3f) else Offset(.2f, -1f), mood, o, tappable = true, onTap = ::tell)
                 Box(Modifier.weight(1f).padding(bottom = 22.dp)) {
                     if (!talking && !won) Toy(Paper, ::tell, depth = 4.dp, radius = 16.dp) { Small(tr("Tip"), Ink, Modifier.padding(16.dp, 9.dp), 15, true) }
-                    androidx.compose.animation.AnimatedVisibility(talking && !won, enter = scaleIn(spring(.6f, 500f), .6f, TransformOrigin(0f, 1f)) + fadeIn(), exit = fadeOut()) {
+                    androidx.compose.animation.AnimatedVisibility(talking && !won, enter = scaleIn(spring(.6f, 500f), .6f, TransformOrigin(0f, 1f)) + fadeIn(), exit = androidx.compose.animation.ExitTransition.None) {
                         Small(say, Ink, Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true).plate(Paper, 20.dp, 4.dp).clickable { talking = false }.padding(15.dp, 11.dp), 15)
                     }
                 }
@@ -188,8 +191,8 @@ const val EVERY = 90
             // Everything that helps sits under the thumb.
             Row(Modifier.fillMaxWidth().padding(14.dp, 4.dp, 14.dp, 10.dp), Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
                 if (l.kind == Kind.ECHO && !duo) IconKey(Glyph.EYE, Violet, tr("Watch again"), { replay++; s = intArrayOf(0, s[1]) }, on = !won, size = 58.dp)
-                if (l.kind == Kind.TEAM) IconKey(Glyph.UNDO, Aha, tr("Undo"), { undo.removeLastOrNull()?.let { s = it; hint = null; trail = emptyList(); feel.play("move") } }, on = !won && undo.isNotEmpty(), size = 58.dp)
-                IconKey(Glyph.RESET, Mint, tr("Start over"), ::restart, on = !won, size = 58.dp)
+                if (l.kind == Kind.TEAM) IconKey(Glyph.UNDO, Aha, tr("Undo"), { undo.removeLastOrNull()?.let { s = it; hint = null; trail = emptyList(); feel.play("move") } }, Modifier.graphicsLayer { if (undo.isNotEmpty()) { scaleX = beat; scaleY = beat } }, on = !won && undo.isNotEmpty(), size = 58.dp)
+                IconKey(Glyph.RESET, Mint, tr("Start over"), ::restart, Modifier.graphicsLayer { if (l.kind != Kind.TEAM || undo.isEmpty()) { scaleX = beat; scaleY = beat } }, on = !won, size = 58.dp)
                 IconKey(Glyph.HELP, Violet, tr("How to play"), { if (lessons(l).isEmpty()) { say = tr(ruleOf(l, duo)); talking = true } else school = lessons(l) }, on = !won, size = 58.dp)
                 // Only the level one is stuck on can be skipped.
                 if (stop > 0 && stop == save.on(road).reached + 1) IconKey(Glyph.SKIP, Rose, tr("Skip this level"), { ask = true }, on = !won, badge = "${save.skips}", size = 58.dp)

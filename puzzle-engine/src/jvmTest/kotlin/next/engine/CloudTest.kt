@@ -13,7 +13,7 @@ class CloudTest {
     private fun no(what: String, f: () -> Unit) { try { f() } catch (e: Denied) { return }; fail("allowed: $what") }
 
     @Test fun farFriendsSolveLevelsTogether() = with { s ->
-        for (l in listOf(multi[0], multi[700], multi[1300])) {
+        for (l in listOf(multi[0], multi[multi.size / 2], multi.last())) {
             val a = CloudDoor(Cloud(s), 1500); val h = Host(Card("Mina", listOf(0, 1)), "17", l, { multi[7] }, a) {}; val said = java.util.concurrent.CopyOnWriteArrayList<Int>(); val wrote = java.util.concurrent.CopyOnWriteArrayList<String>()
             assertEquals(a.code, FarCode.read(a.code.lowercase().chunked(3).joinToString(" "))); assertNull(Code.read(a.code))
             val byId = multi.associateBy { it.id }; val g = Guest(Card("Sam", listOf(1)), "17", { byId[it] }, CloudDial(Cloud(s), a.code, 1500), 200, { said.add(it) }, { wrote.add(it) }) {}
@@ -26,7 +26,7 @@ class CloudTest {
             g.close(); until("left") { h.view.problem == Problem.LEFT }; h.close()
         } }
 
-    @Test fun theFriendComesBackOnTheSameBoard() = with { s -> val l = multi[300]; val a = CloudDoor(Cloud(s), 700); val h = Host(Card("Mina", listOf(0)), "17", l, { multi[7] }, a) {}
+    @Test fun theFriendComesBackOnTheSameBoard() = with { s -> val l = multi[multi.size / 3]; val a = CloudDoor(Cloud(s), 700); val h = Host(Card("Mina", listOf(0)), "17", l, { multi[7] }, a) {}
         // The dial is kept, so the wire can be cut from outside, like a phone in a tunnel.
         var wire: Wire? = null; val tunnel = java.util.concurrent.atomic.AtomicBoolean(false); val real = CloudDial(Cloud(s), a.code, 700)
         val dial = object : Dial { override val far = true; override fun call(heard: (Wire, List<String>) -> Unit, lost: (Wire) -> Unit): Wire { if (tunnel.get()) throw IOException("tunnel"); return real.call(heard, lost).also { wire = it } } }

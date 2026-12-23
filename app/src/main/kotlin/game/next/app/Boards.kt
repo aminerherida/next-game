@@ -164,7 +164,9 @@ private val Gates get() = listOf(Ruby, Mint, Violet, Rose, Sun)
             for (i in 0..1) if ((pos[i].y + .5f).toInt() == row) { val gap = pos[1 - i] - pos[i]
                 val v = lives[i]; val at = Offset((pos[i].x + .5f) * c, (pos[i].y + .08f) * c)
                 rotate(v.turn.value * 5f + v.wag.value * v.hands.value * 4f, at + Offset(0f, c * .55f)) { hero(i, colors[i], at, c * .8f, if (v.away) v.idle else if (gap.getDistance() > 0) gap / gap.getDistance() else gap, v.blink.value,
-                    mood = if (p.won) Mood.HAPPY else Mood.CALM, dress = cast[i], hop = if (p.won) b else v.hands.value * .45f, turn = v.turn.value, hands = if (p.won) 1f else v.hands.value, wag = if (p.won) b * 2 - 1 else v.wag.value) } }
+                    mood = if (p.won) Mood.HAPPY else Mood.CALM, dress = cast[i], hop = if (p.won) b else v.hands.value * .45f, turn = v.turn.value, hands = if (p.won) 1f else v.hands.value, wag = if (p.won) b * 2 - 1 else v.wag.value,
+                    // Between two squares the shoes make one pair of steps; in a square they stand still.
+                    step = if (p.won) b * 2 - 1 else kotlin.math.sin((pos[i].x + pos[i].y) * 2 * Math.PI.toFloat())) } }
         }
         // The way to walk now, up to the place where this one has to wait.
         if (p.trail.size > 1 && !p.coach) { var q = Offset((s[p.trail[0].a] % l.w + .5f) * c, (s[p.trail[0].a] / l.w + .5f) * c)

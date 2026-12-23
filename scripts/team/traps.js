@@ -1,0 +1,4 @@
+// node scripts/team/traps.js : measures the traps of every hero level (share of the positions from which nobody can win any more) and writes them as the fifth word of content/effort.txt.
+const fs=require('fs'),T=require('./team.js'),H=require('./hard.js'),A=__dirname+'/../../app/src/main/assets/',F=__dirname+'/../../content/effort.txt',nums=s=>s.split(',').map(Number);
+const rows=new Map();for(const f of['levels.txt','multi.txt'])for(const l of fs.readFileSync(A+f,'utf8').split('\n')){const q=l.trim().split('|');if(q[1]=='TEAM')rows.set(q[0],q)}
+fs.writeFileSync(F,fs.readFileSync(F,'utf8').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const e=l.split(' '),q=rows.get(e[0]);if(e.length>4)return l;return[...e,q?H.dead(T.make(+q[4],+q[5],nums(q[6]),nums(q[7])),40000).toFixed(2):'0'].join(' ')}).join('\n')+'\n');

@@ -8,7 +8,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: python3 scripts/words.py && python3 scripts/audit.py && python3 scripts/flow_audit.py && python3 scripts/team_audit.py && python3 scripts/roads.py check
+      - run: python3 scripts/words.py && python3 scripts/audit.py && python3 scripts/flow_audit.py && python3 scripts/team_audit.py && node scripts/team/sense.js && python3 scripts/roads.py check
   engine:
     runs-on: ubuntu-latest
     timeout-minutes: 20

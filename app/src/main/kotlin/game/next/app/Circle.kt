@@ -25,7 +25,7 @@ import java.util.*
 private fun four(code: String) = code.chunked(4).joinToString(" ")
 private fun hour(t: Long): String { val f = when { android.text.format.DateUtils.isToday(t) -> "HH:mm"; else -> "d/M HH:mm" }; return SimpleDateFormat(f, Locale.ROOT).format(Date(t)) }
 private fun Card.title() = name.ifBlank { "NEXT?!" }
-@Composable private fun Face(c: Card, m: Modifier) { val o = dressed(c.look.getOrElse(0) { 0 }.coerceIn(0, 1) + 1, c.look); Hero(o.hero, Skins[c.look.getOrElse(1) { o.color }.coerceIn(Skins.indices)], m, Offset(.4f, 0f), Mood.CALM, o) }
+@Composable private fun Face(c: Card, m: Modifier) { val o = dressed(c.look.getOrElse(0) { 0 }.coerceIn(0, 1) + 1, c.look); Hero(o.hero, Skins[Outfit.of(c.look).color], m, Offset(.4f, 0f), Mood.CALM, o) }
 
 /** My code, the people who would like to be my friends, and my friends. */
 @Composable fun FriendsScreen(g: Game, save: Save, go: (String) -> Unit, back: () -> Unit) {

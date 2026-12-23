@@ -48,6 +48,19 @@ class EngineTest {
         assertFalse(Thread.solved(short, s)); assertEquals(6, Thread.empty(short, s).size); assertNotNull(Thread.apply(short, s, Move(0)))
     }
 
+    @Test fun theThreadStopsAtItsOwnBodyAndOnlyGoesBackStepByStep() {
+        // Four by four, nothing in the way: 1 is in the corner, 2 far away.
+        val l = Level("t", Kind.THREAD, 1, "", 4, 4, List(16) { 0 }, listOf(0, 15), emptyList())
+        fun slide(s: IntArray, vararg to: Int) = to.fold(s) { a, t -> Thread.follow(l, a, t).fold(a) { b, q -> Thread.apply(l, b, Move(q))!! } }
+        val s = slide(Thread.initial(l), 3, 7, 5); assertEquals(listOf(0, 1, 2, 3, 7, 6, 5), s.toList())
+        assertEquals(s.toList(), slide(s, 1).toList(), "running into the body keeps everything")
+        assertEquals(s.toList(), slide(s, 0).toList(), "even far inside the body")
+        assertEquals(listOf(0, 1, 2, 3, 7, 6), slide(s, 6).toList(), "one square back")
+        assertEquals(listOf(0, 1, 2, 3), slide(s, 6, 7, 3).toList(), "all the way back, step by step")
+        assertEquals(listOf(0, 1, 2), slide(slide(s, 7), 2).toList(), "back around a corner that the finger cuts")
+        assertEquals(listOf(0, 1, 2, 3, 7, 6, 5, 9), slide(s, 1, 5, 9).toList(), "after a bump the thread goes on")
+    }
+
     @Test fun aDeadEndIsOnlyAnnouncedWhenItIsCertain() {
         for (l in levels) if (l.kind in listOf(Kind.TILT, Kind.POUR, Kind.TWINS, Kind.TEAM)) assertFalse(Solver.stuck(l, l.kind.rules.initial(l)), l.id)
         // The ball can only stop at both ends, never on the ring in the middle.

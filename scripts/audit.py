@@ -14,7 +14,7 @@ def team(f):
     D = [(0, -1), (1, 0), (0, 1), (-1, 0)]
     for i, k, w, h, g, x, m in rows(f):
         if k != 'TEAM': continue
-        n[f + ' team'] = n.get(f + ' team', 0) + 1; at = x[:2]; box = x[2:]; hole = {c for c in range(w * h) if g[c] == 7}; thin = {c for c in range(w * h) if g[c] == 6}; pushed = set(); ok = len(box) > 1 or not f.startswith('multi')
+        n[f + ' team'] = n.get(f + ' team', 0) + 1; at = x[:2]; box = x[2:]; hole = {c for c in range(w * h) if g[c] == 7}; thin = {c for c in range(w * h) if g[c] == 6}; pushed = set(); loved = 8 in g or 9 in g; ok = len(box) > (0 if loved else 1) or not f.startswith('multi')
         def go(c, d): a, b = c % w + D[d][0], c // w + D[d][1]; return b * w + a if 0 <= a < w and 0 <= b < h else None
         for who, d in m:
             def opened(c, *no): return any(g[q] == 10 + c for q in [at[z] for z in (0, 1) if z not in no] + [b for j, b in enumerate(box) if b is not None and j + 2 not in no])
@@ -33,7 +33,7 @@ def team(f):
             if a in thin: thin.discard(a); hole.add(a)
             if g[t] == 9: t = next(c for c in range(w * h) if g[c] == 9 and c != t); ok = ok and t != at[1 - who]
             at[who] = t
-        if not ok or [g[c] for c in at] != [2, 3] or {q for q, _ in m} != {0, 1} or f.startswith('multi') and len(pushed) < 2: bad.append(i)
+        if not ok or [g[c] for c in at] != [2, 3] or {q for q, _ in m} != {0, 1} or f.startswith('multi') and len(pushed) < (1 if loved else 2): bad.append(i)
 thread('levels.txt'); thread('thread.txt'); team('levels.txt')
 if 'nomulti' not in sys.argv: team('multi.txt')
 print(n, 'played again,', len(bad), 'wrong', bad[:10]); sys.exit(bool(bad))

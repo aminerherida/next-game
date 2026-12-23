@@ -158,65 +158,108 @@ fun DrawScope.shape(k: Int, c: Color, o: Offset, r: Float, style: DrawStyle = Fi
     for (i in 0..2) shape(3, if (i < n) Sun else off, Offset(r + i * r * 2.2f, r * 1.05f), r)
 }
 
-/** What a player looks like. Hats 16 and up are hair: a head wears one or the other. */
-data class Outfit(val hero: Int = 0, val color: Int = 0, val hat: Int = 0, val eyes: Int = 0, val wear: Int = 0, val shoes: Int = 0) {
-    val list get() = listOf(hero, color, hat, eyes, wear, shoes)
+/** What a player looks like, one number for each drawer of the wardrobe. New drawers go to the end: friends with an older game still send six numbers. */
+data class Outfit(val hero: Int = 0, val color: Int = 0, val hat: Int = 0, val eyes: Int = 0, val wear: Int = 0, val shoes: Int = 0, val hair: Int = 0, val top: Int = 0, val coat: Int = 0, val low: Int = 0, val iris: Int = 0) {
+    val list get() = listOf(hero, color, hat, eyes, wear, shoes, hair, top, coat, low, iris)
     companion object { val Bare = Outfit()
-        /** Older versions kept four numbers. */
-        fun of(o: List<Int>) = if (o.size < 4) Bare else Outfit(o[0], o[1], o[2], o[3], o.getOrElse(4) { 0 }, o.getOrElse(5) { 0 }) }
+        private fun of(o: List<Int>, i: Int, n: Int) = o.getOrElse(i) { 0 }.let { if (it in 0 until n) it else 0 }
+        /** Before the wardrobe there were six numbers: hair was a hat, and two kinds of eyes were glasses. */
+        fun of(o: List<Int>): Outfit = if (o.size < 4) Bare else if (o.size < 11) of(List(11) { i -> val v = o.getOrElse(i) { 0 }; when (i) { 2 -> if (v > 15) 0 else v; 3 -> if (v == 4 || v == 5) 0 else v; 6 -> if (o[2] > 15) o[2] - 15 else 0; 10 -> if (o[3] == 4) 6 else if (o[3] == 5) 7 else 0; else -> v } })
+            else Outfit(of(o, 0, 2), of(o, 1, 8).let { if (it < 2) of(o, 0, 2) else it }, of(o, 2, Hats.size), of(o, 3, Glasses.size), of(o, 4, Extras.size), of(o, 5, Shoes.size), of(o, 6, Hairs.size), of(o, 7, Tops.size), of(o, 8, Coats.size), of(o, 9, Lows.size), of(o, 10, Eyes.size)) }
 }
 /** What Huh and Aha wear on the boards. They keep their own two colours there: the homes and the passages have the same ones. */
 val LocalCast = compositionLocalOf { listOf(Outfit.Bare, Outfit.Bare) }
 /** Everything was cut for Huh. Aha has a narrower head and stands straight: its clothes are taken in (width) or moved (in body units). */
-private val AhaHats = mapOf(1 to .88f, 4 to .94f, 11 to .92f, 12 to .79f, 13 to .86f, 14 to .86f, 16 to .9f, 17 to .82f, 18 to .86f, 20 to .84f, 21 to .76f, 22 to .9f)
+private val AhaHats = mapOf(1 to .88f, 4 to .94f, 11 to .92f, 12 to .79f, 13 to .86f, 14 to .86f)
+/** How high the dot floats above its two shoes, in body units. */
+private const val LIFT = .265f
+private val Falls = setOf(8, 9, 13, 14, 16, 17, 18)
+private val AhaHair = mapOf(1 to .9f, 2 to .82f, 3 to .86f, 4 to 1f, 5 to .84f, 6 to .76f, 7 to .9f)
+/** Hats that cover the top of the head: the hair shows only below them. */
+private val Covers = setOf(1, 2, 3, 4, 7, 8, 9, 10, 14, 15)
 private val AhaWear = mapOf(1 to .9f, 7 to .88f)
 val Skins get() = listOf(Huh, Aha, Mint, Rose, Violet, Ruby, Teal, Ink.tint(.2f))
 val Hats = listOf("None", "Beanie", "Crown", "Party", "Cap", "Halo", "Antenna", "Top hat", "Cowboy", "Chef", "Wizard", "Bunny", "Headphones", "Flowers", "Viking", "Graduate")
-val Hairs = listOf("None", "Mohawk", "Curls", "Pigtails", "Bun", "Spikes", "Long hair", "Quiff")
-val Clothes = listOf("None", "Scarf", "Bow tie", "Cape", "Tutu", "Medal", "Swim ring", "Garland")
-val Shoes = listOf("None", "Sneakers", "Boots", "Slippers", "Flippers", "Skates", "Clown", "Rockets")
-val Eyes = listOf("Bare", "Round", "Shades", "Patch", "Star", "Sleepy", "Hearts", "Moustache")
+val Hairs = listOf("None", "Mohawk", "Curls", "Pigtails", "Bun", "Spikes", "Long hair", "Quiff", "Bob", "Long blond", "Ponytail", "Side parting", "Afro", "Braids", "Straight black", "Messy", "Violet ends", "Pink bob", "Dreadlocks")
+val Eyes = listOf("Black", "Blue", "Green", "Hazel", "Violet", "Lashes", "Star", "Sleepy")
+val Glasses = listOf("None", "Round", "Shades", "Patch", "Square", "Cat eye", "Hearts", "Moustache", "Aviator")
+val Tops = listOf("None", "White tee", "Sailor top", "Star tee", "Hoodie", "Jumper", "Polo neck", "Shirt", "Blouse", "Summer dress", "Evening dress", "Rock tee", "Gothic dress", "Checked shirt", "Tie-dye tee", "Football shirt", "Black polo neck", "Holiday shirt")
+val Coats = listOf("None", "Denim jacket", "Leather jacket", "Long coat", "Raincoat", "Puffer", "Blazer", "Varsity jacket", "Rose coat", "Gothic coat", "Track jacket", "Dinner jacket", "Lab coat")
+val Lows = listOf("None", "Jeans", "Black trousers", "Chinos", "Denim shorts", "Sports shorts", "Pleated skirt", "Pink skirt", "Joggers", "Tartan skirt", "Black tulle skirt", "Cargo trousers", "Track trousers", "Ripped jeans")
+val Shoes = listOf("None", "Sneakers", "Boots", "Slippers", "Flippers", "Skates", "Clown", "Rockets", "White trainers", "Black boots", "Leather boots", "Ballet flats", "Dress shoes", "High tops", "Platform boots", "Sandals")
+val Extras = listOf("None", "Scarf", "Bow tie", "Cape", "Tutu", "Medal", "Swim ring", "Garland")
 enum class Mood { CALM, HAPPY, OOPS }
 
 /** Draws Huh (0, a question mark) or Aha (1, an exclamation mark): a 3D body with a face that is drawn live, so it can blink, look and laugh. [u] is the width of the body. */
-fun DrawScope.hero(who: Int, c: Color, o: Offset, u: Float, look: Offset = Offset.Zero, blink: Float = 0f, mood: Mood = Mood.CALM, dress: Outfit = Outfit.Bare, hop: Float = 0f, turn: Float = 0f, hands: Float = 0f, wag: Float = 0f, world: String = Art.theme) {
-    val hat = dress.hat; val eyes = dress.eyes; val k = u * .95f; val floor = o.y + u * .72f; val y0 = floor - hop * u * .35f; val skin = Skins.indexOf(c).coerceAtLeast(0); val dark = c.shade(.3f)
+fun DrawScope.hero(who: Int, c: Color, o: Offset, u: Float, look: Offset = Offset.Zero, blink: Float = 0f, mood: Mood = Mood.CALM, dress: Outfit = Outfit.Bare, hop: Float = 0f, turn: Float = 0f, hands: Float = 0f, wag: Float = 0f, step: Float = 0f, world: String = Art.theme) {
+    val hat = dress.hat; val eyes = dress.eyes; val k = u * .95f; val floor = o.y + u * .72f; var y0 = floor - hop * u * .35f; val skin = Skins.indexOf(c).coerceAtLeast(0); val dark = c.shade(.3f)
     // x to the right and z up, in the same units as the 3D model.
     fun p(x: Float, z: Float) = Offset(o.x + x * k, y0 - z * k)
     drawOval(Brush.radialGradient(listOf(Color.Black.copy(.34f), Color.Transparent), Offset(o.x, floor - k * .02f), k * .42f), Offset(o.x - k * .42f, floor - k * .15f), Size(k * .84f, k * .26f))
-    if (hands > .02f) for (side in listOf(-1, 1)) {
+    if (hands > .02f && dress.top == 0 && dress.coat == 0) for (side in listOf(-1, 1)) {
         val from = p(side * .22f, .92f); val to = p(side * (.24f + .42f * hands), .92f + .42f * hands + side * wag * .1f)
         drawLine(dark, from, to, k * .13f, StrokeCap.Round); drawLine(c, from - Offset(k * .01f, k * .015f), to - Offset(k * .01f, k * .015f), k * .1f, StrokeCap.Round); bead(to, k * .125f * hands.coerceAtMost(1.15f), c)
     }
-    val box = p(-.65f, 2.15f); fun put(n: String, dx: Float = 0f, w: Float = 1f) { Art.of(world, n)?.let { picture(it, box.x + dx + k * .65f * (1 - w), box.y, k * 1.3f * w, k * 2.2f) } }
-    val hw = if (who == 1) AhaHats[hat] ?: 1f else 1f; val ww = if (who == 1) AhaWear[dress.wear] ?: 1f else 1f; val wx = if (who == 1 && dress.wear in listOf(2, 3, 5, 7)) -.03f * k else 0f
+    fun put(n: String, dx: Float = 0f, w: Float = 1f) { val box = p(-.65f, 2.15f); Art.of(world, n)?.let { picture(it, box.x + dx + k * .65f * (1 - w), box.y, k * 1.3f * w, k * 2.2f) } }
+    val hw = if (who == 1) AhaHats[hat] ?: 1f else 1f; val rw = if (who == 1) AhaHair[dress.hair] ?: (if (dress.hair < 8 || dress.hair in Falls) 1f else .9f) else 1f; val ww = if (who == 1) AhaWear[dress.wear] ?: 1f else 1f; val wx = if (who == 1 && dress.wear in listOf(2, 3, 5, 7)) -.03f * k else 0f
+    // Under a hat the hair keeps only what falls below its brim.
+    fun hair(back: Boolean) { val h = dress.hair; if (h == 0) return
+        val n = if (h < 8) (if (back == (h == 6)) "hat_${15 + h}" else return) else if (back) return else "hair_${who}_$h"
+        if (hat in Covers) clipRect(-1e4f, p(0f, 1.52f).y, 1e4f, 1e4f) { put(n, turn * k * .02f, rw) } else put(n, turn * k * .02f, rw) }
+    // They stay signs, whatever they wear: the round dot below, always apart, with its own trousers, and two small shoes that float under it; the bar above, with the shirt.
+    // The dot is the trousers: it glides. Only the shoes walk, one up and forward while the other one stays down ([step], -1 to 1).
+    val ground = y0; if (dress.shoes > 0) y0 -= k * (LIFT + .015f * abs(step))
+    clipRect(-1e4f, p(0f, .383f).y, 1e4f, 1e4f) { put("body_${who}_$skin") }
+    if (dress.low > 0) put("low_${dress.low}")
+    if (dress.shoes > 0) Art.of(world, "foot_${dress.shoes}")?.let { shoe -> for (side in listOf(-1, 1)) {
+        val x = o.x + k * (side * .135f - side * step * .04f); val up = k * .07f * (-side * step).coerceAtLeast(0f)
+        // One shoe was made; the other one is its mirror.
+        withTransform({ if (side < 0) scale(-1f, 1f, Offset(x, ground)) }) { picture(shoe, x - k * .3f, ground - k * .36f - up, k * .6f, k * .44f) }
+    } }
+    if (dress.low > 0 || dress.top > 0 || dress.coat > 0) y0 -= k * .05f
     // The cape hangs behind, only its collar shows in front.
-    if (dress.wear == 3) put("wear_3"); if (hat == 21) put("hat_21", turn * k * .02f, hw)
-    put("body_${who}_$skin")
-    if (dress.shoes > 0) put("shoe_${dress.shoes}"); if (dress.wear > 0) put(if (dress.wear == 3) "wear_13" else "wear_${dress.wear}", wx, ww)
-    if (hat > 0 && hat != 21) put("hat_$hat", turn * k * .02f, hw)
-    val fx = turn * .07f; val er = k * .15f; val dx = .155f; val ez = 1.3f; val open = if (eyes == 5) .45f else 1f - blink
+    if (dress.wear == 3) put("wear_3"); hair(true)
+    clipRect(-1e4f, -1e4f, 1e4f, p(0f, .383f).y) { put("body_${who}_$skin") }
+    if (dress.top > 0) put("top_${who}_${dress.top}"); if (dress.coat > 0) put("coat_${who}_${dress.coat}")
+    if (dress.top > 0 || dress.coat > 0) for (side in listOf(-1, 1)) {
+        // One sleeve was made; the other one is its mirror. It swings from the shoulder.
+        val out = if (dress.coat > 0) .025f else 0f; val at = if (who == 1) p(side * (.205f + out), .83f) else p(.04f + side * (.165f + out), .715f); val sleeve = if (dress.coat > 0) "armc_${dress.coat}" else if (dress.top == 10) null else "armt_${dress.top}"
+        withTransform({ rotate(-side * (32f + 106f * hands.coerceIn(0f, 1.1f) + turn * side * 4f) + wag * 9f * hands, at); scale(if (side == 1) -.8f else .8f, .8f, at) }) {
+            val hand = at + Offset(0f, k * .315f); drawLine(c.shade(.14f), at, hand, k * .115f, StrokeCap.Round); drawLine(c, at - Offset(k * .008f, 0f), hand - Offset(k * .008f, 0f), k * .1f, StrokeCap.Round); bead(hand, k * .068f, c)
+            sleeve?.let { n -> Art.of(world, n)?.let { picture(it, at.x - k * .25f, at.y - k * .14f, k * .5f, k * .6f) } }
+        }
+    }
+    if (dress.wear > 0) { val neck = dress.wear in listOf(1, 2, 3, 5, 7); val up = if (neck && (dress.top > 0 || dress.coat > 0)) (if (who == 1) .19f else .05f) * k else 0f
+        translate(0f, -up) { put(if (dress.wear == 3) "wear_13" else "wear_${dress.wear}", wx, ww * if (up > 0 && dress.wear == 2) .66f else if (up > 0 && who == 1) 1.15f else 1f) } }
+    hair(false); if (hat > 0) put("hat_$hat", turn * k * .02f, hw)
+    val fx = turn * .07f; val er = k * .15f; val dx = .155f; val ez = 1.3f; val iris = dress.iris; val open = if (iris == 7) .45f else 1f - blink
     for (side in listOf(-1, 1)) {
         val e = p(fx + side * dx * (1f - .14f * abs(turn)), ez)
         if (eyes != 2 && eyes != 6) drawCircle(Color.Black.copy(.16f), er * 1.05f, e + Offset(0f, er * .16f))
         fun white() = drawCircle(Brush.radialGradient(listOf(Color.White, Color.White, Color(0xFFDCD8EA)), e - Offset(er * .2f, er * .3f), er * 1.5f), er, e)
         when {
-            eyes == 4 -> { shape(3, Color.White, e, er * 1.35f); drawCircle(Night, er * .4f, e + look * er * .3f) }
+            iris == 6 && eyes != 2 && eyes != 6 && !(eyes == 3 && side == 1) -> { shape(3, Color.White, e, er * 1.35f); drawCircle(Night, er * .4f, e + look * er * .3f) }
             eyes == 2 || eyes == 6 -> {}
             eyes == 3 && side == 1 -> { drawLine(Night, p(-.4f, ez + .16f), p(.42f, ez + .06f), k * .04f); drawCircle(Night, er * 1.02f, e) }
             // Joy: big white eyes squeezed into two arches.
             mood == Mood.HAPPY -> { white(); drawArc(Night, 200f, 140f, false, e - Offset(er * .62f, er * .42f), Size(er * 1.24f, er * 1.3f), style = Stroke(k * .055f, cap = StrokeCap.Round)) }
             mood == Mood.OOPS -> { white(); drawCircle(Night, er * .3f, e) }
             else -> {
-                white(); val q = e + look * er * .36f; drawCircle(Night, er * .6f, q); drawCircle(Color.White, er * .2f, q + Offset(-er * .2f, -er * .22f)); drawCircle(Color.White.copy(.7f), er * .09f, q + Offset(er * .2f, er * .2f))
+                white(); val q = e + look * er * .36f; Iris[iris]?.let { drawCircle(it.shade(.35f), er * .66f, q); drawCircle(it, er * .58f, q) }; drawCircle(Night, er * if (Iris[iris] != null) .34f else .6f, q); drawCircle(Color.White, er * .2f, q + Offset(-er * .2f, -er * .22f)); drawCircle(Color.White.copy(.7f), er * .09f, q + Offset(er * .2f, er * .2f))
                 if (open < 1f) clipRect(e.x - er * 1.1f, e.y - er * 1.1f, e.x + er * 1.1f, e.y - er * 1.1f + er * 2.2f * (1 - open)) { drawCircle(c.shade(.12f), er * 1.05f, e) }
                 // Closed eyes keep a line of lashes, so a blink never looks like a missing face.
                 if (open < .3f) drawArc(Night, 20f, 140f, false, e - Offset(er * .8f, er * .55f), Size(er * 1.6f, er * 1.1f), style = Stroke(k * .035f, cap = StrokeCap.Round))
             }
         }
+        if (iris == 5 && eyes != 2 && eyes != 6) for (q in 0..2) { val d = Math.toRadians(-90.0 + side * (18 + q * 24)); val v = Offset(kotlin.math.cos(d).toFloat(), kotlin.math.sin(d).toFloat()); drawLine(Night, e + v * er * .95f, e + v * er * 1.4f, k * .03f, StrokeCap.Round) }
         if (eyes == 1) drawCircle(Night, er * 1.18f, e, style = Stroke(k * .045f))
+        if (eyes == 4) drawRoundRect(Color(0xFF7A3B2E), e - Offset(er * 1.12f, er * 1.02f), Size(er * 2.24f, er * 2.04f), CornerRadius(er * .5f), style = Stroke(k * .05f))
+        if (eyes == 5) drawPath(Path().apply { moveTo(e.x - side * er * 1.05f, e.y - er * .55f); quadraticTo(e.x + side * er * .3f, e.y - er * 1.15f, e.x + side * er * 1.6f, e.y - er * 1.35f); quadraticTo(e.x + side * er * 1.45f, e.y + er * 1.1f, e.x, e.y + er * 1.1f); quadraticTo(e.x - side * er * 1.15f, e.y + er * .9f, e.x - side * er * 1.05f, e.y - er * .55f); close() }, Color(0xFFD8374A), style = Stroke(k * .048f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        if (eyes == 8) { val lens = Path().apply { moveTo(e.x - side * er * .95f, e.y - er * .8f); lineTo(e.x + side * er * 1.15f, e.y - er * .8f); cubicTo(e.x + side * er * 1.4f, e.y + er * .5f, e.x + side * er * .6f, e.y + er * 1.35f, e.x - side * er * .1f, e.y + er * 1.2f); cubicTo(e.x - side * er * .8f, e.y + er * 1f, e.x - side * er * 1.05f, e.y, e.x - side * er * .95f, e.y - er * .8f); close() }
+            drawPath(lens, Color(0x8C5A3A1E)); drawPath(lens, Color(0xFFE8B23A), style = Stroke(k * .035f)); drawLine(Color.White.copy(.6f), e + Offset(-er * .5f, -er * .4f), e + Offset(-er * .1f, -er * .6f), k * .03f, StrokeCap.Round) }
     }
     if (eyes == 1) drawLine(Night, p(fx - .04f, ez), p(fx + .04f, ez), k * .045f)
+    if (eyes == 4 || eyes == 5 || eyes == 8) drawLine(if (eyes == 4) Color(0xFF7A3B2E) else if (eyes == 5) Color(0xFFD8374A) else Color(0xFFE8B23A), p(fx - .03f, ez + .06f), p(fx + .03f, ez + .06f), k * .04f)
     if (eyes == 6) { for (side in listOf(-1, 1)) { val e = p(fx + side * .17f, ez); val h = er * 1.3f; val heart = Path().apply { moveTo(e.x, e.y + h); cubicTo(e.x - h * 1.9f, e.y - h * .15f, e.x - h * .85f, e.y - h * 1.45f, e.x, e.y - h * .45f); cubicTo(e.x + h * .85f, e.y - h * 1.45f, e.x + h * 1.9f, e.y - h * .15f, e.x, e.y + h); close() }
         drawPath(heart, Brush.radialGradient(listOf(Color(0xFFFF7A9C), Color(0xFFE0214F)), e - Offset(h * .3f, h * .4f), h * 1.6f)); drawPath(heart, Color(0xFF9E1038), style = Stroke(k * .025f)); drawCircle(Color.White.copy(.75f), h * .17f, e - Offset(h * .42f, h * .42f)) }
         drawLine(Color(0xFF9E1038), p(fx - .03f, ez), p(fx + .03f, ez), k * .035f) }
@@ -230,13 +273,14 @@ fun DrawScope.hero(who: Int, c: Color, o: Offset, u: Float, look: Offset = Offse
             Mood.CALM -> drawArc(Night, 20f, 140f, false, m - Offset(k * .1f, k * .1f), Size(k * .2f, k * .14f), style = Stroke(k * .04f, cap = StrokeCap.Round))
         }
         for (side in listOf(-1, 1)) drawCircle(Color(0xFFFF8FA8).copy(.45f), k * .05f, p(fx + side * .2f, 1.08f))
-    } else if (hat == 0) for (side in listOf(-1, 1)) {
+    } else if (hat == 0 && dress.hair == 0) for (side in listOf(-1, 1)) {
         // Huh always wonders: one eyebrow sits higher than the other. Both fly up with joy.
         val lift = when (mood) { Mood.HAPPY -> .12f; Mood.OOPS -> .05f; Mood.CALM -> if (side == 1) .09f else .02f }; val tip = if (mood == Mood.OOPS) .05f else -.015f
         drawLine(Night, p(fx + side * .09f, 1.52f + lift), p(fx + side * .26f, 1.52f + lift + tip), k * .05f, StrokeCap.Round)
     }
 }
 private val Night = Color(0xFF1E1530)
+private val Iris = listOf(null, Color(0xFF3F8FE8), Color(0xFF3FA95C), Color(0xFFA9692E), Color(0xFF8A5BE0), null, null, null)
 
 /** What keeps a hero alive: it blinks (sometimes twice), looks elsewhere, turns its head, and waves its hands while somebody holds it. */
 class Life { val blink = Animatable(0f); val turn = Animatable(0f); val hands = Animatable(0f); val wag = Animatable(0f); var idle by mutableStateOf(Offset.Zero); var away by mutableStateOf(false) }
@@ -275,7 +319,7 @@ class Life { val blink = Animatable(0f); val turn = Animatable(0f); val hands = 
         // Read here, while drawing, so a breath never rebuilds the screen.
         val b = breathe?.value ?: 0f
         withTransform({ scale(1f + .015f * b, 1f - .02f * b + .05f * hop.value, Offset(size.width / 2, size.height * .9f)) }) {
-            hero(who, color, Offset(size.width / 2, size.height * .56f), u, l.value, v.blink.value, mood, dress, hop.value, turn = v.turn.value, hands = v.hands.value, wag = v.wag.value)
+            hero(who, color, Offset(size.width / 2, size.height * .56f), u, l.value, v.blink.value, mood, dress, hop.value, turn = v.turn.value, hands = v.hands.value, wag = v.wag.value, step = v.wag.value * v.hands.value.coerceIn(0f, 1f))
         }
     }
 }

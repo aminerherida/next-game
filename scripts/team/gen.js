@@ -16,7 +16,9 @@ const C={1:{w:5,h:6,wall:20,cr:1,col:1,doors:1,hole:0,crack:0,own:0,goal:17},2:{
  40:{w:5,h:5,wall:16,cr:1,col:1,doors:1,ice:4,goal:11,easy:1},41:{w:6,h:6,wall:20,cr:2,col:1,doors:1,ice:5,goal:20},42:{w:6,h:6,wall:20,cr:2,col:1,doors:1,hole:1,ice:4,one:2,goal:23},43:{w:5,h:5,wall:20,cr:0,col:1,doors:1,own:2,goal:9,easy:1},44:{w:5,h:6,wall:22,cr:1,col:1,doors:1,own:2,goal:15,easy:1},
  45:{w:6,h:7,wall:22,cr:2,col:1,doors:1,port:1,ice:4,goal:24},46:{w:6,h:7,wall:24,cr:2,col:1,doors:1,port:1,crack:2,one:1,goal:25},47:{w:7,h:7,wall:24,cr:3,col:2,doors:1,hole:1,port:1,ice:4,goal:31},48:{w:6,h:6,wall:22,cr:2,col:1,doors:1,hole:1,crack:2,goal:23},49:{w:6,h:7,wall:22,cr:2,col:2,doors:1,own:2,port:1,goal:27}}[D];
 for(const k of['hole','crack','own','one','port','ice'])C[k]??=0;
-const SLY=D>=20,MULTI=D>=10&&!SLY,H=require('./hard.js');
+const SLY=D>=20,MULTI=D>=10&&!SLY,H=require('./hard.js'),SENSE=require('./sense.js');
+// Every piece must have a job a person can guess: a crate holds a door or fills a hole, a portal leads somewhere, both help each other.
+const odd=(L,y)=>SENSE.faults(L,y.moves).out.length;
 const EASY=D>5&&!MULTI&&!SLY;
 const LIM=SLY?(C.cr>2?25000:C.easy?4000:12000):MULTI?(C.cr>2?40000:20000):EASY?3000:[0,4000,12000,25000,30000,40000][D];
 // What happens along the way: pushes in different directions, crates put down for good, doors passed thanks to the other one.
@@ -26,7 +28,8 @@ function read(L,y){let s=L.start,ev={port:0,slide:0,used:new Set(),runs:0,pushH:
   const g=L.g[r[who]];if(g>=20&&g<30&&T.open(L,s,g-20,who,-1)){const o=s[1-who];if(L.g[o]==g-10)ev[who?'helpA':'helpH']++}
   for(let i=L.k;i<s.length;i++)if(s[i]==0&&r[i]==1)ev.crack++;s=r}
  return ev}
-function worth(L,y){if(!y||y.over)return 0;const e=read(L,y),extra=Math.min(e.port,3)*2.5+Math.min(e.slide,3)*3;if(C.port&&!e.port||C.ice&&!e.slide)return 1+Math.min(e.runs,3);
+function worth(L,y){const v=value(L,y);return y&&!y.over&&v>3?Math.max(3,v-odd(L,y)*4):v}
+function value(L,y){if(!y||y.over)return 0;const e=read(L,y),extra=Math.min(e.port,3)*2.5+Math.min(e.slide,3)*3;if(C.port&&!e.port||C.ice&&!e.slide)return 1+Math.min(e.runs,3);
  if(!C.cr)return y.turns<2?1:y.turns*2+(e.helpH+e.helpA)*1.5+extra+e.crack*1.5+Math.min(y.moves.length,16)*.15;if(!e.runs||!(e.helpH+e.helpA+e.park+e.fill))return 1+Math.min(e.runs,5);
  let v=extra+y.turns*2+Math.min(e.runs,12)*2.5+(e.fill+e.park)*2+e.crack*1.5+(e.helpH&&e.helpA?6:0)+(e.pushH&&e.pushA?4:0);const long=EASY?14:SLY?(D>24?34:24):MULTI?40:20+8*D;if(EASY&&y.turns>(D>7?5:4))return 1;if(y.moves.length>long)v-=(y.moves.length-long);return v}
 const mk=(g,x)=>T.make(C.w,C.h,g,x);
@@ -54,6 +57,6 @@ const t0=Date.now();let got=0,a=0;
 const END=t0+(+process.argv[6]||1e9)*1000;
 while(got<N&&Date.now()<END){a++;let r=attempt();if(!r||r.v<C.goal*.8)continue;r=tidy(r);if(!r)continue;const e=read(r.L,r.y);if(C.cr&&!e.pushH&&!e.pushA||r.y.turns<(EASY||C.easy?2:SLY?4:D>1?5:3)||MULTI&&(e.used.size<2||r.x.length<4||!(e.pushH+e.helpH)||!(e.pushA+e.helpA)||!(e.helpH+e.helpA)||r.y.moves.length<18||r.y.moves.length>48||r.y.turns>13)||EASY&&(r.y.moves.length>20||r.y.moves.length<7))continue;
  // Nothing may be walked around, and good luck must not be enough.
- if(H.gaps(r.L).length)continue;const lu=H.luck(r.L,40,24000);if(C.easy?lu<9:SLY&&lu<120)continue;if(C.port&&!r.g.includes(9)||C.ice&&!r.g.includes(8)||!C.cr&&C.one&&!r.g.some(t=>t>=30)||!C.cr&&C.crack&&!r.g.includes(6)||!C.cr&&C.own&&!r.g.some(t=>t==4||t==5)||C.hole&&C.easy&&!r.g.includes(7))continue;got++;
+ if(odd(r.L,r.y))continue;if(H.gaps(r.L).length)continue;const lu=H.luck(r.L,40,24000);if(C.easy?lu<9:SLY&&lu<120)continue;if(C.port&&!r.g.includes(9)||C.ice&&!r.g.includes(8)||!C.cr&&C.one&&!r.g.some(t=>t>=30)||!C.cr&&C.crack&&!r.g.includes(6)||!C.cr&&C.own&&!r.g.some(t=>t==4||t==5)||C.hole&&C.easy&&!r.g.includes(7))continue;got++;
  fs.appendFileSync(OUT,[Math.round(r.v*10),D,C.w,C.h,r.g.join(','),r.x.join(','),r.y.moves.map(m=>m[0]+':'+m[1]).join(','),Math.round(lu)].join('|')+'\n')}
 console.log(`difficulty ${D}: ${got} levels, ${a} attempts, ${(Date.now()-t0)/1000|0}s`);

@@ -1,9 +1,18 @@
 # Ce qui a changé
 
 ## 0.12.0 (23 décembre 2026)
+- Une vraie garde-robe : t-shirts, pulls, sweat, chemise, robes, vestes, manteaux, pantalons, shorts, jupes, chaussures de ville, nouvelles coiffures, lunettes, couleurs d'yeux. Un tiroir par catégorie.
+- « Tenues entières » : 27 tenues selon la personnalité (gothique, très chic, sportif, savant, casanier…). Le dé tire toujours une tenue assortie.
+- Deux petites chaussures flottent sous le point et marchent ; le pantalon ou la robe ne bouge pas.
+- Les manches bougent quand le personnage lève les bras. La veste se porte ouverte par-dessus le t-shirt.
 - Les habits se voient pendant la partie, seul ou à deux : chapeaux, coiffures, lunettes, vêtements, chaussures.
 - À deux, chacun voit la tenue de l'autre. Si tu joues le bleu, ta tenue passe toute seule sur le bleu.
 - Chaque habit est ajusté au personnage bleu, qui a la tête plus étroite.
+- « Le fil » : toucher son propre corps arrête le fil au lieu de l'effacer. On recule avec le doigt, case par case.
+- Les niveaux où un objet ne servait à rien sont partis. Les pièges grandissent avec le chemin.
+- Trois secondes après un coup qui bloque tout, le personnage montre le bouton bleu qui annule.
+- Le « ! » reste toujours bleu et le « ? » toujours orange, sauf couleur choisie.
+- Le jeu s'ouvre plus vite : les niveaux ne sont plus tous lus au démarrage.
 
 ## 0.11.0 (23 décembre 2026)
 - Jouer à distance : un code de six lettres suffit, chacun chez soi, avec le Wi-Fi ou les données du téléphone. Le serveur est en Europe (Belgique).

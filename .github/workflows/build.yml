@@ -16,7 +16,7 @@ jobs:
         run: |
           mkdir -p out; set -o pipefail
           python3 scripts/words.py | tee out/words.log
-          set -o pipefail; (python3 scripts/audit.py && python3 scripts/flow_audit.py && python3 scripts/team_audit.py) | tee out/audit.log
+          set -o pipefail; (python3 scripts/audit.py && python3 scripts/flow_audit.py && python3 scripts/team_audit.py && node scripts/team/sense.js) | tee out/audit.log
           gradle --console=plain :puzzle-engine:jvmTest :puzzle-engine:jsNodeTest 2>&1 | tee out/engine.log
           test $(grep -o 'FINGERPRINT=-\?[0-9]*' out/engine.log | sort -u | wc -l) = 1
           test $(grep -c 'FINGERPRINT=' out/engine.log) -ge 2

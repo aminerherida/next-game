@@ -170,22 +170,20 @@ private fun DrawScope.digit(t: TextLayoutResult, o: Offset, c: Color) = drawText
 @Composable internal fun ThreadBoard(p: Play, m: Modifier) = Grid(p.l.w, p.l.h, m, 16.dp, 82.dp) { cell ->
     val l = p.l; val c = with(LocalDensity.current) { cell.toPx() }; val num = digits(c * .34f); val b by beat(); val now by rememberUpdatedState(p); val yarn = Ruby
     val grow = remember(l.id) { Animatable(1f) }; LaunchedEffect(p.s.size) { grow.snapTo(0f); grow.animateTo(1f, tween(110)) }
+    val feel = LocalFeel.current
     val pull = if (!p.live) Modifier else Modifier.pointerInput(l.id, c) {
         fun cell(o: Offset) = (o.y / c).toInt().coerceIn(0, l.h - 1) * l.w + (o.x / c).toInt().coerceIn(0, l.w - 1)
         // Fast fingers skip squares: walk through the ones in between.
         // The page is redrawn later than the finger moves, so the thread is followed here, square by square.
         var way = now.s
         fun pull(q: Int): Boolean { val n = Thread.apply(l, way, Move(q)); if (n == null || !now.onMove(Move(q))) return false; way = n; return true }
-        fun reach(t: Int) { repeat(24) {
-            val e = way.last(); if (e == t) return
-            if (t in way) { pull(t); return }
-            val dx = t % l.w - e % l.w; val dy = t / l.w - e / l.w
-            val n = if (abs(dx) >= abs(dy)) e + dx.sign else e + dy.sign * l.w
-            if (n in way || !pull(n)) return
-        } }
+        // The square that the bulb or the lesson shows may cut the thread; a finger that only bumps into it never does.
+        fun reach(t: Int, from: Int) { val e = way.last(); if (t in way && t == now.hint?.a) { pull(t); return }
+            for (q in Thread.follow(l, way, t)) if (!pull(q)) break
+            if (from == e && way.last() == e && t != e) feel.play("no") }
         // The place where the finger lifts counts too.
-        awaitEachGesture { val f = awaitFirstDown(); way = now.s; var last = cell(f.position); reach(last); f.consume()
-            while (true) { val all = awaitPointerEvent().changes; val e = all.firstOrNull { it.pressed } ?: all.first(); val t = cell(e.position); if (t != last) { last = t; reach(t) }; e.consume(); if (!e.pressed) break } }
+        awaitEachGesture { val f = awaitFirstDown(); way = now.s; var last = cell(f.position); if (last !in way || last == now.hint?.a) reach(last, -1); f.consume()
+            while (true) { val all = awaitPointerEvent().changes; val e = all.firstOrNull { it.pressed } ?: all.first(); for (o in e.historical.map { it.position } + e.position) { val t = cell(o); if (t != last) { val from = last; last = t; reach(t, from) } }; e.consume(); if (!e.pressed) break } }
     }
     Canvas(Modifier.fillMaxSize().tray(Art.look.frame, 12.dp, floor = Sand.shade(.16f)).then(pull).semantics { contentDescription = tr("Grid. Drag from number 1.") }) {
         fun mid(i: Int) = Offset((i % l.w + .5f) * c, (i / l.w + .5f) * c)

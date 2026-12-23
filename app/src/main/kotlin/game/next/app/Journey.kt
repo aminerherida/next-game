@@ -17,7 +17,7 @@ import next.engine.*
 import kotlin.math.sin
 
 /** One stop of a solo road. */
-class Stop(val n: Int, val level: Level) { val chest get() = n % 10 == 0 }
+class Stop(val n: Int, val id: String, private val book: Book) { val level get() = book.getValue(id); val chest get() = n % 10 == 0 }
 
 const val DUO_XP = 5
 const val CHEST = 1

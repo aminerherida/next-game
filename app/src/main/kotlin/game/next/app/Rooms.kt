@@ -130,7 +130,7 @@ class Rooms(private val g: Game, private val c: Context, private val scope: Coro
 }
 
 /** A player as the friend sees them: the hero is given by the role, the clothes are their own. */
-internal fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(look.orEmpty()); return Outfit(role - 1, role - 1, o.hat.coerceIn(0, 22), o.eyes.coerceIn(0, 7), o.wear.coerceIn(0, 7), o.shoes.coerceIn(0, 7)) }
+internal fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(look.orEmpty()); return o.copy(hero = role - 1, color = role - 1) }
 
 /** One place for the whole game on two phones: first the meeting, then the levels. */
 @Composable fun RoomScreen(g: Game, save: Save, invite: Boolean, to: String, back: () -> Unit) {

@@ -569,7 +569,7 @@ Get 3 stars on 150 levels|Obtiens 3 étoiles sur 150 niveaux|Consigue 3 estrella
 Globetrotter|Globe-trotteur|Trotamundos
 Good mixer|Touche-à-tout|Todoterreno
 Graduate|Diplôme|Birrete
-Hair|Coiffure|Pelo
+Hair|Cheveux|Pelo
 Headphones|Casque audio|Cascos
 Hearts|Cœurs|Corazones
 Ice cold|Sang-froid|Sangre fría
@@ -745,3 +745,109 @@ Yes|Oui|Sí
 Next surprise in one star: {1}|Prochaine surprise dans une étoile : {1}|Próxima sorpresa en una estrella: {1}
 Start a streak|Commence une série|Empieza una racha
 One pipe is still dry, and the water has no way out. Turn one of the blue pipes.|Il reste un tuyau sec, et l'eau ne peut plus avancer. Tourne un des tuyaux bleu clair.|Queda un tubo seco y el agua no puede avanzar. Gira uno de los tubos celestes.
+Glasses|Lunettes|Gafas
+Tops|Hauts|Camisetas
+Jackets|Vestes|Chaquetas
+Bottoms|Pantalons|Pantalones
+Extras|Accessoires|Accesorios
+Rock|Rock|Rock
+Black|Noirs|Negros
+Blue|Bleus|Azules
+Green|Verts|Verdes
+Hazel|Noisette|Avellana
+Violet|Violets|Violetas
+Lashes|Longs cils|Pestañas
+Cat eye|Papillon|Gatunas
+Square|Carrées|Cuadradas
+Aviator|Aviateur|Aviador
+White tee|T-shirt blanc|Camiseta
+Sailor top|Marinière|Marinera
+Star tee|T-shirt étoile|Estrella
+Rock tee|T-shirt rock|Rockera
+Hoodie|Sweat|Sudadera
+Jumper|Pull|Jersey
+Polo neck|Col roulé|Cuello alto
+Shirt|Chemise|Camisa
+Blouse|Blouse|Blusa
+Summer dress|Robe d'été|Vestido
+Evening dress|Robe de soirée|De noche
+Denim jacket|Jean|Vaquera
+Leather jacket|Cuir|Cuero
+Long coat|Manteau|Abrigo
+Raincoat|Ciré|Chubasquero
+Puffer|Doudoune|Plumífero
+Blazer|Blazer|Americana
+Varsity jacket|Teddy|Universitaria
+Rose coat|Manteau rose|Abrigo rosa
+Jeans|Jean|Vaqueros
+Black trousers|Noir|Negro
+Chinos|Chino|Chinos
+Denim shorts|Short en jean|Corto vaquero
+Sports shorts|Short de sport|Deportivo
+Pleated skirt|Jupe plissée|Falda plisada
+Pink skirt|Jupe rose|Falda rosa
+Joggers|Jogging|Chándal
+Tartan skirt|Jupe écossaise|Falda escocesa
+White trainers|Tennis|Blancas
+Black boots|Bottines|Botines
+Leather boots|Bottes cuir|De cuero
+Ballet flats|Ballerines|Bailarinas
+Dress shoes|Souliers|De vestir
+High tops|Montantes|Altas
+Bob|Carré|Corte bob
+Long blond|Blond long|Rubio largo
+Ponytail|Queue|Coleta
+Side parting|Raie|Raya
+Afro|Afro|Afro
+Braids|Tresses|Trenzas
+Straight black|Noir long|Negro largo
+Messy|En bataille|Revuelto
+Hey, it looks like you're stuck! The blue arrow takes back your last push. It's free!|Hé, on dirait que tu es bloqué ! La flèche bleue annule ta dernière poussée. C'est gratuit !|¡Eh, parece que estás atascado! La flecha azul deshace tu último empujón. ¡Es gratis!
+Hey, it looks like you're stuck! The green button starts over. It's free!|Hé, on dirait que tu es bloqué ! Le bouton vert recommence le niveau. C'est gratuit !|¡Eh, parece que estás atascado! El botón verde empieza de nuevo. ¡Es gratis!
+Relaxed|Décontracté|Relajado
+Sunny|Ensoleillé|Soleado
+Sporty|Sportif|Deportista
+Team player|Footballeur|Futbolista
+Runner|Coureur|Corredor
+Gothic|Gothique|Gótico
+Mysterious|Mystérieux|Misterioso
+Rocker|Rockeur|Rockero
+Very classy|Très chic|Muy elegante
+Gala night|Soirée de gala|Noche de gala
+Hippie|Hippie|Hippie
+Bookworm|Intello|Estudioso
+Scientist|Savant|Científico
+Skater|Skateur|Skater
+Adventurer|Aventurier|Aventurero
+Romantic|Romantique|Romántico
+Artist|Artiste|Artista
+Homebody|Casanier|Hogareño
+On holiday|En vacances|De vacaciones
+Parisian|Parisien|Parisino
+Always cold|Frileux|Friolero
+Rain lover|Sous la pluie|Bajo la lluvia
+City life|Citadin|Urbano
+Student|Étudiant|Estudiante
+Joker|Farceur|Bromista
+Pop star|Star de la pop|Estrella del pop
+Calm|Zen|Tranquilo
+Full outfits|Tenues entières|Conjuntos
+Violet ends|Pointes violettes|Puntas violetas
+Pink bob|Carré rose|Melena rosa
+Dreadlocks|Dreadlocks|Rastas
+Gothic dress|Robe gothique|Vestido gótico
+Checked shirt|Chemise à carreaux|Camisa de cuadros
+Tie-dye tee|T-shirt tie and dye|Camiseta tie-dye
+Football shirt|Maillot de foot|Camiseta de fútbol
+Black polo neck|Col roulé noir|Cuello alto negro
+Holiday shirt|Chemise de vacances|Camisa hawaiana
+Gothic coat|Manteau gothique|Abrigo gótico
+Track jacket|Veste de sport|Chaqueta deportiva
+Dinner jacket|Smoking|Esmoquin
+Lab coat|Blouse de savant|Bata de laboratorio
+Black tulle skirt|Jupe en tulle noir|Falda de tul negro
+Cargo trousers|Pantalon cargo|Pantalón cargo
+Track trousers|Pantalon de sport|Pantalón deportivo
+Ripped jeans|Jean déchiré|Vaquero roto
+Platform boots|Bottes à plateforme|Botas de plataforma
+Sandals|Sandales|Sandalias

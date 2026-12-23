@@ -195,11 +195,11 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
 }
 
 @Composable private fun WorldTile(g: Game, save: Save, k: Kind, ready: Boolean, m: Modifier, open: () -> Unit) {
-    val all = remember(k) { if (k == Kind.THREAD) g.roads.getValue("thread").map { it.level } else g.levels.filter { it.kind == k } }; val done = if (k == Kind.THREAD) save.thread.reached else all.count { it.id in save.stars }; val c = k.world
+    val road = g.roads.getValue("thread"); val all = remember(k) { if (k == Kind.THREAD) listOf(road[0].level) else g.levels.filter { it.kind == k } }; val size = if (k == Kind.THREAD) road.size else all.size; val done = if (k == Kind.THREAD) save.thread.reached else all.count { it.id in save.stars }; val c = k.world
     Toy(c, open, m.height(216.dp), 9.dp, 28.dp, label = tr(k.title)) {
         Column(Modifier.fillMaxSize().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (!ready) Spacer(Modifier.weight(1f)) else Mini(all[if (k == Kind.TWINS || k == Kind.FLOW) 3.coerceAtMost(all.lastIndex) else 0], Modifier.fillMaxWidth().weight(1f))
-            Row(Modifier.fillMaxWidth().padding(4.dp, 6.dp, 4.dp, 0.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Big(tr(k.title), 13, c.ink, Modifier.weight(1f), lines = 2); Small(" $done/${all.size}", c.ink, size = 14, bold = true) }
+            Row(Modifier.fillMaxWidth().padding(4.dp, 6.dp, 4.dp, 0.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Big(tr(k.title), 13, c.ink, Modifier.weight(1f), lines = 2); Small(" $done/$size", c.ink, size = 14, bold = true) }
         }
     }
 }
@@ -240,19 +240,37 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
     Spacer(Modifier.height(20.dp))
 }
 
-/** One part of the character: its name, what one can choose, and the stars that open each choice. */
-private class Part(val name: String, val names: List<String>, val need: List<Int>, val at: (Outfit) -> Int, val set: (Outfit, Int) -> Outfit)
-private val Parts = listOf(
-    Part("Who", listOf("Huh", "Aha"), listOf(0, 0), { it.hero }) { o, i -> o.copy(hero = i) },
-    Part("Color", List(8) { "" }, listOf(0, 0, 4, 10, 18, 28, 40, 55), { it.color }) { o, i -> o.copy(color = i) },
-    Part("Hair", Hairs, listOf(0, 6, 14, 26, 50, 75, 105, 140), { if (it.hat > 15) it.hat - 15 else 0 }) { o, i -> o.copy(hat = if (i == 0) (if (o.hat > 15) 0 else o.hat) else i + 15) },
-    Part("Hat", Hats, listOf(0, 3, 30, 8, 15, 45, 22, 60, 80, 100, 125, 150, 180, 210, 250, 300), { if (it.hat > 15) 0 else it.hat }) { o, i -> o.copy(hat = if (i == 0 && o.hat > 15) o.hat else i) },
-    Part("Eyes", Eyes, listOf(0, 5, 12, 20, 35, 50, 90, 160), { it.eyes }) { o, i -> o.copy(eyes = i) },
-    Part("Clothes", Clothes, listOf(0, 7, 16, 32, 55, 85, 130, 190), { it.wear }) { o, i -> o.copy(wear = i) },
-    Part("Shoes", Shoes, listOf(0, 9, 24, 42, 70, 110, 170, 240), { it.shoes }) { o, i -> o.copy(shoes = i) })
+/** Whole outfits, one for every kind of person, whose pieces go together: shoes, hair, top, jacket, bottoms, hat, glasses, extra. */
+private class Style(val name: String, val shoes: Int, val hair: Int, val top: Int, val coat: Int, val low: Int, val hat: Int = 0, val glasses: Int = 0, val extra: Int = 0) {
+    fun on(o: Outfit) = o.copy(shoes = shoes, hair = hair, top = top, coat = coat, low = low, hat = hat, eyes = glasses, wear = extra) }
+private val Styles = listOf(Style("Relaxed", 8, 11, 1, 0, 1), Style("Sunny", 11, 9, 9, 0, 0), Style("Sporty", 8, 12, 3, 0, 5), Style("Team player", 1, 15, 15, 0, 5),
+    Style("Runner", 8, 15, 1, 10, 12), Style("Gothic", 14, 16, 12, 0, 0), Style("Mysterious", 14, 14, 16, 9, 13), Style("Rocker", 9, 1, 11, 2, 13, glasses = 2),
+    Style("Very classy", 12, 11, 7, 11, 2, extra = 2), Style("Gala night", 11, 14, 10, 0, 0), Style("Hippie", 15, 18, 14, 0, 1, glasses = 1, extra = 7), Style("Bookworm", 12, 13, 7, 0, 6, glasses = 4),
+    Style("Scientist", 8, 15, 7, 12, 3, glasses = 1), Style("Skater", 13, 0, 4, 0, 11, hat = 4), Style("Adventurer", 10, 11, 13, 0, 11, hat = 8), Style("Romantic", 11, 9, 8, 0, 7, hat = 13),
+    Style("Artist", 9, 17, 2, 0, 2), Style("Homebody", 3, 4, 4, 0, 8), Style("On holiday", 15, 9, 17, 0, 4, glasses = 2), Style("Parisian", 9, 8, 6, 8, 9),
+    Style("Always cold", 10, 9, 5, 5, 1, hat = 1, extra = 1), Style("Rain lover", 2, 8, 1, 4, 1), Style("City life", 13, 8, 1, 1, 2), Style("Student", 13, 15, 1, 7, 1),
+    Style("Joker", 6, 3, 14, 0, 9, extra = 2), Style("Pop star", 14, 17, 11, 2, 10, glasses = 6), Style("Calm", 10, 10, 6, 3, 3, extra = 1))
+/** One drawer of the wardrobe: its name, what one can choose, the stars that open each choice, and the height the little pictures look at. */
+private class Part(val name: String, val names: List<String>, val need: List<Int>, val at: (Outfit) -> Int, val eye: Float? = null, val set: (Outfit, Int) -> Outfit)
+private val Drawers = listOf(
+    Part("Who", listOf("Huh", "Aha"), listOf(0, 0), { it.hero }) { o, i -> o.copy(hero = i, color = if (o.color < 2) i else o.color) },
+    // Orange belongs to Huh and blue to Aha: nobody ever wears the colour of the other one.
+    Part("Color", List(7) { "" }, listOf(0, 4, 10, 18, 28, 40, 55), { if (it.color < 2) 0 else it.color - 1 }) { o, i -> o.copy(color = if (i == 0) o.hero else i + 1) },
+    Part("Hair", Hairs, listOf(0, 6, 14, 26, 50, 75, 105, 140, 3, 0, 17, 0, 32, 38, 46, 11, 12, 24, 9), { it.hair }, 1.4f) { o, i -> o.copy(hair = i) },
+    Part("Hat", Hats, listOf(0, 3, 30, 8, 15, 45, 22, 60, 80, 100, 125, 150, 180, 210, 250, 300), { it.hat }, 1.55f) { o, i -> o.copy(hat = i) },
+    Part("Eyes", Eyes, listOf(0, 0, 2, 0, 19, 0, 35, 50), { it.iris }, 1.3f) { o, i -> o.copy(iris = i, eyes = if (o.eyes == 2 || o.eyes == 6) 0 else o.eyes) },
+    Part("Glasses", Glasses, listOf(0, 5, 12, 20, 9, 30, 90, 160, 58), { it.eyes }, 1.3f) { o, i -> o.copy(eyes = i) },
+    Part("Tops", Tops, listOf(0, 0, 4, 10, 16, 24, 36, 13, 20, 0, 90, 48, 12, 18, 8, 6, 14, 28), { it.top }, .75f) { o, i -> o.copy(top = i, coat = 0) },
+    Part("Jackets", Coats, listOf(0, 7, 34, 60, 21, 44, 75, 100, 120, 40, 26, 66, 50), { it.coat }, .75f) { o, i -> o.copy(coat = i) },
+    Part("Bottoms", Lows, listOf(0, 0, 12, 28, 5, 18, 8, 26, 40, 65, 22, 16, 25, 33), { it.low }, .35f) { o, i -> o.copy(low = i, top = if (i > 0 && (o.top == 9 || o.top == 10 || o.top == 12)) 1 else o.top) },
+    Part("Shoes", Shoes, listOf(0, 9, 24, 42, 70, 110, 170, 240, 0, 30, 15, 0, 55, 22, 35, 6), { it.shoes }, .25f) { o, i -> o.copy(shoes = i) },
+    Part("Extras", Extras, listOf(0, 7, 16, 32, 55, 85, 130, 190), { it.wear }, .75f) { o, i -> o.copy(wear = i) })
+/** A style opens with the last of its pieces. */
+private fun need(o: Outfit) = Drawers.drop(2).maxOf { it.need[it.at(o)] }
+private val Parts = Styles.sortedBy { need(it.on(Outfit())) }.let { all -> listOf(Part("Full outfits", all.map { it.name }, all.map { need(it.on(Outfit())) }, { o -> all.indexOfFirst { it.on(o) == o } }) { o, i -> all[i].on(o) }) } + Drawers
 
 /** What opens when the stars go from [a] to [b]: the part and the choice. */
-fun opened(a: Int, b: Int) = Parts.flatMapIndexed { p, x -> x.need.indices.filter { x.need[it] in a + 1..b }.map { p to it } }
+fun opened(a: Int, b: Int) = Parts.flatMapIndexed { p, x -> x.need.indices.filter { p > 0 && x.need[it] in a + 1..b }.map { p to it } }
 /** Something new to wear, right after the win that opened it. */
 @Composable fun Surprise(what: Pair<Int, Int>, o: Outfit, wear: (Outfit) -> Unit) { val (p, i) = what; val part = Parts[p]; val x = part.set(o, i); var on by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().plate(Paper, 24.dp).padding(14.dp, 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -271,26 +289,31 @@ private class Badge(val name: String, val how: String, val now: Int, val goal: I
         Canvas(Modifier.size(230.dp, 62.dp)) { drawOval(Ink.copy(.25f), Offset(0f, 10.dp.toPx()), Size(size.width, size.height - 10.dp.toPx())); drawOval(Paper, Offset(0f, 0f), Size(size.width, size.height - 12.dp.toPx())) }
         Hero(o.hero, Skins[o.color], Modifier.size(200.dp, 280.dp).offset(y = (-6).dp), dress = o, poke = poke, tappable = true)
         IconKey(Glyph.DICE, Violet, tr("Surprise me"), {
-            // A new look made only of what is already open.
-            var x = o; for (p in Parts.drop(1)) x = p.set(x, p.need.indices.filter { save.total >= p.need[it] }.random()); g.dress(x); poke++; locked = null
+            // A style that is already open, with other hair and other eyes: whatever comes out goes together.
+            fun any(p: Part, x: Outfit) = p.set(x, p.need.indices.filter { save.total >= p.need[it] && (p.name != "Hair" || it > 0) }.random())
+            var x = o; for (n in listOf("Full outfits", "Hair", "Eyes")) x = any(Parts.first { it.name == n }, x); g.dress(if (x == o) any(Parts[0], x) else x); poke++; locked = null
         }, Modifier.align(Alignment.BottomEnd), size = 58.dp)
     }
     // The next thing to win is always in sight.
-    val coming = Parts.flatMap { p -> p.need.mapIndexed { i, n -> Triple(p, i, n) } }.filter { it.third > save.total }.minByOrNull { it.third }
+    val coming = Drawers.flatMap { p -> p.need.mapIndexed { i, n -> Triple(p, i, n) } }.filter { it.third > save.total }.minByOrNull { it.third }
     coming?.let { (p, i, n) -> Panel { Small(tr(if (n - save.total == 1) "Next surprise in one star: {1}" else "Next surprise in {0} stars: {1}", n - save.total, if (p.name == "Color") tr("Color {0}", i + 1) else tr(p.names[i])), Ink, size = 16, bold = true) } }
     FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(8.dp)) { Parts.forEachIndexed { i, p -> KeyText(tr(p.name), if (tab == i) Ink else Paper, { tab = i; locked = null }, size = 13) } }
     val part = Parts[tab]; val need = part.need
-    need.indices.sortedBy { need[it] }.chunked(4).forEach { row -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+    val wide = if (tab == 0) 3 else 4
+    need.indices.sortedBy { need[it] }.chunked(wide).forEach { row -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
         row.forEach { i ->
             val x = part.set(o, i); val open = save.total >= need[i]; val label = when (part.name) { "Who" -> part.names[i]; "Color" -> tr("Color {0}", i + 1); else -> tr(part.names[i]) }
-            Toy(if (part.at(o) == i) Sun else if (open) Paper else Sand.shade(.12f), { if (open) { g.dress(x); poke++; locked = null } else { feel.play("no"); locked = tr("{0} opens at {1} stars. You have {2}.", label, need[i], save.total) } }, Modifier.weight(1f).height(112.dp), 7.dp, label = label) {
+            Toy(if (part.at(o) == i) Sun else if (open) Paper else Sand.shade(.12f), { if (open) { g.dress(x); poke++; locked = null } else { feel.play("no"); locked = tr("{0} opens at {1} stars. You have {2}.", label, need[i], save.total) } }, Modifier.weight(1f).height(if (tab == 0) 160.dp else 112.dp), 7.dp, label = label) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Canvas(Modifier.size(62.dp, 72.dp).alpha(if (open) 1f else .35f)) { hero(x.hero, Skins[x.color], Offset(size.width / 2, size.height * .56f), size.width * .64f, dress = x) }
+                    val seen = Modifier.alpha(if (open) 1f else .35f)
+                    if (part.eye == null) Canvas(seen.then(if (tab == 0) Modifier.size(84.dp, 118.dp) else Modifier.size(62.dp, 72.dp))) { val u = min(size.width * .64f, size.height * .5f); hero(x.hero, Skins[x.color], Offset(size.width / 2, size.height * .56f), u, dress = x) }
+                    // Closer to what one is choosing.
+                    else Canvas(seen.size(74.dp, 74.dp).clip(RoundedCornerShape(16.dp))) { val u = size.width * .88f; hero(x.hero, Skins[x.color], Offset(size.width / 2, size.height / 2 + u * (part.eye * .95f - .72f)), u, dress = x) }
                     Small(if (open) label else tr("{0} stars", need[i]), Ink, size = 13, bold = true)
                 }
             }
         }
-        repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+        repeat(wide - row.size) { Spacer(Modifier.weight(1f)) }
     } }
     locked?.let { Panel { Small(it, Ink, size = 16, bold = true) } }
     val kinds = (save.stars.keys.filter { !it.startsWith("multi-") }.map { it.substringBefore("-") } + listOf("team", "mix", "thread").flatMap { w -> save.on(w).road.keys.mapNotNull { n -> g.roads.getValue(w).getOrNull(n - 1)?.level?.kind?.name?.lowercase() } }).toSet().size

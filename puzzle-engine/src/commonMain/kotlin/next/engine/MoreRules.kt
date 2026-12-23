@@ -1,6 +1,7 @@
 package next.engine
 
 import kotlin.math.abs
+import kotlin.math.sign
 
 /** w glasses of h units. Extra and state: colours from the bottom up, 0 is air. Move(from, to). */
 object Pour : Rules {
@@ -132,6 +133,20 @@ object Thread : Rules {
         val bead = l.extra.indexOf(m.a)
         if (s.last() == l.extra.last() || !near(l, s.last(), m.a) || (bead >= 0 && bead != s.count { it in l.extra })) return null
         return s + m.a
+    }
+    /** The squares to pull, one after the other, when a finger slides to [t]. The thread is a wall for itself: a finger that runs into it stops there and nothing is lost. Only going back over the last square takes the thread back, one square at a time. */
+    fun follow(l: Level, s: IntArray, t: Int): List<Int> {
+        var way = s; val out = mutableListOf<Int>()
+        fun back() = way.getOrElse(way.size - 2) { -1 }
+        fun go(q: Int): Boolean { val n = if ((q in way || t in s) && q != back()) null else apply(l, way, Move(q)); if (n != null) { way = n; out += q }; return n != null }
+        repeat(24) {
+            val e = way.last(); if (e == t) return out
+            // Going back around a corner, a finger cuts it.
+            if (way.size > 2 && t == way[way.size - 3] && t % l.w != e % l.w && t / l.w != e / l.w) { go(back()); go(back()); return out }
+            val dx = t % l.w - e % l.w; val dy = t / l.w - e / l.w
+            if (!go(if (abs(dx) >= abs(dy)) e + dx.sign else e + dy.sign * l.w)) return out
+        }
+        return out
     }
     override fun solved(l: Level, s: IntArray) = s.last() == l.extra.last() && empty(l, s).isEmpty()
     override fun moves(l: Level, s: IntArray) = (0..3).mapNotNull { d -> val x = s.last() % l.w + DX[d]; val y = s.last() / l.w + DY[d]; if (x in 0 until l.w && y in 0 until l.h) Move(y * l.w + x) else null } + s.dropLast(1).map { Move(it) }
