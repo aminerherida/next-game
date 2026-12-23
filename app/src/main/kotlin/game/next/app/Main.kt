@@ -32,7 +32,7 @@ class Track(val reached: Int = 0, val won: Map<String, Int> = emptyMap()) { val 
 
 data class Save(
     val ready: Boolean = false, val stars: Map<String, Int> = emptyMap(), val best: Map<String, Int> = emptyMap(), val xp: Int = 0, val streak: Int = 0, val lastDaily: Long = -1,
-    val duoWins: Int = 0, val outfit: Outfit = Outfit(), val name: String = "", val met: Boolean = false, val sound: Boolean = true, val touch: Boolean = true, val calm: Boolean = false, val lang: String = "", val bulbs: Int = 5,
+    val duoWins: Int = 0, val outfit: Outfit = Outfit(), val name: String = "", val met: Boolean = false, val sound: Boolean = true, val touch: Boolean = true, val calm: Boolean = false, val voice: Boolean = true, val music: Boolean = true, val lang: String = "", val bulbs: Int = 5,
     val theme: String = "", val team: Track = Track(), val mix: Track = Track(), val thread: Track = Track(), val open: Boolean = false, val skips: Int = 3, val seen: Set<String> = emptySet(),
 ) {
     val total get() = stars.values.sum() + team.won.values.sum() + mix.won.values.sum() + thread.won.values.sum()
@@ -49,6 +49,7 @@ class Game(app: Application) : AndroidViewModel(app) {
     /** Teamwork puzzles for two, drawn at random: they belong to no road. */
     val multi = lines(app, "multi.txt").map { Level.decode(it) }
     private val threads = lines(app, "thread.txt").map { Level.decode(it) }
+    override fun onCleared() { feel.voice.hush(); feel.music.here = false }
     val byId = (all + multi + threads).associateBy { it.id }
     /** The levels one can choose by name: three per difficulty, from the easiest to the hardest. */
     val levels = all.groupBy { it.kind to it.difficulty }.values.flatMap { c -> listOf(c.first(), c[c.size / 2], c.last()) }
@@ -62,12 +63,12 @@ class Game(app: Application) : AndroidViewModel(app) {
     private fun text(m: Map<String, Int>) = m.entries.joinToString(";") { "${it.key}=${it.value}" }
     private val sStars = stringPreferencesKey("stars"); private val sBest = stringPreferencesKey("best"); private val sLook = stringPreferencesKey("look"); private val sName = stringPreferencesKey("name"); private val sLang = stringPreferencesKey("lang"); private val sTheme = stringPreferencesKey("theme"); private val sSeen = stringPreferencesKey("seen")
     private val iXp = intPreferencesKey("xp"); private val iStreak = intPreferencesKey("streak"); private val iTrip = intPreferencesKey("trip"); private val bOpen = booleanPreferencesKey("open"); private val sRoad = stringPreferencesKey("road"); private val iMix = intPreferencesKey("mixtrip"); private val sMix = stringPreferencesKey("mixroad"); private val iThread = intPreferencesKey("threadtrip"); private val sThread = stringPreferencesKey("threadroad"); private val iSkips = intPreferencesKey("skips"); private val iPack = intPreferencesKey("pack"); private val iBulbs = intPreferencesKey("bulbs"); private val lBulbs = longPreferencesKey("bulbday"); private val iDuo = intPreferencesKey("duo"); private val lDaily = longPreferencesKey("daily")
-    private val bMet = booleanPreferencesKey("met"); private val bQuiet = booleanPreferencesKey("quiet"); private val bNumb = booleanPreferencesKey("numb"); private val bCalm = booleanPreferencesKey("calm")
+    private val bMet = booleanPreferencesKey("met"); private val bQuiet = booleanPreferencesKey("quiet"); private val bNumb = booleanPreferencesKey("numb"); private val bCalm = booleanPreferencesKey("calm"); private val bMute = booleanPreferencesKey("novoice"); private val bNoMusic = booleanPreferencesKey("nomusic")
 
     val save: StateFlow<Save> = app.store.data.map { p ->
         val o = p[sLook].orEmpty().split(",").mapNotNull { it.toIntOrNull() }
         Save(true, map(p[sStars]), map(p[sBest]), p[iXp] ?: 0, p[iStreak] ?: 0, p[lDaily] ?: -1, p[iDuo] ?: 0, if (o.size == 4) Outfit(o[0], o[1], o[2], o[3]) else Outfit(),
-            p[sName].orEmpty(), p[bMet] ?: false, !(p[bQuiet] ?: false), !(p[bNumb] ?: false), p[bCalm] ?: false, p[sLang].orEmpty(), bulbs(p), p[sTheme].orEmpty(), Track(p[iTrip] ?: 0, map(p[sRoad])), Track(p[iMix] ?: 0, map(p[sMix])), Track(p[iThread] ?: 0, map(p[sThread])), p[bOpen] ?: false, p[iSkips] ?: 3, p[sSeen].orEmpty().split(",").toSet()).also { feel.sound = it.sound; feel.touch = it.touch; Lang.code = it.lang.ifEmpty { Lang.phone }; Art.wear(it.theme.ifEmpty { "clay" }) }
+            p[sName].orEmpty(), p[bMet] ?: false, !(p[bQuiet] ?: false), !(p[bNumb] ?: false), p[bCalm] ?: false, !(p[bMute] ?: false), !(p[bNoMusic] ?: false), p[sLang].orEmpty(), bulbs(p), p[sTheme].orEmpty(), Track(p[iTrip] ?: 0, map(p[sRoad])), Track(p[iMix] ?: 0, map(p[sMix])), Track(p[iThread] ?: 0, map(p[sThread])), p[bOpen] ?: false, p[iSkips] ?: 3, p[sSeen].orEmpty().split(",").toSet()).also { feel.sound = it.sound; feel.touch = it.touch; feel.voice.on = it.voice; feel.music.on = it.music; Lang.code = it.lang.ifEmpty { Lang.phone }; Art.wear(it.theme.ifEmpty { "clay" }) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, Save())
 
     // New levels carry the names of old ones: their stars would be wrong. Points, bulbs and the character stay.
@@ -90,13 +91,13 @@ class Game(app: Application) : AndroidViewModel(app) {
     fun openAll(on: Boolean) = edit { it[bOpen] = on }
     fun dress(o: Outfit) = edit { it[sLook] = "${o.hero},${o.color},${o.hat},${o.eyes}" }
     fun meet(name: String) = edit { it[bMet] = true; it[sName] = name.trim().take(14) }
-    fun options(sound: Boolean, touch: Boolean, calm: Boolean) = edit { it[bQuiet] = !sound; it[bNumb] = !touch; it[bCalm] = calm }
+    fun options(sound: Boolean, touch: Boolean, calm: Boolean, voice: Boolean, music: Boolean) = edit { it[bQuiet] = !sound; it[bNumb] = !touch; it[bCalm] = calm; it[bMute] = !voice; it[bNoMusic] = !music }
     fun speak(code: String) { Lang.code = code; edit { it[sLang] = code } }
     /** Remembers that something was taught, so it is explained only once. */
     fun learned(id: String) = edit { it[sSeen] = (it[sSeen].orEmpty().split(",").toSet() + id).joinToString(",") }
     var teach = true
     fun wear(theme: String) { Art.wear(theme); edit { it[sTheme] = theme }; viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { Art.warm(theme) } }
-    fun wipe() = edit { val l = it[sLang]; val t = it[sTheme]; it.clear(); it[iPack] = PACK; if (l != null) it[sLang] = l; if (t != null) it[sTheme] = t }
+    fun wipe() = edit { val l = it[sLang]; val t = it[sTheme]; val kept = listOf(bQuiet, bNumb, bCalm, bMute, bNoMusic).map { k -> k to (it[k] ?: false) }; it.clear(); it[iPack] = PACK; for ((k, v) in kept) it[k] = v; if (l != null) it[sLang] = l; if (t != null) it[sTheme] = t }
     /** Walks past the level one is stuck on. It can be won later, for the normal reward. */
     fun skip(road: String, stop: Int) = edit { val k = far(road); val n = it[iSkips] ?: 3; if (n > 0 && stop == (it[k] ?: 0) + 1) { it[iSkips] = n - 1; it[k] = stop } }
 
@@ -156,6 +157,8 @@ class MainActivity : ComponentActivity() {
 @Composable fun App(test: String?, auto: Boolean, lang: String?, theme: String?, teach: Boolean) {
     val g: Game = viewModel(); g.teach = teach; val save by g.save.collectAsState(); val context = LocalContext.current
     g.feel.haptic = LocalHapticFeedback.current
+    // The music stops the moment one leaves the game or locks the phone.
+    val awake by LocalLifecycleOwner.current.lifecycle.currentStateAsState(); LaunchedEffect(awake, save.ready) { val on = save.ready && awake.isAtLeast(Lifecycle.State.RESUMED); g.feel.music.here = on; if (!on) g.feel.voice.hush() }
     val still = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
     LaunchedEffect(lang) { if (lang != null) g.speak(lang); if (theme != null) g.wear(theme) }
     LaunchedEffect(save.ready) { if (save.ready) withContext(Dispatchers.IO) { Art.warm(Art.theme) } }

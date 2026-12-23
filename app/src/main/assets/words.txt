@@ -516,3 +516,37 @@ Step into a portal: you come out of the other one. Crates can't go in.|Entre dan
 The ice|La glace|El hielo
 Whee! It slid all the way onto the plate. The door is open, go home.|Et hop ! Elle a glissé jusqu'à la plaque. La porte est ouverte, rentre.|¡Yuju! Se deslizó hasta la placa. La puerta está abierta, vuelve a casa.
 On ice, a crate slides until something stops it. You walk normally. Give it a push!|Sur la glace, une caisse glisse jusqu'à ce que quelque chose l'arrête. Toi, tu marches normalement. Pousse-la !|En el hielo, una caja se desliza hasta que algo la detiene. Tú caminas normal. ¡Empújala!
+Whoa, you're amazing!|Waouh, t'assures !|¡Guau, qué crack!
+Bravo!|Bravo !|¡Bravo!
+Ready for the next one?|T'es prêt pour le prochain ?|¿Vamos a por el siguiente?
+Too strong!|Trop fort !|¡Qué fuerte!
+You're a genius!|Mais t'es un génie !|¡Eres un genio!
+Easy, huh?|Facile, hein ?|Fácil, ¿eh?
+Ooh la la, so classy!|Oh là là, la classe !|¡Uy, qué clase!
+Boom, done!|Et hop, plié !|¡Zas, hecho!
+My brain just melted!|Mon cerveau a fondu !|¡Se me ha derretido el cerebro!
+Again! Again!|Encore ! Encore !|¡Otra! ¡Otra!
+Hats off to you!|Alors là, chapeau !|¡Me quito el sombrero!
+What did you eat this morning?|T'as mangé quoi ce matin ?|¿Qué has desayunado hoy?
+Even I didn't see that one!|Même moi, j'avais pas trouvé !|¡Ni yo lo había visto!
+Bam! In the bag!|Boum ! Dans la poche !|¡Pum! ¡Al bolsillo!
+What a team!|Quelle équipe !|¡Qué equipo!
+I've got goosebumps!|J'en ai des frissons !|¡Se me pone la piel de gallina!
+Who's the boss?|Qui c'est, le patron ?|¿Quién manda aquí?
+Phew, that was close!|C'était moins une !|¡Uf, por los pelos!
+Are you cheating or what?|Tu triches ou quoi ?|¿Haces trampa o qué?
+Magnificent!|Magnifique !|¡Magnífico!
+Come on, don't stop now!|Allez, on s'arrête plus !|¡Venga, no pares ahora!
+Now that's a work of art!|Ça, c'est du grand art !|¡Eso sí que es arte!
+I knew it! Well, almost!|Je le savais ! Enfin, presque !|¡Lo sabía! Bueno, ¡casi!
+Respect!|Respect !|¡Respeto!
+Too easy for you!|Trop facile pour toi !|¡Demasiado fácil para ti!
+Hey, leave some for the others!|Hé, laisse-en pour les autres !|¡Eh, deja algo para los demás!
+It's getting hot up there!|Ça chauffe là-haut !|¡Ahí arriba echa humo!
+I'm gonna cry, it's beautiful!|Je vais pleurer, c'est beau !|¡Voy a llorar, qué bonito!
+And another one!|Et un de plus !|¡Y otro más!
+Champion of the world!|Champion du monde !|¡Campeón del mundo!
+Voices|Voix|Voces
+Music|Musique|Música
+Game sounds|Bruits du jeu|Sonidos del juego
+Comfort|Confort|Comodidad

@@ -283,9 +283,14 @@ private val SkinAt = listOf(0, 0, 4, 10, 18, 28, 40, 55); private val HatAt = li
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) { Lang.names.forEach { (c, n) -> val on = Lang.code == c
             Toy(if (on) Ink else Paper, { g.speak(c) }, Modifier.weight(1f).height(62.dp), label = n) { Small(n, if (on) Paper else Ink, size = 17, bold = true) } } }
     }
-    Switch(tr("Sound"), save.sound) { g.options(it, save.touch, save.calm) }
-    Switch(tr("Vibration"), save.touch) { g.options(save.sound, it, save.calm) }
-    Switch(tr("Less motion"), save.calm) { g.options(save.sound, save.touch, it) }
+    fun set(sound: Boolean = save.sound, touch: Boolean = save.touch, calm: Boolean = save.calm, voice: Boolean = save.voice, music: Boolean = save.music) = g.options(sound, touch, calm, voice, music)
+    Loud(tr("Sound"), 19)
+    Switch(tr("Voices"), save.voice) { set(voice = it); if (it) { g.feel.voice.on = true; g.feel.voice.say(1) } else g.feel.voice.hush() }
+    Switch(tr("Music"), save.music) { set(music = it) }
+    Switch(tr("Game sounds"), save.sound) { set(sound = it) }
+    Loud(tr("Comfort"), 19)
+    Switch(tr("Vibration"), save.touch) { set(touch = it) }
+    Switch(tr("Less motion"), save.calm) { set(calm = it) }
     Switch(tr("Test: open every level"), save.open) { g.openAll(it) }
     Toy(if (sure) Ruby else Paper, { if (sure) { g.wipe(); back() } else sure = true }, Modifier.fillMaxWidth()) { Small(if (sure) tr("Tap again to erase stars, name and outfit") else tr("Erase my progress"), if (sure) Color.White else Ink, Modifier.padding(18.dp), 17, true) }
     if (sure) KeyText(tr("Keep it"), Paper, { sure = false }, size = 15)

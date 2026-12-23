@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
@@ -87,8 +88,10 @@ const val EVERY = 90
     LaunchedEffect(l.id, won, active, school.isEmpty()) { while (!won && school.isEmpty() && active.isAtLeast(Lifecycle.State.RESUMED)) { delay(1000); if (hello.value >= 1f) seconds++ } }
     LaunchedEffect(talking, say, guided > 0) { if (talking && guided == 0) { delay(4000L + 75 * say.length); talking = false } }
     // The board celebrates first, then the stars arrive.
-    var party by remember(l.id) { mutableStateOf(false) }
-    LaunchedEffect(won) { if (won) { delay(1300); party = true } else party = false }
+    var party by remember(l.id) { mutableStateOf(false) }; var shown by rememberSaveable(l.id) { mutableStateOf(false) }; val words = rememberSaveable(l.id, stars) { if (stars > 0) feel.voice.pick(stars, duo || l.kind in Pairs) else 0 }
+    // The game that is played by ear needs silence around it.
+    DisposableEffect(l.kind) { if (l.kind == Kind.ECHO) feel.music.share = .25f; onDispose { feel.music.share = 1f; feel.voice.hush() } }
+    LaunchedEffect(won) { if (won) { delay(1000); party = true } else party = false }
     LaunchedEffect(oops) { if (oops > 0) { delay(900); oops = 0 } }
 
     // The last ten seconds shake the board; then it turns around and another one is on the back.
@@ -201,7 +204,7 @@ const val EVERY = 90
             KeyText(tr("Keep trying"), Sand, { ask = false }, Modifier.fillMaxWidth(), 15)
         }
         AnimatedVisibility(party && won && !demo, enter = slideInVertically(spring(.72f, 260f)) { it } + fadeIn(), exit = slideOutVertically { it }) {
-            Result(l, save, stars, gain, lamps, seconds, hints, duo, daily, onAgain = { stars = 0; seconds = 0; hints = 0; strikes = 0; moves = 0; restart() }, onSolution = ::solution, onNext = { next(g.after(l)) }, onShare = {
+            Result(l, save, stars, gain, lamps, seconds, hints, duo, daily, words, shown, { shown = true }, onAgain = { shown = false; stars = 0; seconds = 0; hints = 0; strikes = 0; moves = 0; restart() }, onSolution = ::solution, onNext = { next(g.after(l)) }, onShare = {
                 val t = "NEXT?! ${if (daily) tr("Daily") else tr(l.kind.title)} \"$name\"\n${"★".repeat(stars)}${"☆".repeat(3 - stars)}  ${clock(seconds)}${if (duo) "  " + tr("as a duo") else ""}\n${if (hints == 0) tr("No hints. Can you do better?") else tr("Your turn!")}"
                 context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null))
             })
@@ -210,12 +213,15 @@ const val EVERY = 90
 }
 
 val Levels = listOf("Easy", "Normal", "Hard", "Expert", "Master")
-private val Cheers = listOf("Got there!", "Nice one!", "Brilliant!")
+/** Games with two heroes. */
+private val Pairs = setOf(Kind.TEAM, Kind.TWINS, Kind.MAZE)
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun Result(l: Level, save: Save, stars: Int, gain: Int, lamps: Int, seconds: Int, hints: Int, duo: Boolean, daily: Boolean, onAgain: () -> Unit, onSolution: () -> Unit, onNext: () -> Unit, onShare: () -> Unit) {
-    val feel = LocalFeel.current; val calm = LocalCalm.current; val fall = remember { Animatable(0f) }; val pops = List(3) { remember { Animatable(0f) } }; val count = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { if (!calm) launch { fall.animateTo(1f, tween(3200, easing = LinearEasing)) }
+@Composable private fun Result(l: Level, save: Save, stars: Int, gain: Int, lamps: Int, seconds: Int, hints: Int, duo: Boolean, daily: Boolean, words: Int, shown: Boolean, onShown: () -> Unit, onAgain: () -> Unit, onSolution: () -> Unit, onNext: () -> Unit, onShare: () -> Unit) {
+    val feel = LocalFeel.current; val calm = LocalCalm.current; val turn = remember { Animatable(0f) }; val pops = List(3) { remember { Animatable(0f) } }; val count = remember { Animatable(0f) }
+    val first = remember { !shown }; var open by remember { mutableStateOf(shown || calm) }
+    LaunchedEffect(Unit) { if (!calm) launch { turn.animateTo(1f, tween(9000, easing = LinearEasing)) }; if (calm && first) feel.voice.say(words); if (!open) { delay(SHOW); open = true } }
+    LaunchedEffect(open) { if (!open) return@LaunchedEffect; onShown()
         delay(450); for (i in 0 until stars) { feel.play("star", 1f + i * .12f); launch { pops[i].animateTo(1f, spring(.38f, 320f)) }; delay(260) }; count.animateTo(gain.toFloat(), tween(600)) }
     val o = if (l.kind == Kind.TEAM && duo) Outfit() else save.outfit
     SkyBars("stage")
@@ -223,14 +229,23 @@ private val Cheers = listOf("Got there!", "Nice one!", "Brilliant!")
         Scene("stage", wash = Sun.copy(.3f))
         Canvas(Modifier.fillMaxSize()) {
             val c = Offset(size.width / 2, size.height * .3f); drawCircle(Brush.radialGradient(listOf(Color.White.copy(.85f), Color.Transparent), c, size.width * .8f), size.width * .8f, c)
-            for (i in 0..11) rotate(i * 30f + fall.value * 40f, c) { drawPath(Path().apply { moveTo(c.x, c.y); lineTo(c.x - size.width * .13f, c.y - size.height); lineTo(c.x + size.width * .13f, c.y - size.height); close() }, Color.White.copy(.2f)) }
+            for (i in 0..11) rotate(i * 30f + turn.value * 110f, c) { drawPath(Path().apply { moveTo(c.x, c.y); lineTo(c.x - size.width * .13f, c.y - size.height); lineTo(c.x + size.width * .13f, c.y - size.height); close() }, Color.White.copy(.2f)) }
         }
-        Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(22.dp), Arrangement.spacedBy(12.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+        if (first && !calm) Fireworks(stars, { feel.voice.say(words) })
+        // First the show, with the two friends watching. A tap goes straight to the stars.
+        if (!open) Column(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClickLabel = tr("Next?!")) { open = true }.systemBarsPadding().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            val grow = remember { Animatable(0f) }; LaunchedEffect(Unit) { delay(1650); grow.animateTo(1f, spring(.45f, 260f)) }
+            Spacer(Modifier.weight(1.25f))
+            Loud(tr(Praise[words]), 40, Modifier.graphicsLayer { scaleX = grow.value; scaleY = grow.value; alpha = min(1f, grow.value * 2) }, color = Sun, align = TextAlign.Center)
+            Spacer(Modifier.weight(.35f))
+            Row(verticalAlignment = Alignment.Bottom) { Hero(o.hero, Skins[o.color], Modifier.size(120.dp, 160.dp), Offset(.3f, -1f), Mood.HAPPY, o.hat, o.eyes); if (duo || l.kind in Pairs) Hero(1 - o.hero, if (o.color == 1 - o.hero) Skins[o.hero] else Skins[1 - o.hero], Modifier.size(120.dp, 160.dp), Offset(-.3f, -1f), Mood.HAPPY) }
+        }
+        AnimatedVisibility(open, enter = slideInVertically(spring(.75f, 260f)) { it / 3 } + fadeIn(tween(220)), exit = fadeOut()) { Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(22.dp), Arrangement.spacedBy(12.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Hero(o.hero, Skins[o.color], if (duo) Modifier.size(150.dp, 200.dp) else Modifier.size(190.dp, 250.dp), mood = Mood.HAPPY, hat = o.hat, eyes = o.eyes, tappable = true)
                 if (duo) Hero(1 - o.hero, if (o.color == 1 - o.hero) Skins[o.hero] else Skins[1 - o.hero], Modifier.size(150.dp, 200.dp), mood = Mood.HAPPY, tappable = true)
             }
-            Loud(if (duo) tr("Together!") else tr(Cheers[stars - 1]), 36, color = Sun, align = TextAlign.Center)
+            Loud(tr(Praise[words]), 32, color = Sun, align = TextAlign.Center)
             Canvas(Modifier.size(280.dp, 104.dp)) { for (i in 0..2) { val q = Offset(size.width * (.18f + .32f * i), size.height * if (i == 1) .45f else .58f); val z = size.height * .42f
                 icon("star_off", q, z * 2.2f, .9f); val v = pops[i].value; if (v > 0f) rotate((1 - v) * -90f, q) { icon("star", q, z * 2.4f * v) } } }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -242,10 +257,7 @@ private val Cheers = listOf("Got there!", "Nice one!", "Brilliant!")
                 IconKey(Glyph.SHARE, Aha, tr("Share"), onShare, size = 58.dp); IconKey(Glyph.RESET, Paper, tr("Play again"), onAgain, size = 58.dp)
                 Toy(Paper, onSolution, Modifier.weight(1f).height(64.dp), 6.dp) { Small(tr("Show me a solution"), Ink, size = 16, bold = true) }
             }
-        }
-        if (!calm && fall.value < 1f) Canvas(Modifier.fillMaxSize()) { for (i in 0 until 60) {
-            val a = (i * 0.618f) % 1f; val v = 0.7f + (i * 37 % 60) / 60f; val t = fall.value; val x = size.width * (a + sin(t * 9 + i) * .04f); val y = size.height * (t * v * 1.5f - .25f - (i % 5) * .05f)
-            rotate(t * 900f * v + i * 40, Offset(x, y)) { shape(i % 6, listOf(Huh, Aha, Mint, Rose, Paper, Ruby)[i % 6], Offset(x, y), size.width * (.014f + (i % 4) * .004f)) } } }
+        } }
     }
 }
 @Composable fun Chip(t: String, c: Color = Ink) = Box(Modifier.plate(c, 20.dp, 3.dp).padding(14.dp, 7.dp)) { Small(t, c.ink, size = 15, bold = true) }

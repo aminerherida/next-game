@@ -64,14 +64,15 @@ class Snug(val text: String) { var k by mutableFloatStateOf(1f)
 
 /** Sounds and vibrations, both optional. */
 class Feel(c: Context) {
+    val music = Music(c); val voice = Voice(c).also { it.onTalk = { t -> music.low = t } }
     var sound = true; var touch = true; var haptic: HapticFeedback? = null
-    private val pool = SoundPool.Builder().setMaxStreams(6).setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build()).build()
-    private val ids = mapOf("tap" to R.raw.tap, "move" to R.raw.move, "roll" to R.raw.roll, "no" to R.raw.no, "open" to R.raw.open, "win" to R.raw.win, "star" to R.raw.star,
+    private val pool = SoundPool.Builder().setMaxStreams(10).setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build()).build()
+    private val ids = mapOf("tap" to R.raw.tap, "move" to R.raw.move, "roll" to R.raw.roll, "no" to R.raw.no, "open" to R.raw.open, "win" to R.raw.win, "star" to R.raw.star, "rise" to R.raw.rise, "boom0" to R.raw.boom0, "boom1" to R.raw.boom1, "boom2" to R.raw.boom2, "crackle" to R.raw.crackle,
         "pad0" to R.raw.pad0, "pad1" to R.raw.pad1, "pad2" to R.raw.pad2, "pad3" to R.raw.pad3, "pad4" to R.raw.pad4, "pad5" to R.raw.pad5, "pad6" to R.raw.pad6, "pad7" to R.raw.pad7, "pad8" to R.raw.pad8)
         .mapValues { pool.load(c, it.value, 1) }
-    fun play(n: String, rate: Float = 1f) {
-        if (sound) pool.play(ids.getValue(n), .8f, .8f, 1, 0, rate)
-        if (touch) haptic?.performHapticFeedback(when (n) { "no" -> HapticFeedbackType.Reject; "win", "open" -> HapticFeedbackType.Confirm; else -> HapticFeedbackType.SegmentTick })
+    fun play(n: String, rate: Float = 1f, loud: Float = .8f) {
+        if (sound) pool.play(ids.getValue(n), loud, loud, 1, 0, rate)
+        if (touch && loud == .8f) haptic?.performHapticFeedback(when (n) { "no" -> HapticFeedbackType.Reject; "win", "open" -> HapticFeedbackType.Confirm; else -> HapticFeedbackType.SegmentTick })
     }
 }
 val LocalFeel = staticCompositionLocalOf<Feel> { error("feel") }
