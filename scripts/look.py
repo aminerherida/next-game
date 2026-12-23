@@ -5,7 +5,7 @@ It never prints a picture, a name or a number of a player: the log of a public r
 NEXT_DB: address of the database. NEXT_ADMIN: an access token of the makers of the game, never kept in the repository.
 """
 import base64, io, json, os, urllib.error, urllib.request
-from PIL import Image
+from PIL import Image, ImageChops
 
 LIMIT = 0.2  # Refused from this probability on. Not measured yet: see documentation/PLAN-RESEAU-SOCIAL.md.
 LARGEST = 1024
@@ -30,6 +30,11 @@ def opened(text):
         return i.convert('RGB')
     except Exception: return None
 
+def same(small, big):
+    """Is the small one a copy of the big one? Then judging the big one is enough: small pictures are blurred and are often refused wrongly."""
+    d = ImageChops.difference(small, big.resize(small.size, Image.LANCZOS)).resize((12, 12), Image.BOX)
+    return max(high for _, high in d.getextrema()) <= 40
+
 def run(base, judge):
     """[judge] gives the probability that a picture is sexual. Returns how many were accepted, refused, and left waiting."""
     yes = no = left = 0
@@ -41,7 +46,7 @@ def run(base, judge):
             if not face and now == since: base.ask('DELETE', f'wait/{who}', tag=mark)
             continue
         both = [opened(face.get(k, '')) for k in ('s', 'b')]
-        try: good = all(both) and all(judge(i) < LIMIT for i in both)
+        try: good = all(both) and same(*both) and judge(both[1]) < LIMIT
         except Exception as e: left += 1; print('the detector failed:', type(e).__name__); continue
         base.ask('PUT', f'looked/{who}', {'t': since, 'ok': good})
         if not good: base.ask('DELETE', f'faces/{who}', tag=tag)

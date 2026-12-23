@@ -28,7 +28,7 @@ a.send(fine, fine); is_(b.sees(a), 'hidden', 'hidden before the look')
 is_(look.run(admin, broken), (0, 0, 1), 'a broken detector accepts nothing'); is_(b.sees(a), 'hidden', 'still hidden')
 is_(look.run(admin, judge), (1, 0, 0), 'accepted'); is_(b.sees(a), fine, 'seen'); is_(look.run(admin, judge), (0, 0, 0), 'nothing waits any more')
 a.send(fine, bad); is_(b.sees(a), 'hidden', 'a new picture hides again'); is_(look.run(admin, judge), (0, 1, 0), 'a bad big one is refused'); is_(a.sees(a), None, 'and leaves the server')
-for name, s, g in (('a bad small one', bad, fine), ('a PNG', fine, jpeg('green', kind='PNG')), ('no picture at all', fine, 'QUJD'), ('a huge one', fine, jpeg('green', (2000, 2000))), ('a wide one', fine, jpeg('green', (200, 96)))):
+for name, s, g in (('a bad small one', bad, fine), ('a PNG', fine, jpeg('green', kind='PNG')), ('no picture at all', fine, 'QUJD'), ('a huge one', fine, jpeg('green', (1100, 1100))), ('a wide one', fine, jpeg('green', (200, 96))), ('a small one that is no copy', jpeg('blue'), fine)):
     a.send(s, g); is_(look.run(admin, judge), (0, 1, 0), name + ' is refused'); is_(a.sees(a), None, 'and is gone')
 # The picture is exchanged while the detector looks at the first one.
 a.send(fine, fine); other = jpeg('blue'); done = []

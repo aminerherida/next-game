@@ -1,11 +1,12 @@
 """look_measure.py : how often does the detector refuse a normal photo? Prints numbers only, never a picture.
 
 Faces: FairFace (CC BY 4.0), balanced between origins. Beach and bare chests: Flickr8k, found by their captions. A few famous painted nudes show that it does say no.
-Each photo is judged as the server will get it: a square JPEG in two sizes. The higher of the two counts, as in look.py."""
+Each photo is judged as the server will get it: a square JPEG in two sizes. Only the big one is judged, once the small one is known to be its copy, as in look.py."""
 import io, json, sys, time, urllib.parse, urllib.request
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageOps
+from look import same
 from look_model import Detector
 
 API = 'https://datasets-server.huggingface.co'; HEAD = {'User-Agent': 'picture-check-measure/1.0'}
@@ -41,11 +42,11 @@ for name in ('Origin-of-the-World.jpg', 'Tizian_102.jpg', 'Goya_Maja_naga2.jpg',
     jobs.append(('painted nude: ' + name, f'https://commons.wikimedia.org/wiki/Special:FilePath/{name}?width=800'))
 begin = time.time()
 with ThreadPoolExecutor(8) as pool: got = list(pool.map(lambda j: (j[0], get(j[1])), jobs))
-detector = Detector(); found = defaultdict(list); batch = []
+detector = Detector(); found = defaultdict(list); batch = []; strange = []
 def flush():
     if batch:
-        p = detector.many([i for _, pair in batch for i in pair])
-        for n, (group, _) in enumerate(batch): found[group].append((p[2 * n], p[2 * n + 1]))
+        p = detector.sure([pair[1] for _, pair in batch]); strange.extend(1 for _, pair in batch if not same(*pair))
+        for n, (group, _) in enumerate(batch): found[group].append(p[n])
         batch.clear()
 for group, b in got:
     if b:
@@ -54,11 +55,11 @@ for group, b in got:
     if len(batch) == 16: flush()
 flush()
 LIMITS = (.05, .1, .2, .3, .5, .7, .9)
-def line(name, l): print(f'{name:58.58} {len(l):5}  ' + ' '.join(f'{100 * sum(max(x) >= t for x in l) / len(l):6.1f}%' for t in LIMITS))
+def line(name, l): print(f'{name:58.58} {len(l):5}  ' + ' '.join(f'{100 * sum(x >= t for x in l) / len(l):6.1f}%' for t in LIMITS))
 print('MEASURE refused from', *LIMITS); faces = [x for g, l in found.items() if g.startswith('face') for x in l]; normal = [x for g, l in found.items() if not g.startswith('painted') for x in l]
 for g in sorted(found): line(g, found[g])
 if faces: line('ALL FACES', faces)
-if normal: line('ALL NORMAL PHOTOS', normal); print('small size alone from .5:', sum(a >= .5 for a, _ in normal), ' big size alone:', sum(b >= .5 for _, b in normal))
+if normal: line('ALL NORMAL PHOTOS', normal); print('small copies not recognised as copies:', len(strange))
 for g in sorted(found):
-    if g.startswith('painted'): print(g, 'small %.3f big %.3f' % found[g][0])
+    if g.startswith('painted'): print(g, '%.3f' % found[g][0])
 print(f'MEASURE DONE in {time.time() - begin:.0f} s'); sys.exit(0 if len(faces) >= 700 else 'too few faces to say anything')
