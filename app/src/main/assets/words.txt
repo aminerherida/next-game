@@ -690,3 +690,7 @@ I need your help with a puzzle! Open NEXT?!, tap For two, then Join a friend, an
 Nobody is waiting behind this code. Ask your friend for a new one.|Personne n'attend derrière ce code. Demande un nouveau code à ton ami.|Nadie espera detrás de este código. Pídele uno nuevo a tu amigo.
 Six letters for a friend far away, four or eight on the same Wi-Fi.|Six lettres pour un ami qui est loin, quatre ou huit sur le même Wi-Fi.|Seis letras para un amigo que está lejos, cuatro u ocho en la misma Wi-Fi.
 Each of you on your own phone, on the same Wi-Fi or far away. No account.|Chacun sur son téléphone, sur le même Wi-Fi ou de loin. Sans compte.|Cada uno en su móvil, en la misma Wi-Fi o a distancia. Sin cuenta.
+Write a message|Écris un message|Escribe un mensaje
+Send|Envoyer|Enviar
+Written messages|Messages écrits|Mensajes escritos
+I turned off written messages.|J'ai coupé les messages écrits.|He desactivado los mensajes escritos.

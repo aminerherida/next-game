@@ -14,13 +14,13 @@ class CloudTest {
 
     @Test fun farFriendsSolveLevelsTogether() = with { s ->
         for (l in listOf(multi[0], multi[700], multi[1300])) {
-            val a = CloudDoor(Cloud(s), 1500); val h = Host(Card("Mina", listOf(0, 1)), "17", l, { multi[7] }, a) {}; val said = java.util.concurrent.CopyOnWriteArrayList<Int>()
+            val a = CloudDoor(Cloud(s), 1500); val h = Host(Card("Mina", listOf(0, 1)), "17", l, { multi[7] }, a) {}; val said = java.util.concurrent.CopyOnWriteArrayList<Int>(); val wrote = java.util.concurrent.CopyOnWriteArrayList<String>()
             assertEquals(a.code, FarCode.read(a.code.lowercase().chunked(3).joinToString(" "))); assertNull(Code.read(a.code))
-            val byId = multi.associateBy { it.id }; val g = Guest(Card("Sam", listOf(1)), "17", { byId[it] }, CloudDial(Cloud(s), a.code, 1500), 200, { said.add(it) }) {}
+            val byId = multi.associateBy { it.id }; val g = Guest(Card("Sam", listOf(1)), "17", { byId[it] }, CloudDial(Cloud(s), a.code, 1500), 200, { said.add(it) }, { wrote.add(it) }) {}
             until("linked") { h.view.linked && g.view.linked }; assertEquals("Sam", h.view.friend!!.name); assertEquals("Mina", g.view.friend!!.name); h.begin(); until("board") { g.view.level?.id == l.id }
             val t0 = System.nanoTime(); for (m in l.solution) { assertTrue((if (m.a == 0) h else g).play(m), "${l.id} $m"); until("seen") { h.view.state.contentEquals(g.view.state) } }
             println("far: ${l.solution.size} moves, ${(System.nanoTime() - t0) / 1_000_000 / l.solution.size} ms each"); assertTrue(h.view.solved && g.view.solved)
-            h.say(6); until("words") { 6 in said }; g.next(); h.next(); until("next") { g.view.round == 1 && g.view.level?.id == multi[7].id && h.view.round == 1 }
+            h.say(6); until("words") { 6 in said }; h.write("\"Ça\" | ~ \\ \uD83D\uDE00"); until("text") { wrote.firstOrNull() == "\"Ça\" | ~ \\ \uD83D\uDE00" }; g.next(); h.next(); until("next") { g.view.round == 1 && g.view.level?.id == multi[7].id && h.view.round == 1 }
             // More messages than there are places in the ring.
             repeat(90) { h.say(it % 8); if (it % 20 == 0) Worker.sleep(60) }; until("many words") { said.size >= 91 }; assertTrue(g.view.linked)
             g.close(); until("left") { h.view.problem == Problem.LEFT }; h.close()

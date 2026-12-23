@@ -62,6 +62,15 @@ class LinkTest {
         val again = Guest(Card("Sam", emptyList()), "17", "127.0.0.1", h.port, { multi[0] }, 200, 50, seat = Seat(kept.key)) {}; until("same board") { again.view.linked && again.view.state.contentEquals(h.view.state) && again.view.level != null }
         val eve = Guest(Card("Eve", emptyList()), "17", "127.0.0.1", h.port, { multi[0] }, 200, 50) {}; until("full") { eve.view.problem == Problem.FULL }; g.close(); again.close(); eve.close(); h.close() }
 
+    @Test fun friendsWriteToEachOther() { val a = java.util.concurrent.CopyOnWriteArrayList<String>(); val b = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val h = Host(Card("Mina", emptyList()), "17", multi[0], { multi[1] }, 200, 0..0, wrote = { a.add(it) }) {}; assertFalse(h.write("nobody is here"))
+        val g = Guest(Card("Sam", emptyList()), "17", "127.0.0.1", h.port, { multi[0] }, 200, 50, wrote = { b.add(it) }) {}; until("linked") { h.view.linked && g.view.linked }; h.begin(); until("board") { g.view.level != null }
+        val odd = "Ça va | 100% ? \uD83D\uDE00 ~|"; assertTrue(g.write(odd)); until("heard") { a.size == 1 }; assertEquals(odd, a[0]); assertTrue(h.write("  deux\nlignes \u202e ")); until("heard") { b.size == 1 }; assertEquals("deux lignes", b[0])
+        assertFalse(g.write(" \n ")); assertTrue(g.write("x".repeat(139) + "\uD83D\uDE00")); until("long") { a.size == 2 }; assertEquals("x".repeat(139), a[1])
+        // A flood does not reach the screen, and the game goes on.
+        repeat(100) { g.write("spam $it") }; val m = multi[0].solution[0]; (if (m.a == 0) h else g).play(m); until("move") { h.view.state.contentEquals(g.view.state) }; Worker.sleep(150); assertEquals(6, a.size); assertTrue(h.view.linked)
+        g.close(); h.close() }
+
     @Test fun aSilentLineIsNoticed() { val h = Host(Card("Mina", emptyList()), "17", multi[0], { multi[1] }, 100, 0..0) {}
         Socket("127.0.0.1", h.port).use { s -> s.getOutputStream().apply { write("HELLO|17|Sam;1|\n".toByteArray()); flush() }; until("linked") { h.view.linked }; until("noticed", 3000) { !h.view.linked } }; h.close() }
 

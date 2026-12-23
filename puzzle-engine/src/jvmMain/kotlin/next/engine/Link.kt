@@ -16,7 +16,7 @@ enum class Problem { NOT_FOUND, FULL, OTHER_VERSION, LEFT, OFFLINE }
 interface Link {
     val role: Int; val view: View
     fun play(m: Move): Boolean
-    fun back(); fun restart(); fun hint(); fun next(); fun say(n: Int); fun close()
+    fun back(); fun restart(); fun hint(); fun next(); fun say(n: Int); /** Free words to the friend. False when nothing was sent. */ fun write(t: String): Boolean; fun close()
 }
 
 /** A line between two phones, whatever carries it: lines of text both ways. It starts when both ends know it. */
@@ -55,11 +55,11 @@ private class SocketWire(val socket: Socket, private val beat: Int, private val 
 }
 
 /** The one who invites. This phone keeps the board, and it is always Huh. */
-class Host(private val me: Card, private val pack: String, first: Level, private val draw: () -> Level, private val door: Door, private val said: (Int) -> Unit = {}, private val changed: () -> Unit) : Link {
+class Host(private val me: Card, private val pack: String, first: Level, private val draw: () -> Level, private val door: Door, private val said: (Int) -> Unit = {}, private val wrote: (String) -> Unit = {}, private val changed: () -> Unit) : Link {
     override val role = 1
-    private val room = Room(first); private var wire: Wire? = null; private var friend: Card? = null; private var key = ""; private var ack = 0; private var began = System.nanoTime(); private var started = false; private var problem: Problem? = null; private var closed = false
+    private val room = Room(first); private var wire: Wire? = null; private var friend: Card? = null; private var key = ""; private var ack = 0; private var began = System.nanoTime(); private var started = false; private var problem: Problem? = null; private var closed = false; private val gate = Chat.Gate()
     /** On the same Wi-Fi. */
-    constructor(me: Card, pack: String, first: Level, draw: () -> Level, beat: Int = 3000, ports: IntRange = Code.PORT until Code.PORT + Code.PORTS, said: (Int) -> Unit = {}, changed: () -> Unit) : this(me, pack, first, draw, HomeDoor(beat, ports), said, changed)
+    constructor(me: Card, pack: String, first: Level, draw: () -> Level, beat: Int = 3000, ports: IntRange = Code.PORT until Code.PORT + Code.PORTS, said: (Int) -> Unit = {}, wrote: (String) -> Unit = {}, changed: () -> Unit) : this(me, pack, first, draw, HomeDoor(beat, ports), said, wrote, changed)
     val port get() = (door as? HomeDoor)?.port ?: 0
     @Volatile override var view = View(); private set
     init { show(); door.open(::heard, ::lost) }
@@ -89,6 +89,7 @@ class Host(private val me: Card, private val pack: String, first: Level, private
             "HINT" -> if (started && room.hint()) tell()
             "NEXT" -> onward(p.getOrNull(1)?.toIntOrNull() ?: return)
             "SAY" -> p.getOrNull(1)?.toIntOrNull()?.takeIf { it in 0..99 }?.let(said)
+            "TEXT" -> Chat.clean(p.getOrNull(1).orEmpty())?.takeIf { gate.pass(System.nanoTime() / 1_000_000) }?.let(wrote)
             "BYE" -> { key = ""; problem = Problem.LEFT; wire = null; w.end(); show(); changed() }
         }
     }
@@ -103,6 +104,7 @@ class Host(private val me: Card, private val pack: String, first: Level, private
     @Synchronized override fun hint() { if (room.hint()) tell() }
     @Synchronized override fun next() = onward(room.round)
     @Synchronized override fun say(n: Int) { wire?.send(Talk.line("SAY", n)) }
+    @Synchronized override fun write(t: String): Boolean { val c = Chat.clean(t) ?: return false; val w = wire ?: return false; w.send(Talk.line("TEXT", c)); return true }
     @Synchronized override fun close() { if (closed) return; closed = true; wire?.let { it.send(Talk.line("BYE")); it.finish() }; wire = null; door.close() }
 }
 
@@ -110,13 +112,13 @@ class Host(private val me: Card, private val pack: String, first: Level, private
 open class Seat(open var key: String = "")
 
 /** The friend. This phone is always Aha. It shows its own steps at once, and the board of the host always wins. */
-class Guest(private val me: Card, private val pack: String, private val find: (String) -> Level?, private val dial: Dial, private val pause: Long = 1000, private val said: (Int) -> Unit = {}, private val seat: Seat = Seat(), private val changed: () -> Unit) : Link {
+class Guest(private val me: Card, private val pack: String, private val find: (String) -> Level?, private val dial: Dial, private val pause: Long = 1000, private val said: (Int) -> Unit = {}, private val wrote: (String) -> Unit = {}, private val seat: Seat = Seat(), private val changed: () -> Unit) : Link {
     /** On the same Wi-Fi. */
-    constructor(me: Card, pack: String, address: String, port: Int, find: (String) -> Level?, beat: Int = 3000, pause: Long = 1000, said: (Int) -> Unit = {}, seat: Seat = Seat(), changed: () -> Unit) : this(me, pack, find, HomeDial(address, port, beat), pause, said, seat, changed)
+    constructor(me: Card, pack: String, address: String, port: Int, find: (String) -> Level?, beat: Int = 3000, pause: Long = 1000, said: (Int) -> Unit = {}, wrote: (String) -> Unit = {}, seat: Seat = Seat(), changed: () -> Unit) : this(me, pack, find, HomeDial(address, port, beat), pause, said, wrote, seat, changed)
     override val role = 2
     private var wire: Wire? = null; private var ready = false; private var friend: Card? = null; private var key by seat::key; private var seq = 0; private var guess: Guess? = null; private var last: Moment? = null; private var problem: Problem? = null; private var tries = 0
     @Volatile private var closed = false; @Volatile override var view = View(); private set
-    private val gone = Object()
+    private val gone = Object(); private val gate = Chat.Gate()
     init { Worker({ while (!closed) {
         try {
             val w = dial.call(::heard, ::lost)
@@ -135,6 +137,7 @@ class Guest(private val me: Card, private val pack: String, private val find: (S
                 if (guess == null || before == null || m.round != before.round || m.level != before.level) guess = find(m.level)?.let { Guess(it) }
                 if (guess == null) problem = Problem.OTHER_VERSION else if (guess!!.hear(m)) last = m }
             "SAY" -> { p.getOrNull(1)?.toIntOrNull()?.takeIf { it in 0..99 }?.let(said); return }
+            "TEXT" -> { Chat.clean(p.getOrNull(1).orEmpty())?.takeIf { gate.pass(System.nanoTime() / 1_000_000) }?.let(wrote); return }
             "NO" -> { problem = Problem.entries.firstOrNull { it.name == p.getOrNull(1) } ?: Problem.FULL; closed = true }
             "BYE" -> { problem = Problem.LEFT; closed = true }
             else -> return
@@ -145,6 +148,7 @@ class Guest(private val me: Card, private val pack: String, private val find: (S
     @Synchronized override fun play(m: Move): Boolean { val g = guess ?: return false; if (!ready || !g.wish(seq + 1, m)) return false; seq++; wire?.send(Talk.line("MOVE", seq, m.a, m.b, last?.round ?: 0)); show(); return true }
     @Synchronized private fun ask(vararg a: Any) { if (ready) wire?.send(Talk.line(*a)) }
     override fun back() = ask("BACK"); override fun restart() = ask("RESTART"); override fun hint() = ask("HINT"); override fun next() = ask("NEXT", view.round); override fun say(n: Int) = ask("SAY", n)
+    @Synchronized override fun write(t: String): Boolean { val c = Chat.clean(t) ?: return false; val w = wire?.takeIf { ready } ?: return false; w.send(Talk.line("TEXT", c)); return true }
     override fun close() { synchronized(this) { closed = true; wire?.let { it.send(Talk.line("BYE")); it.finish() }; wire = null }; synchronized(gone) { gone.notifyAll() } }
 }
 

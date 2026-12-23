@@ -54,7 +54,7 @@ private fun side(n: Int) = .5f + .28f * sin(n * .8f)
 /** A question that rises from the bottom; a tap outside closes it. */
 @Composable fun Sheet(close: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
     Box(Modifier.fillMaxSize().background(Ink.copy(.6f)).clickable(remember { MutableInteractionSource() }, null, onClickLabel = tr("Back"), onClick = close), Alignment.BottomCenter) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(34.dp, 34.dp)).background(Brush.verticalGradient(listOf(Paper, Sand))).clickable(remember { MutableInteractionSource() }, null) {}.navigationBarsPadding().padding(22.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally, content)
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(34.dp, 34.dp)).background(Brush.verticalGradient(listOf(Paper, Sand))).clickable(remember { MutableInteractionSource() }, null) {}.imePadding().navigationBarsPadding().padding(22.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally, content)
     }
 
 @Composable private fun Place(s: Stop, save: Save, t: Track, w: Dp, now: Boolean, open: Boolean, enter: () -> Unit) {

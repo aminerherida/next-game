@@ -26,7 +26,7 @@ import kotlinx.coroutines.*
 import next.engine.*
 import kotlin.math.*
 
-/** Everything one can say to a friend during a game: chosen words only, so there is nothing to moderate. */
+/** The quick words, one tap each, translated on the phone of the friend. */
 val Words8 = listOf("Your turn!", "Wait!", "Come here!", "Stand on the plate!", "Push the crate!", "Undo that?", "Well done!", "Oops!")
 
 /** The game on two phones that is open now, if any. It belongs to the game and not to a screen, so turning the phone does not end it. */
@@ -42,41 +42,51 @@ class Rooms(private val g: Game, private val c: Context, private val scope: Coro
     var link by mutableStateOf<Link?>(null); private set
     var view by mutableStateOf(View()); private set
     /** The last words of the friend, and how many were heard: the same words twice still count. */
-    var heard by mutableStateOf(-1 to 0); private set
+    var heard by mutableStateOf("" to 0); private set
+    /** What was said in this game, the oldest first. It is never written anywhere, and it goes away with the game. */
+    var chat by mutableStateOf(emptyList<Pair<Boolean, String>>()); private set
+    /** Free words between friends. When this phone does not want them, it neither shows nor sends any, and the friend is told. */
+    var free by mutableStateOf(c.getSharedPreferences("rooms", Context.MODE_PRIVATE).getBoolean("chat", true)); private set
+    fun chatter(on: Boolean) { free = on; c.getSharedPreferences("rooms", Context.MODE_PRIVATE).edit().putBoolean("chat", on).apply() }
+    private fun keep(mine: Boolean, t: String) { chat = (chat + (mine to t)).takeLast(60) }
+    private fun hear(t: String) { keep(false, t); heard = t to heard.second + 1; if (BuildConfig.DEBUG) android.util.Log.i("NEXT", "HEARD $t") }
+    fun say(n: Int) { link?.say(n); keep(true, tr(Words8[n])) }
+    fun write(t: String): Boolean = free && (link?.write(t) == true).also { if (it) keep(true, Chat.clean(t).orEmpty()) }
     var code by mutableStateOf<String?>(null); private set
     var near by mutableStateOf(emptyMap<String, Pair<String, Int>>()); private set
     private val nsd = c.getSystemService(NsdManager::class.java); private var shown: NsdManager.RegistrationListener? = null; private var search: NsdManager.DiscoveryListener? = null
     private val pack = "${BuildConfig.VERSION_CODE}"
     private fun card() = g.save.value.let { Card(it.name.ifBlank { "NEXT?!" }, it.outfit.list) }
     private fun news(l: () -> Link?) { scope.launch { val x = l(); if (x != null && x === link) view = x.view } }
-    private fun words(n: Int) { scope.launch { heard = n to heard.second + 1 } }
+    private fun words(n: Int) { scope.launch { if (n == NOT_NOW) hear(tr("I turned off written messages.")) else Words8.getOrNull(n)?.let { hear(tr(it)) } } }
+    private fun wrote(t: String) { scope.launch { if (free) hear(t) else link?.say(NOT_NOW) } }
 
     fun invite(far: Boolean = this.far) { if (link is Host && far == this.far) return; leave(); this.far = far && open; shut = false; val t = ++turn; if (this.far) inviteFar(t) else inviteNear(t) }
     private fun inviteFar(t: Int) { scope.launch {
         var me: Host? = null; val door = withContext(Dispatchers.IO) { runCatching { CloudDoor(cloud) }.getOrNull() }
         if (t != turn) { door?.close(); return@launch }; if (door == null) { shut = true; return@launch }
-        me = withContext(Dispatchers.Default) { Host(card(), pack, g.draw(), { g.draw() }, door, ::words) { news { me } } }; if (t != turn) { me.close(); return@launch }; link = me; view = me.view; code = door.code
+        me = withContext(Dispatchers.Default) { Host(card(), pack, g.draw(), { g.draw() }, door, ::words, ::wrote) { news { me } } }; if (t != turn) { me.close(); return@launch }; link = me; view = me.view; code = door.code
     } }
     private fun inviteNear(t: Int) { scope.launch {
         var me: Host? = null
-        me = withContext(Dispatchers.IO) { runCatching { Host(card(), pack, g.draw(), { g.draw() }, said = ::words) { news { me } } }.getOrNull() }
+        me = withContext(Dispatchers.IO) { runCatching { Host(card(), pack, g.draw(), { g.draw() }, said = ::words, wrote = ::wrote) { news { me } } }.getOrNull() }
         val h = me ?: return@launch; if (t != turn) { h.close(); return@launch }; link = h; view = h.view; tellAround(h.port)
         // The Wi-Fi may come later, or change: the code always follows the address of the phone.
         while (link === h) { val ip = withContext(Dispatchers.IO) { homes().firstOrNull() }; code = ip?.let { Code.of(it, h.port) }; delay(2000) }
     } }
     fun join(address: String, port: Int) { leave(); lookAround(false); far = false; scope.launch {
         var me: Guest? = null
-        me = Guest(card(), pack, address, port, { g.byId[it] }, said = ::words, seat = seat("$address:$port")) { news { me } }; link = me; view = me.view
+        me = Guest(card(), pack, address, port, { g.byId[it] }, said = ::words, wrote = ::wrote, seat = seat("$address:$port")) { news { me } }; link = me; view = me.view
     } }
     /** The key of the last game is kept: closing the app by mistake does not lose the place. */
     private fun seat(at: String): Seat { val box = c.getSharedPreferences("rooms", Context.MODE_PRIVATE)
         return object : Seat() { override var key: String = box.getString("seat", null)?.takeIf { it.startsWith("$at|") }?.substringAfter("|").orEmpty(); set(v) { field = v; box.edit().putString("seat", "$at|$v").apply() } } }
     fun join(code: String): Boolean {
         val f = if (open) FarCode.read(code) else null; if (f == null) { val a = Code.read(code) ?: return false; far = false; join(a.first, a.second); return true }
-        leave(); lookAround(false); far = true; scope.launch { var me: Guest? = null; me = Guest(card(), pack, { g.byId[it] }, CloudDial(cloud, f), said = ::words, seat = seat(f)) { news { me } }; link = me; view = me.view }; return true
+        leave(); lookAround(false); far = true; scope.launch { var me: Guest? = null; me = Guest(card(), pack, { g.byId[it] }, CloudDial(cloud, f), said = ::words, wrote = ::wrote, seat = seat(f)) { news { me } }; link = me; view = me.view }; return true
     }
     fun begin() { (link as? Host)?.begin(); shown?.let { runCatching { nsd?.unregisterService(it) } }; shown = null }
-    fun leave() { turn++; link?.close(); link = null; view = View(); code = null; heard = -1 to 0; shown?.let { runCatching { nsd?.unregisterService(it) } }; shown = null }
+    fun leave() { turn++; link?.close(); link = null; view = View(); code = null; heard = "" to 0; chat = emptyList(); shown?.let { runCatching { nsd?.unregisterService(it) } }; shown = null }
 
     private fun tellAround(port: Int) {
         val l = object : NsdManager.RegistrationListener { override fun onServiceRegistered(i: NsdServiceInfo) {}; override fun onServiceUnregistered(i: NsdServiceInfo) {}; override fun onRegistrationFailed(i: NsdServiceInfo, e: Int) {}; override fun onUnregistrationFailed(i: NsdServiceInfo, e: Int) {} }
@@ -97,7 +107,7 @@ class Rooms(private val g: Game, private val c: Context, private val scope: Coro
         }
         if (runCatching { nsd?.discoverServices(TYPE, NsdManager.PROTOCOL_DNS_SD, l) }.isSuccess) search = l
     }
-    companion object { /** Only for test builds: the address of a pretend server. */ var pretend: String? = null; private const val TYPE = "_nextpuzzle._tcp" }
+    companion object { private const val NOT_NOW = 99; /** Only for test builds: the address of a pretend server. */ var pretend: String? = null; private const val TYPE = "_nextpuzzle._tcp" }
 }
 
 /** A player as the friend sees them: the hero is given by the role, the clothes are their own. */
@@ -168,6 +178,24 @@ private fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(loo
     Spacer(Modifier.height(20.dp))
 }
 
+/** What was said, a line to write, and the quick words. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun ColumnScope.Talking(rooms: Rooms, friend: String, said: (String) -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }; val typing = WindowInsets.isImeVisible; val roll = rememberScrollState(); val feel = LocalFeel.current
+    fun send() { if (rooms.write(text)) { text = ""; feel.play("open") } else feel.play("no") }
+    Big(tr("Say it to {0}", friend), 20, Ink, align = TextAlign.Center)
+    if (rooms.chat.isNotEmpty()) { LaunchedEffect(rooms.chat.size, typing) { delay(60); roll.animateScrollTo(roll.maxValue) }
+        Column(Modifier.fillMaxWidth().heightIn(max = 170.dp).verticalScroll(roll), Arrangement.spacedBy(6.dp)) { for ((mine, t) in rooms.chat) Box(Modifier.fillMaxWidth(), if (mine) Alignment.CenterEnd else Alignment.CenterStart) { Small(t, Ink, Modifier.widthIn(max = 260.dp).plate(if (mine) Sun else Color.White, 16.dp, 3.dp).padding(13.dp, 8.dp), 15, true) } } }
+    if (rooms.free) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        BasicTextField(text, { text = it.replace("\n", " ").take(Chat.LONGEST) }, Modifier.weight(1f).plate(Color.White, 20.dp, 3.dp).padding(16.dp, 15.dp), maxLines = 3,
+            keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, true, KeyboardType.Text, ImeAction.Send), keyboardActions = KeyboardActions { send() }, textStyle = TextStyle(Ink, 17.sp, FontWeight(600)), cursorBrush = SolidColor(Huh),
+            decorationBox = { f -> Box(Modifier.fillMaxWidth()) { if (text.isEmpty()) Small(tr("Write a message"), Ink.copy(.6f), size = 17); f() } })
+        IconKey(Glyph.PLAY, Huh, tr("Send"), ::send, on = text.isNotBlank(), size = 54.dp)
+    }
+    if (!typing) { Words8.chunked(2).forEachIndexed { r, two -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) { two.forEachIndexed { k, w -> Toy(if (r % 2 == 0) Sun else Paper, { rooms.say(r * 2 + k); said(w) }, Modifier.weight(1f).heightIn(min = 52.dp), label = tr(w)) { Small(tr(w), Ink, Modifier.padding(10.dp), 16, true, TextAlign.Center) } } } }
+        Switch(tr("Written messages"), rooms.free) { rooms.chatter(it) } }
+}
+
 /** One level on two phones. The board comes from the phone of the one who invites; this screen only moves its own hero. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun RoomGame(g: Game, save: Save, link: Link, v: View, l: Level, leave: () -> Unit) {
@@ -185,7 +213,7 @@ private fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(loo
     // The other hero is heard when it walks, a little softer than one's own.
     LaunchedEffect(s.getOrNull(2 - me)) { if (!v.solved) feel.play("move", 1.15f, .35f) }
     val first = remember { g.rooms.heard.second }
-    LaunchedEffect(g.rooms.heard) { val (n, k) = g.rooms.heard; if (k > first && n in Words8.indices) { hears = tr(Words8[n]); feel.play("pad${3 + n % 5}"); delay(3500); hears = null } }
+    LaunchedEffect(g.rooms.heard) { val (n, k) = g.rooms.heard; if (k > first) { hears = n; feel.play("pad${3 + n.length % 5}"); delay(3500L + 60 * n.length); hears = null } }
     // The test on two emulators reads here what each phone believes.
     if (BuildConfig.DEBUG) LaunchedEffect(v) { android.util.Log.i("NEXT", "ROOM $me ${v.round} ${l.id} ${if (v.linked) "on" else "off"} ${v.hints} ${s.joinToString(",")}") }
     LaunchedEffect(v.linked) { if (!v.linked) { words = false; if (v.problem == null) feel.play("no") } }
@@ -238,8 +266,7 @@ private fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(loo
         if (!v.linked && !v.solved) Box(Modifier.align(Alignment.TopCenter).systemBarsPadding().padding(22.dp, 84.dp)) { Panel(c = Sun) {
             Small(if (v.problem == Problem.LEFT) tr("{0} left the game.", friend) else tr("The line with {0} is cut. I keep trying, and nothing is lost.", friend), Ink, Modifier.fillMaxWidth(), 17, true, TextAlign.Center)
             if (v.problem == Problem.LEFT) KeyText(tr("Back"), Paper, leave, Modifier.fillMaxWidth(), 16) } }
-        if (words && !v.solved) Sheet({ words = false }) { Big(tr("Say it to {0}", friend), 20, Ink, align = TextAlign.Center)
-            Words8.chunked(2).forEachIndexed { r, two -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) { two.forEachIndexed { k, w -> Toy(if (r % 2 == 0) Sun else Paper, { link.say(r * 2 + k); words = false; tell(tr("You said: {0}", tr(w))) }, Modifier.weight(1f).heightIn(min = 62.dp), label = tr(w)) { Small(tr(w), Ink, Modifier.padding(10.dp), 16, true, TextAlign.Center) } } } } }
+        if (words && !v.solved) Sheet({ words = false }) { Talking(g.rooms, friend) { words = false; tell(tr("You said: {0}", tr(it))) } }
         if (asking && stars == 0) Sheet({ asking = false }) { Big(tr("Leave the game?"), 24, Ink, align = TextAlign.Center); Small(tr("{0} will be told. This level will not count.", friend), Ink, size = 17, align = TextAlign.Center); KeyText(tr("Keep playing"), Huh, { asking = false }, Modifier.fillMaxWidth(), 19); KeyText(tr("Leave"), Sand, leave, Modifier.fillMaxWidth(), 15) }
         var party by remember { mutableStateOf(shown) }; LaunchedEffect(stars) { if (stars > 0 && !party) { delay(1000); party = true } }
         AnimatedVisibility(party && stars > 0, enter = slideInVertically(spring(.72f, 260f)) { it } + fadeIn()) {

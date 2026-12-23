@@ -62,6 +62,10 @@ S0=$(room $A); look $A; look $B; python3 steps.py $L > steps.txt; read -r who x0
 H=$((N/2)); play $L 1 $H; shot $A 88-two-half-host; shot $B 88-two-half-guest
 [ "$(room $A)" = "$(room $B)" ] && say "SAME BOARD at half: $(room $A)" || bad "half $(room $A) / $(room $B)"
 tapon $B "Dire un mot"; sleep 2; shot $B 88-two-words; tapon $B "Attends !"; sleep 1; shot $A 88-two-heard; sleep 5
+# Real written words, both ways: typed on one phone, read on the other.
+heard() { adb -s $1 logcat -d -s NEXT:I | grep -q "HEARD $2"; }
+for w in "$B $A Coucou" "$A $B Pousse"; do set -- $w; tapon $1 "Dire un mot"; sleep 2; tapon $1 "Écris un message"; sleep 2; adb -s $1 shell input text $3; sleep 1; shot $1 88-two-typing-$1; tapon $1 Envoyer; wait_for 10 "heard $2 $3" && say "WRITTEN AND READ: $3" || bad "$3 was not read"; shot $2 88-two-read-$2
+  adb -s $1 shell input keyevent 4; sleep 1; shot $1 88-two-chat-$1; for t in 1 2; do look $1; grep -q "message" ui-$1.xml && { adb -s $1 shell input keyevent 4; sleep 1; }; done; done; sleep 5
 # The friend loses the network, then finds it again.
 K=$(room $A | cut -d' ' -f4-); adb -s $B shell cmd connectivity airplane-mode enable; wait_for 25 '[ "$(room $B | cut -d" " -f3)" = off ]' && say "CUT SEEN by the friend" || bad "the friend did not see the cut"; wait_for 25 '[ "$(room $A | cut -d" " -f3)" = off ]' && say "CUT SEEN by the host" || bad "the host did not see the cut"
 shot $B 89-two-cut-guest; shot $A 89-two-cut-host
