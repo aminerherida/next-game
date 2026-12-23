@@ -6,6 +6,8 @@
 - Personnages : coiffures, nouveaux chapeaux, habits, chaussures, lunettes. Une surprise s'ouvre avec les étoiles.
 - 18 badges et « mes chiffres ».
 - À deux téléphones sur le même Wi-Fi : inviter avec un code, rejoindre, huit petites phrases, messages écrits, reprise après une coupure.
+- Amis, messages privés, invitation, blocage et signalement : écrits et testés sur un faux serveur, cachés tant que le vrai n'existe pas.
+- La bille répond aux gestes très rapides. Le clavier n'écrase plus la page. Des noms de niveaux pour tous les âges.
 - Page du défi du jour : cinq semaines d'un coup d'œil, temps restant, rappel du soir si on le veut.
 
 ## 0.9.0 (23 décembre 2026, jamais publiée seule)

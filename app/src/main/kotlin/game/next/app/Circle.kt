@@ -37,6 +37,8 @@ private fun Card.title() = name.ifBlank { "NEXT?!" }
     fun add() { if (busy) return; focus.clearFocus(); if (Friends.read(code) == null) { said = "This code is not complete, or one letter is wrong."; feel.play("no"); return }; busy = true; scope.launch { val a = withContext(Dispatchers.IO) { r.friends.ask(code) }; busy = false
         said = when (a) { Reply.SENT -> "Asked! As soon as your friend says yes, you will be friends."; Reply.FRIENDS -> "You are friends now!"; Reply.UNKNOWN -> "Nobody has this code. Check it with your friend."; Reply.SELF -> "That is your own code. Give it to a friend!"; Reply.OFFLINE -> "I cannot reach the server. Check your connection." }
         if (a == Reply.SENT || a == Reply.FRIENDS) { code = ""; feel.play("open") } else feel.play("no") } }
+    // Once the friend is in the list, the answer has done its work.
+    var many by remember { mutableIntStateOf(all.pals.size) }; LaunchedEffect(all.pals.size) { if (all.pals.size > many) said = null; many = all.pals.size }
     Box(Modifier.fillMaxSize()) {
         Page("land_1") {
             Head(tr("My friends"), back)

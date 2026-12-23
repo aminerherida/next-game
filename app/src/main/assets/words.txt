@@ -163,17 +163,17 @@ Haystack|Botte de foin|Pajar
 Blur|Flou|Borroso
 Two of a Kind|Les deux font la paire|Tal para cual
 Cross-eyed|Les yeux qui louchent|Ojos bizcos
-Happy Hour|Apéro|La hora feliz
+Apple Juice|Jus de pomme|Zumo de manzana
 Lemonade|Limonade|Limonada
 Shaken|Au shaker|Agitado
-Bottoms Up|Cul sec|Hasta el fondo
+Drop by Drop|Goutte à goutte|Gota a gota
 Soda Stream|Soda|Refresco
 No Spill|Sans renverser|Sin derramar
 Refill|Encore un verre|Otra ronda
 Two Sips|Deux gorgées|Dos sorbos
 Fizz|Bulles|Burbujas
 Mixed Up|Mélangé|Mezclado
-Last Call|Dernier verre|La última
+Last Drop|Dernière goutte|La última gota
 Juice Bar|Bar à jus|Zumería
 Brimful|À ras bord|Hasta el borde
 Potion|Potion|Poción

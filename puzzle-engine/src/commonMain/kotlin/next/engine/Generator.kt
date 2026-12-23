@@ -15,7 +15,7 @@ object Generator {
         Kind.VAULT to "Beginner's Luck,Warm and Cold,Safe Bet,Almost,Inside Job,Combination,Close Call,Cracked,Third Drawer,Night Guard,Bluff,Cold Case,Poker Face,The Big One,Zero Doubt",
         Kind.BALANCE to "Fair Trade,Heavy Heart,Give and Take,Even Steven,Counterweight,Scale Up,Tipping Point,Light Lunch,Market Day,Feather or Lead,Pound for Pound,Equal Parts,Fine Print,Overweight,Dead Level",
         Kind.SPOT to "Double Take,Seeing Double,Lookalikes,Spot On,Mirror Mirror,Odd Socks,Lost Twin,Eagle Eye,Squint,Copy That,Needle,Haystack,Blur,Two of a Kind,Cross-eyed",
-        Kind.POUR to "Happy Hour,Lemonade,Shaken,Bottoms Up,Soda Stream,No Spill,Refill,Two Sips,Fizz,Mixed Up,Last Call,Juice Bar,Brimful,Potion,Clear as Water",
+        Kind.POUR to "Apple Juice,Lemonade,Shaken,Drop by Drop,Soda Stream,No Spill,Refill,Two Sips,Fizz,Mixed Up,Last Drop,Juice Bar,Brimful,Potion,Clear as Water",
         Kind.FIT to "Suitcase,Snug,Lunchbox,Tight Fit,Drawer,Shoehorn,Patchwork,Attic,Moving Van,Jigsaw,Squeeze In,Cupboard,Mosaic,Carry-on,Not an Inch",
         Kind.CLOCK to "Tick,Tock,Wind Up,Small Hours,Cogs,Overtime,Alarm,Half Past,Ratchet,Big Hand,Noon,Pendulum,Time Out,Rewind,High Noon",
         Kind.THREAD to "First Stitch,Shoelace,Yarn,Needlework,Zigzag Stitch,Loose End,Spool,Sweater,Tangle,Long Yarn,Hem,Embroidery,Ball of Wool,Cat and Yarn,Last Stitch",
