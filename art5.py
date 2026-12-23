@@ -326,7 +326,7 @@ def wear(i):
         for a in range(9): t = math.radians(180 + a * 22.5); flower((.03 + math.cos(t) * .22, math.sin(t) * .22, .74 - .1 * math.sin(a / 8 * math.pi)), .062, ('FF7DC0', 'FFC21F', 'FFFFFF', '9A5BFF', 'FF6B1A')[a % 5], 'FFF3E0')
 def shoes(i):
     W_, T_ = M('FFFFFF'), M('2A2444')
-    for x in (-1, 1):
+    for x in (0,):
         X = x * .19
         if i == 1: box((X, -.13, .04), (.23, .42, .08), .035, W_); ball((X, -.2, .12), .115, M('F0304E'), s=(1, 1.15, .8)); ball((X, -.02, .15), .105, M('F0304E'), s=(1, 1.1, 1.1)); [tube([(X - .05, -.28 + k * .08, .175 + k * .02), (X + .05, -.28 + k * .08, .175 + k * .02)], .014, W_) for k in range(2)]
         if i == 2: tube([(X, 0, .1), (X, 0, .34)], [.105, .115], M('FFC21F')); ball((X, -.13, .1), .13, M('FFC21F'), s=(1, 1.3, .8)); box((X, -.1, .025), (.26, .42, .05), .02, M('B97A10')); ring((X, 0, .37), .105, .03, M('FFE08A'))
@@ -443,15 +443,14 @@ def dotted(z, more=.014): return math.sqrt(max(.0001, .19 ** 2 - (z - .19) ** 2)
 def wrap(m, hi, lo, more=.014, pick=None, mats=None): return shell([(hi + (lo - hi) * k / 6, dotted(hi + (lo - hi) * k / 6, more), dotted(hi + (lo - hi) * k / 6, more)) for k in range(7)], mats or [m], thick=.02, pick=pick)
 def belt(z, r, m, more=.018): return edge(z, dotted(z, more), dotted(z, more), r, m)
 def bottom(i):
-    def seam(k): tube([(0, -dotted(z, .024), z) for z in (.3, .22, .14, .06)], .009, C(k), n=5)
     def pockets(k): [tube([(x * .15, -.09, .28), (x * .12, -.135, .245), (x * .06, -.165, .27)], .008, C(k), n=4) for x in (-1, 1)]
-    def cuffs(k, c): [(tube([(x * .085, -.02, .1), (x * .09, -.02, .02)], .088, C(k)), ring((x * .09, -.02, .015), .07, .026, C(c))) for x in (-1, 1)]
+    def cuffs(k, c): tube([(0, 0, .12), (0, 0, .03)], [.17, .155], C(k)); edge(.05, .165, .165, .032, C(c))
     def buckle(k): box((0, -dotted(.325, .035), .325), (.06, .03, .05), .012, M(k, rough=.3))
-    if i == 1: wrap(C('35598C'), .345, .04); belt(.33, .02, C('2B4870')); seam('2B4870'); pockets(Gold); cuffs('35598C', DenimL)
-    if i == 2: wrap(C('2B2A38'), .345, .04); belt(.33, .02, C('45425A')); seam('45425A'); buckle('D5D9E6'); cuffs('2B2A38', '45425A')
-    if i == 3: wrap(C('D3B07C'), .345, .04); belt(.33, .022, C(Brown)); seam('BC9660'); buckle(Gold); cuffs('D3B07C', 'BC9660')
-    if i == 4: wrap(C('5F8CC0'), .345, .16, .02); belt(.33, .02, C('4A75A8')); belt(.155, .02, C('BFD8EE')); pockets('3E6796'); tube([(0, -dotted(z, .03), z) for z in (.3, .23, .16)], .009, C('3E6796'), n=5)
-    if i == 5: wrap(C(Red), .345, .15, .02); belt(.33, .024, C(Snow)); tube([(0, -dotted(z, .03), z) for z in (.29, .22, .15)], .009, C('9E2233'), n=5); [tube([(x * dotted(z, .022) * .9, -dotted(z, .022) * .43, z) for z in (.31, .23, .15)], .013, C(Snow), n=5) for x in (-1, 1)]
+    if i == 1: wrap(C('35598C'), .345, .04); belt(.33, .02, C('2B4870')); pockets(Gold); cuffs('35598C', DenimL)
+    if i == 2: wrap(C('2B2A38'), .345, .04); belt(.33, .02, C('45425A')); buckle('D5D9E6'); cuffs('2B2A38', '45425A')
+    if i == 3: wrap(C('D3B07C'), .345, .04); belt(.33, .022, C(Brown)); buckle(Gold); cuffs('D3B07C', 'BC9660')
+    if i == 4: wrap(C('5F8CC0'), .345, .16, .02); belt(.33, .02, C('4A75A8')); belt(.155, .02, C('BFD8EE')); pockets('3E6796')
+    if i == 5: wrap(C(Red), .345, .15, .02); belt(.33, .024, C(Snow)); [tube([(x * dotted(z, .022) * .9, -dotted(z, .022) * .43, z) for z in (.31, .23, .15)], .013, C(Snow), n=5) for x in (-1, 1)]
     if i == 6: shell([(.35, .13, .125), (.28, .2, .19), (.15, .285, .255)], [C(Navy)], wave=.07, waves=18); belt(.35, .02, C('1C294F'), .012)
     if i == 7: shell([(.35, .13, .125), (.28, .21, .2), (.145, .31, .275)], [C('F08DB0')], wave=.06, waves=11); belt(.35, .022, C(Snow), .012)
     if i == 8: wrap(C('7E879B'), .345, .04, .018); belt(.33, .026, C('656D80')); [tube([(x * .02, -.175, .32), (x * .045, -.215, .22)], .01, C(Snow)) for x in (-1, 1)]; cuffs('7E879B', '656D80')
@@ -468,7 +467,7 @@ def boot(X, k, h, sole, lace=None, r=.105):
     tube([(X, 0, .1), (X, 0, h)], [r, r * 1.05], C(k)); ball((X, -.12, .1), .118, C(k), s=(1, 1.3, .8)); box((X, -.1, .025), (.24, .42, .05), .02, C(sole))
     if lace: [tube([(X - .045, -.105 - (.05 if z < .2 else 0), z), (X + .045, -.105 - (.05 if z < .2 else 0), z)], .012, C(lace)) for z in (.17, .22, .27) if z < h + .02]
 def shoes4(i):
-    for x in (-1, 1):
+    for x in (0,):
         X = x * .175
         if i == 8: box((X, -.12, .04), (.225, .42, .08), .035, C(Snow)); ball((X, -.18, .12), .112, C(Snow), s=(1, 1.2, .78)); ball((X, -.01, .14), .1, C(Snow), s=(1, 1.1, 1.05)); [tube([(X - .05, -.27 + k * .08, .175 + k * .02), (X + .05, -.27 + k * .08, .175 + k * .02)], .012, C('B9C4D6')) for k in range(2)]; ball((X, .06, .17), .05, C(Leaf))
         if i == 9: boot(X, '2A2833', .24, '16151C', 'D5D9E6')
@@ -512,6 +511,13 @@ def behind(i):
     if i == 9: shell([(1.6, .24, .1), (1.4, .38, .13), (1.1, .4, .13), (.86, .42, .12), (.76, .36, .1)], [H('DDAA3E')], wave=.05, waves=16)
     if i == 14: shell([(1.6, .24, .1), (1.4, .37, .13), (1.1, .4, .13), (.78, .41, .12)], [M('1D1930', rough=.7, coat=0.)])
     if i == 8: shell([(1.6, .24, .1), (1.4, .36, .13), (1.1, .37, .12), (1.0, .3, .1)], [H('55301C')])
+Tall = {1: 1.15, 2: .74, 3: 1., 4: 1.15, 5: .72, 6: 1.05, 7: .74, 8: 1.12, 9: .95, 10: .85, 11: 1.3, 12: 1.15, 13: .92}
+def one(i):
+    """The sign stands on one dot: it wears one shoe, turned a little so that one sees what it is."""
+    (shoes if i < 8 else shoes4)(i); e = bpy.data.objects.new('foot', None); col.objects.link(e)
+    for o in list(col.objects):
+        if o != e and not o.parent: o.parent = e
+    e.scale = (1.4, 1.4, Tall[i]); e.rotation_euler = (0, 0, math.radians(38)); e.location = (-.07, 0, .03 if i == 7 else 0)
 W4 = (1.3, 2.2, 2.15, 200); A4 = (.5, .6, .14, 200)
 for i in range(1, 12):
     for w in (0, 1): J(front, f'top_{w}_{i}', cut(mine(w, lambda i=i: top(i))), *W4)
@@ -520,7 +526,7 @@ for i in range(1, 9):
     for w in (0, 1): J(front, f'coat_{w}_{i}', cut(mine(w, lambda i=i: jacket(i))), *W4)
     J(front, f'armc_{i}', (lambda i=i: armjacket(i)), *A4)
 for i in range(1, 10): J(front, f'low_{i}', cut(lambda i=i: bottom(i)), *W4)
-for i in range(8, 14): J(front, f'shoe_{i}', (lambda i=i: shoes4(i)), *W4)
+for i in range(1, 14): J(front, f'shoe_{i}', (lambda i=i: one(i)), *W4)
 for i in range(8, 16):
     for w in (0, 1): J(front, f'hair_{w}_{i}', mine(w, lambda i=i: hair4(i)), *W4)
 for i, (f, a) in enumerate(jobs):
