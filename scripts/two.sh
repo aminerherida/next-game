@@ -15,7 +15,7 @@ look() { quiet $1; mkdir -p out/ui; for t in 1 2 3 4 5 6; do adb -s $1 shell "rm
 page() { for t in $(seq 1 12); do look $1; grep -q "$2" ui-$1.xml && return; sleep 2; done; bad "$1 never showed: $2"; }
 tapon() { look $1; local at=$(python3 - "$1" "$2" <<'PY'
 import re,sys
-t=open(f'ui-{sys.argv[1]}.xml',encoding='utf8',errors='ignore').read()
+t=open(f'ui-{sys.argv[1]}.xml',encoding='utf8',errors='ignore').read().replace('\u202f',' ').replace('\xa0',' ').replace('&#8239;',' ').replace('&#160;',' ')
 for n in re.findall(r'<node [^>]*>',t):
     if f'text="{sys.argv[2]}"' in n or f'content-desc="{sys.argv[2]}"' in n:
         a=list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]*)"',n)[1]))); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
@@ -65,7 +65,7 @@ shot $B 89-two-cut-guest; shot $A 89-two-cut-host
 adb -s $B shell cmd connectivity airplane-mode disable; wait_for 60 '[ "$(room $B | cut -d" " -f3)" = on ]' && say "BACK" || bad "never came back"; sleep 2
 [ "$(room $A)" = "$(room $B)" ] && [ "$(room $A | cut -d' ' -f4-)" = "$K" ] && say "SAME BOARD after the cut" || bad "after the cut $(room $A) / $(room $B)"
 play $L $((H+1)) $N; shot $A 89-two-fireworks-host; shot $B 89-two-fireworks-guest; sleep 6; shot $A 89-two-won-host; shot $B 89-two-won-guest
-for d in $A $B; do look $d; grep -q "Suivant ?!" ui-$d.xml && say "WON on $d" || bad "not won on $d"; done
+for d in $A $B; do look $d; grep -q "Suivant" ui-$d.xml && say "WON on $d" || bad "not won on $d"; done
 # Both press next together: one new level, the same for both.
 tapon $B "Suivant ?!" & tapon $A "Suivant ?!"; wait %2 2>/dev/null; sleep 5; shot $A 89-two-next-host; shot $B 89-two-next-guest
 [ "$(room $A)" = "$(room $B)" ] && [ "$(room $A | cut -d' ' -f1)" = 1 ] && say "SAME NEW LEVEL: $(room $A)" || bad "next $(room $A) / $(room $B)"
