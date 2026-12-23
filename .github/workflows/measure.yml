@@ -1,0 +1,13 @@
+# How often the picture detector refuses a normal photo. Three minutes, so only when the detector or its measure changes.
+name: measure
+on: { push: { branches: [social], paths: [scripts/look.py, scripts/look_model.py, scripts/look_measure.py] } }
+permissions: { contents: read }
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet pillow timm safetensors torch torchvision --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+      - name: How often is a normal photo refused?
+        run: python3 scripts/look_measure.py

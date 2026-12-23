@@ -41,4 +41,8 @@ def swap_bad(i):
     if not done: done.append(1); time.sleep(.01); a.send(fine, fine)
     return .9
 look.run(admin, swap_bad); is_(a.sees(a), fine, 'refusing the first one does not take the second one away'); is_(look.run(admin, judge), (1, 0, 0), 'the second one is accepted')
+if 'true' in __import__('sys').argv:
+    import os, subprocess, sys
+    a.send(fine, fine); out = subprocess.run([sys.executable, 'scripts/look.py'], env={**os.environ, 'NEXT_DB': DB, 'NEXT_ADMIN': 'owner', 'NEXT_NS': NS}, capture_output=True, text=True, check=True).stdout
+    is_(out.strip(), 'accepted 1, refused 0, still waiting 0', 'the true detector accepts a plain green picture'); is_(b.sees(a), fine, 'which is then seen')
 print('LOOK TEST DONE')

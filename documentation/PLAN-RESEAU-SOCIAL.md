@@ -33,10 +33,12 @@ Décidé par Amine : ouvert aux ados. Protections :
 
 ## Contrôle des photos (demandé par Amine le 23/12/2026)
 - Une photo reste cachée à tous tant que `scripts/look.py` ne l'a pas acceptée. Les règles du serveur l'imposent : contrôle en panne = aucune nouvelle photo visible. Changer la photo annule l'accord.
-- Les deux tailles sont contrôlées, sinon un tricheur mettrait une photo sexuelle dans la petite.
+- La grande est jugée ; la petite doit être sa copie, sinon c'est refusé.
 - Photo refusée : effacée du serveur. La page garde le personnage. On peut signaler une page.
-- Détecteur retenu : Marqo/nsfw-image-detection-384 (Apache 2.0, 22 Mo). 98,56 % annoncés par son auteur, sur ses propres images : PAS vérifié par nous. Pas encore installé.
-- Reste : installer et mesurer le détecteur, choisir le seuil, le faire tourner tout seul (demande la vraie base et sa clé secrète, jamais dans le dépôt public).
+- Détecteur retenu : Marqo/nsfw-image-detection-384 (Apache 2.0, 22 Mo). 98,56 % annoncés par son auteur, sur ses propres images : PAS vérifié par nous.
+- **Mesuré le 23/12/2026** sur 1 200 photos normales, réglage 0,3 : 5,2 % refusées par erreur (visages 5,4 %, de 1,5 % à 8,3 % selon l'origine ; bikini 18 % sur 22 photos ; torse nu 3,7 % sur 54). Tableaux de nus : 3 refusés sur 5.
+- **Non mesuré** : la part des photos sexuelles qui passent quand même.
+- Reste : le faire tourner tout seul (demande la vraie base et sa clé secrète, jamais dans le dépôt public).
 - Aucun détecteur ne voit tout : les signalements doivent être lus par quelqu'un.
 - Google Play exige des applis sociales : règles publiques de protection des enfants, contact désigné, signalement des images d'abus sur mineurs aux autorités (https://support.google.com/googleplay/android-developer/answer/14747720). À préparer avec un juriste.
 

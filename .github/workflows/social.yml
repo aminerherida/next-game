@@ -40,14 +40,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "25\n21" }
-      - run: pip install --quiet pillow
-      - name: Pictures wait, are accepted or refused, and cannot be exchanged
-        run: bash scripts/cloud.sh python3 scripts/look_test.py
-  measure:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
       - run: pip install --quiet pillow timm safetensors torch torchvision --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
-      - name: How often is a normal photo refused?
-        run: python3 scripts/look_measure.py
+      - name: Pictures wait, are accepted or refused, and cannot be exchanged
+        run: bash scripts/cloud.sh python3 scripts/look_test.py true
