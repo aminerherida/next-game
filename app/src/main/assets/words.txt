@@ -389,7 +389,6 @@ Who|Qui|Quién
 Color|Couleur|Color
 Hat|Chapeau|Gorro
 Eyes|Yeux|Ojos
-Color {0}|Couleur {0}|Color {0}
 None|Aucun|Ninguno
 Beanie|Bonnet|Gorro
 Crown|Couronne|Corona
@@ -851,3 +850,11 @@ Track trousers|Pantalon de sport|Pantalón deportivo
 Ripped jeans|Jean déchiré|Vaquero roto
 Platform boots|Bottes à plateforme|Botas de plataforma
 Sandals|Sandales|Sandalias
+Its own color|Sa couleur|Su color
+All green|Tout vert|Todo verde
+All pink|Tout rose|Todo rosa
+All violet|Tout violet|Todo violeta
+All red|Tout rouge|Todo rojo
+All turquoise|Tout turquoise|Todo turquesa
+All grey|Tout gris|Todo gris
+{0} eyes|Yeux {0}|Ojos {0}

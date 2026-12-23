@@ -269,13 +269,17 @@ private val Drawers = listOf(
 private fun need(o: Outfit) = Drawers.drop(2).maxOf { it.need[it.at(o)] }
 private val Parts = Styles.sortedBy { need(it.on(Outfit())) }.let { all -> listOf(Part("Full outfits", all.map { it.name }, all.map { need(it.on(Outfit())) }, { o -> all.indexOfFirst { it.on(o) == o } }) { o, i -> all[i].on(o) }) } + Drawers
 
+private val Colors = listOf("Its own color", "All green", "All pink", "All violet", "All red", "All turquoise", "All grey")
+/** The name of a choice, clear even far from its drawer. */
+private fun Part.label(i: Int) = when (name) { "Who" -> names[i]; "Color" -> tr(Colors[i]); "Eyes" -> tr("{0} eyes", tr(names[i]).replaceFirstChar { it.lowercase() }); else -> tr(names[i]) }
+
 /** What opens when the stars go from [a] to [b]: the part and the choice. */
 fun opened(a: Int, b: Int) = Parts.flatMapIndexed { p, x -> x.need.indices.filter { p > 0 && x.need[it] in a + 1..b }.map { p to it } }
 /** Something new to wear, right after the win that opened it. */
 @Composable fun Surprise(what: Pair<Int, Int>, o: Outfit, wear: (Outfit) -> Unit) { val (p, i) = what; val part = Parts[p]; val x = part.set(o, i); var on by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().plate(Paper, 24.dp).padding(14.dp, 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Canvas(Modifier.size(62.dp, 76.dp)) { hero(x.hero, Skins[x.color], Offset(size.width / 2, size.height * .56f), size.width * .66f, dress = x, mood = Mood.HAPPY) }
-        Column(Modifier.weight(1f)) { Small(tr("New for you!"), Ink, size = 14, bold = true); Big(if (part.name == "Color") tr("Color {0}", i + 1) else tr(part.names[i]), 18, Ink, lines = 2) }
+        Column(Modifier.weight(1f)) { Small(tr("New for you!"), Ink, size = 14, bold = true); Big(part.label(i), 18, Ink, lines = 2) }
         KeyText(tr(if (on) "Worn!" else "Put it on"), if (on) Mint else Sun, { on = true; wear(x) }, size = 14)
     }
 }
@@ -296,19 +300,21 @@ private class Badge(val name: String, val how: String, val now: Int, val goal: I
     }
     // The next thing to win is always in sight.
     val coming = Drawers.flatMap { p -> p.need.mapIndexed { i, n -> Triple(p, i, n) } }.filter { it.third > save.total }.minByOrNull { it.third }
-    coming?.let { (p, i, n) -> Panel { Small(tr(if (n - save.total == 1) "Next surprise in one star: {1}" else "Next surprise in {0} stars: {1}", n - save.total, if (p.name == "Color") tr("Color {0}", i + 1) else tr(p.names[i])), Ink, size = 16, bold = true) } }
-    FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(8.dp)) { Parts.forEachIndexed { i, p -> KeyText(tr(p.name), if (tab == i) Ink else Paper, { tab = i; locked = null }, size = 13) } }
+    coming?.let { (p, i, n) -> Panel { Small(tr(if (n - save.total == 1) "Next surprise in one star: {1}" else "Next surprise in {0} stars: {1}", n - save.total, p.label(i)), Ink, size = 16, bold = true) } }
+    FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(7.dp), Arrangement.spacedBy(6.dp)) { Parts.forEachIndexed { i, p -> val c = if (tab == i) Ink else Paper; Toy(c, { tab = i; locked = null }, depth = 5.dp, radius = 16.dp) { Small(tr(p.name), c.ink, Modifier.padding(12.dp, 11.dp), 15, true) } } }
     val part = Parts[tab]; val need = part.need
     val wide = if (tab == 0) 3 else 4
     need.indices.sortedBy { need[it] }.chunked(wide).forEach { row -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
         row.forEach { i ->
-            val x = part.set(o, i); val open = save.total >= need[i]; val label = when (part.name) { "Who" -> part.names[i]; "Color" -> tr("Color {0}", i + 1); else -> tr(part.names[i]) }
+            val x = part.set(o, i); val open = save.total >= need[i]; val label = if (part.name == "Eyes") tr(part.names[i]) else part.label(i)
             Toy(if (part.at(o) == i) Sun else if (open) Paper else Sand.shade(.12f), { if (open) { g.dress(x); poke++; locked = null } else { feel.play("no"); locked = tr("{0} opens at {1} stars. You have {2}.", label, need[i], save.total) } }, Modifier.weight(1f).height(if (tab == 0) 160.dp else 112.dp), 7.dp, label = label) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    val seen = Modifier.alpha(if (open) 1f else .35f)
-                    if (part.eye == null) Canvas(seen.then(if (tab == 0) Modifier.size(84.dp, 118.dp) else Modifier.size(62.dp, 72.dp))) { val u = min(size.width * .64f, size.height * .5f); hero(x.hero, Skins[x.color], Offset(size.width / 2, size.height * .56f), u, dress = x) }
+                    // The clothes are read aside, so that the page opens at once and fills up; it never waits for them.
+                    val here by produceState(false, x, Art.theme) { withContext(Dispatchers.IO) { pieces(x).forEach { Art[it] } }; value = true }
+                    val seen = Modifier.alpha(if (!here) 0f else if (open) 1f else .5f)
+                    if (part.eye == null) Canvas(seen.then(if (tab == 0) Modifier.size(84.dp, 118.dp) else Modifier.size(62.dp, 72.dp))) { if (!here) return@Canvas; val u = min(size.width * .64f, size.height * .5f); hero(x.hero, Skins[x.color], Offset(size.width / 2, size.height * .56f), u, dress = x) }
                     // Closer to what one is choosing.
-                    else Canvas(seen.size(74.dp, 74.dp).clip(RoundedCornerShape(16.dp))) { val u = size.width * .88f; hero(x.hero, Skins[x.color], Offset(size.width / 2, size.height / 2 + u * (part.eye * .95f - .72f)), u, dress = x) }
+                    else Canvas(seen.size(74.dp, 74.dp).clip(RoundedCornerShape(16.dp))) { if (!here) return@Canvas; val u = size.width * .88f; hero(x.hero, Skins[x.color], Offset(size.width / 2, size.height / 2 + u * (part.eye * .95f - .72f)), u, dress = x) }
                     Small(if (open) label else tr("{0} stars", need[i]), Ink, size = 13, bold = true)
                 }
             }

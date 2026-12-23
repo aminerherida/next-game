@@ -171,8 +171,12 @@ data class Outfit(val hero: Int = 0, val color: Int = 0, val hat: Int = 0, val e
 val LocalCast = compositionLocalOf { listOf(Outfit.Bare, Outfit.Bare) }
 /** Everything was cut for Huh. Aha has a narrower head and stands straight: its clothes are taken in (width) or moved (in body units). */
 private val AhaHats = mapOf(1 to .88f, 4 to .94f, 11 to .92f, 12 to .79f, 13 to .86f, 14 to .86f)
-/** How high the dot floats above its two shoes, in body units. */
-private const val LIFT = .265f
+/** How high the dot floats above its two shoes, in body units: a tall boot needs more room than a ballet flat, so that the gap is always the same small one. */
+private val Lift = floatArrayOf(0f, .175f, .225f, .19f, .175f, .225f, .175f, .225f, .175f, .225f, .225f, .13f, .165f, .225f, .24f, .155f)
+/** The pictures an outfit is made of, to read them before drawing. */
+fun pieces(o: Outfit) = listOfNotNull("body_${o.hero}_${o.color}", "hat_${o.hat}".takeIf { o.hat > 0 }, if (o.hair == 0) null else if (o.hair < 8) "hat_${15 + o.hair}" else "hair_${o.hero}_${o.hair}",
+    "top_${o.hero}_${o.top}".takeIf { o.top > 0 }, "coat_${o.hero}_${o.coat}".takeIf { o.coat > 0 }, if (o.coat > 0) "armc_${o.coat}" else "armt_${o.top}".takeIf { o.top > 0 && o.top != 10 },
+    "low_${o.low}".takeIf { o.low > 0 }, "foot_${o.shoes}".takeIf { o.shoes > 0 }, "wear_${o.wear}".takeIf { o.wear > 0 })
 private val Falls = setOf(8, 9, 13, 14, 16, 17, 18)
 private val AhaHair = mapOf(1 to .9f, 2 to .82f, 3 to .86f, 4 to 1f, 5 to .84f, 6 to .76f, 7 to .9f)
 /** Hats that cover the top of the head: the hair shows only below them. */
@@ -208,13 +212,13 @@ fun DrawScope.hero(who: Int, c: Color, o: Offset, u: Float, look: Offset = Offse
         if (hat in Covers) clipRect(-1e4f, p(0f, 1.52f).y, 1e4f, 1e4f) { put(n, turn * k * .02f, rw) } else put(n, turn * k * .02f, rw) }
     // They stay signs, whatever they wear: the round dot below, always apart, with its own trousers, and two small shoes that float under it; the bar above, with the shirt.
     // The dot is the trousers: it glides. Only the shoes walk, one up and forward while the other one stays down ([step], -1 to 1).
-    val ground = y0; if (dress.shoes > 0) y0 -= k * (LIFT + .015f * abs(step))
+    val ground = y0; if (dress.shoes > 0) y0 -= k * (Lift[dress.shoes] + .015f * abs(step))
     clipRect(-1e4f, p(0f, .383f).y, 1e4f, 1e4f) { put("body_${who}_$skin") }
     if (dress.low > 0) put("low_${dress.low}")
     if (dress.shoes > 0) Art.of(world, "foot_${dress.shoes}")?.let { shoe -> for (side in listOf(-1, 1)) {
-        val x = o.x + k * (side * .135f - side * step * .04f); val up = k * .07f * (-side * step).coerceAtLeast(0f)
+        val x = o.x + k * (side * .16f - side * step * .03f); val up = k * .07f * (-side * step).coerceAtLeast(0f)
         // One shoe was made; the other one is its mirror.
-        withTransform({ if (side < 0) scale(-1f, 1f, Offset(x, ground)) }) { picture(shoe, x - k * .3f, ground - k * .36f - up, k * .6f, k * .44f) }
+        withTransform({ if (side < 0) scale(-1f, 1f, Offset(x, ground)) }) { picture(shoe, x - k * .24f, ground - k * .288f - up, k * .48f, k * .352f) }
     } }
     if (dress.low > 0 || dress.top > 0 || dress.coat > 0) y0 -= k * .05f
     // The cape hangs behind, only its collar shows in front.

@@ -245,9 +245,11 @@ private val Pairs = setOf(Kind.TEAM, Kind.TWINS, Kind.MAZE)
             Row(verticalAlignment = Alignment.Bottom) { Hero(o.hero, Skins[o.color], Modifier.size(120.dp, 160.dp), Offset(.3f, -1f), Mood.HAPPY, o); if (duo || l.kind in Pairs) Hero(pal.hero, Skins[pal.color], Modifier.size(120.dp, 160.dp), Offset(-.3f, -1f), Mood.HAPPY, pal) }
         }
         AnimatedVisibility(open, enter = slideInVertically(spring(.75f, 260f)) { it / 3 } + fadeIn(tween(220)), exit = fadeOut()) { Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(22.dp), Arrangement.spacedBy(12.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+            // New clothes to show need room: the two friends stand back a little, so that every button stays on the page.
+            val far = if (fresh.isEmpty()) 1f else .74f
             Row(verticalAlignment = Alignment.Bottom) {
-                Hero(o.hero, Skins[o.color], if (duo) Modifier.size(150.dp, 200.dp) else Modifier.size(190.dp, 250.dp), mood = Mood.HAPPY, dress = o, tappable = true)
-                if (duo) Hero(pal.hero, Skins[pal.color], Modifier.size(150.dp, 200.dp), mood = Mood.HAPPY, dress = pal, tappable = true)
+                Hero(o.hero, Skins[o.color], if (duo) Modifier.size(150.dp * far, 200.dp * far) else Modifier.size(190.dp * far, 250.dp * far), mood = Mood.HAPPY, dress = o, tappable = true)
+                if (duo) Hero(pal.hero, Skins[pal.color], Modifier.size(150.dp * far, 200.dp * far), mood = Mood.HAPPY, dress = pal, tappable = true)
             }
             Loud(tr(Praise[words]), 32, color = Sun, align = TextAlign.Center)
             Canvas(Modifier.size(280.dp, 104.dp)) { for (i in 0..2) { val q = Offset(size.width * (.18f + .32f * i), size.height * if (i == 1) .45f else .58f); val z = size.height * .42f

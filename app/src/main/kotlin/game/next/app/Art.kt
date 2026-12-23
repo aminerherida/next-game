@@ -29,14 +29,18 @@ object Art {
     private var app: Context? = null
     private val made = java.util.concurrent.ConcurrentHashMap<String, ImageBitmap>()
     fun open(c: Context) { app = c.applicationContext }
-    fun of(theme: String, name: String): ImageBitmap? = made["$theme/$name"] ?: try {
-        app!!.assets.open("art/$theme/$name.webp").use { BitmapFactory.decodeStream(it) }?.also { it.setHasMipMap(true) }?.asImageBitmap()?.also { made["$theme/$name"] = it }
+    /** The wardrobe is big, and one wears little of it at a time: only the last clothes seen stay in memory. */
+    private val worn = android.util.LruCache<String, ImageBitmap>(160)
+    private val cloth = Regex("(hat|hair|top|coat|armt|armc|low|foot|wear)_.*")
+    private fun keep(key: String, name: String, b: ImageBitmap) { if (cloth.matches(name)) worn.put(key, b) else made[key] = b }
+    fun of(theme: String, name: String): ImageBitmap? = made["$theme/$name"] ?: worn["$theme/$name"] ?: try {
+        app!!.assets.open("art/$theme/$name.webp").use { BitmapFactory.decodeStream(it) }?.also { it.setHasMipMap(true) }?.asImageBitmap()?.also { keep("$theme/$name", name, it) }
     } catch (e: java.io.IOException) { null }
     operator fun get(name: String) = of(theme, name)
     /** Reads the small pictures ahead of time, so that the first board opens without a hitch. */
-    fun warm(t: String) { for (n in app!!.assets.list("art/$t").orEmpty()) if (!n.startsWith("land") && !n.startsWith("stage")) of(t, n.removeSuffix(".webp")) }
+    fun warm(t: String) { for (n in app!!.assets.list("art/$t").orEmpty()) if (!n.startsWith("land") && !n.startsWith("stage") && !cloth.matches(n.removeSuffix(".webp"))) of(t, n.removeSuffix(".webp")) }
     /** The other theme gives its memory back. */
-    fun wear(t: String) { if (theme != t) { theme = t; made.keys.removeAll { !it.startsWith(t) } } }
+    fun wear(t: String) { if (theme != t) { theme = t; made.keys.removeAll { !it.startsWith(t) }; worn.evictAll() } }
 }
 
 fun DrawScope.picture(i: ImageBitmap, x: Float, y: Float, w: Float, h: Float, a: Float = 1f) =

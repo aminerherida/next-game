@@ -116,6 +116,9 @@ if [ -n "$y1" ]; then c=$(( (x1 - x0) / 5 )); X() { echo $(( x0 + c * $1 + c / 2
   drag() { adb shell input swipe $(X $1) $(Y $2) $(X $3) $(Y $4) 700; sleep 1; }
   drag 0 2 2 2; shot 40-crate-pushed; drag 2 2 1 2; drag 1 2 1 0; shot 41-crate-won; sleep 3; shot 42-next-lesson
 else echo "NO BOARD" >> out/taps.log; fi
+# One step that spoils a level of the beginning: three seconds later the hero shows the free button.
+read n cw ch steps <<< "$(node scripts/team/stuck.js)"; if [ -n "$n" ]; then open "--es lang fr --es route trip/team/$n" 6; look; read x0 y0 x1 y1 <<< "$(sed 's/Plateau. Fais glisser/Board. Drag/' out/ui.xml > out/ui2.xml; sed 's#out/ui.xml#out/ui2.xml#' /tmp/cells.py | python3)"; c=$(( (x1 - x0) / cw ))
+  set -- $steps; while [ $# -ge 4 ]; do adb shell input swipe $((x0 + c * $1 + c / 2)) $((y0 + c * $2 + c / 2)) $((x0 + c * $3 + c / 2)) $((y0 + c * $4 + c / 2)) 500; sleep 1; shift 4; done; sleep 5; shot 44-fr-stuck; fi; open "--es lang en --es route home" 3
 # Fingers on the new boards: thread, pieces, glasses.
 open "--es route play/thread-1-1/solo" 6; adb shell input swipe 648 850 648 1490 700; sleep 1; shot 43-touch-thread
 open "--es route play/fit-1-1/solo" 6; adb shell input swipe 180 1700 400 900 700; sleep 1; shot 45-touch-fit
@@ -154,7 +157,7 @@ i=0; for d in 0,0,1,1,1,1 1,1,5,2,2,2 0,2,9,3,3,3 1,3,14,4,4,4 0,4,17,5,5,5 1,5,
 # The styles of the wardrobe in the middle of a game, on the hero one has chosen: hero, color, hat, glasses, extra, shoes, hair, top, jacket, bottoms, eyes.
 i=0; for d in 0,0,0,0,0,8,11,1,0,1,1 1,1,0,0,0,11,9,9,0,0,5 0,0,0,0,0,2,8,1,4,1,2 1,1,0,1,0,11,13,7,0,6,3 0,0,1,0,0,10,9,5,5,1,0 1,1,0,2,0,9,14,11,2,2,0 0,0,0,0,2,12,11,7,6,2,4 1,1,0,5,0,9,8,6,8,9,5 1,1,0,8,1,10,10,6,3,3,0 0,0,0,4,0,13,15,1,7,1,1; do i=$((i+1)); T=$([ $((i%2)) = 0 ] && echo candy || echo clay)
   open "--es lang fr --es theme $T --es look $d --es route trip/team/$((i*3+4))" 5; shot 60-fr-dressed-$i; [ $i -gt 7 ] || { open "--es lang fr --es theme $T --es look $d --es route me" 4; shot 60-fr-me-$i; }; done
-open "$F --es look 1,2,0,0,0,9,8,6,8,9,5 --es route play/team-1-1/solo --ez auto true" 9; shot 60-fr-dressed-won; open "$F --es look 1,1,0,0,0,13,8,1,1,2,1 --es route me" 5
+open "$F --es look 1,2,0,0,0,9,8,6,8,9,5 --es route play/team-1-1/solo --ez auto true" 9; shot 60-fr-dressed-won; open "$F --es look 1,1,0,0,0,13,8,1,1,2,1 --es route me" 8
 for t in "Tenues entières" Cheveux Chapeau Yeux Lunettes Hauts Vestes Pantalons Chaussures Accessoires; do tapon "$t"; sleep 2; shot "57-fr-tab-${t%% *}"; done
 open "$F --es look 0,0,0,0,0,0 --es route settings" 4; for i in 1 2 3; do adb shell input swipe 540 1900 540 700 500; sleep 2; shot 51-fr-settings-$i; done
 open "$F --es route duo" 4; adb shell input swipe 540 2000 540 500 500; sleep 2; shot 51-fr-duo-2
