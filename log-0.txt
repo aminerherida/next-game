@@ -1,0 +1,19 @@
+/home/runner/work/next-game/next-game/art6.py:14: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m = bpy.data.materials.new('m'); m.use_nodes = True; n = m.node_tree.nodes; b = next(x for x in n if x.type == 'BSDF_PRINCIPLED'); l = m.node_tree.links
+/home/runner/work/next-game/next-game/art6.py:95: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  wo = bpy.data.worlds.new('w'); sc.world = wo; wo.use_nodes = True; n, l = wo.node_tree.nodes, wo.node_tree.links; bg = next(x for x in n if x.type == 'BACKGROUND'); bg.inputs[0].default_value = rgb(color); bg.inputs[1].default_value = power
+00:02.611  render           | Saved: '/home/runner/work/next-game/next-game/o/shoe_1.png'
+00:05.003  render           | Saved: '/home/runner/work/next-game/next-game/o/shoe_6.png'
+00:06.908  render           | Saved: '/home/runner/work/next-game/next-game/o/shoe_11.png'
+00:08.136  render           | Saved: '/home/runner/work/next-game/next-game/o/foot_1.png'
+00:09.630  render           | Saved: '/home/runner/work/next-game/next-game/o/foot_6.png'
+00:10.436  render           | Saved: '/home/runner/work/next-game/next-game/o/foot_11.png'
+00:14.372  render           | Saved: '/home/runner/work/next-game/next-game/o/top_0_12.png'
+00:14.887  render           | Saved: '/home/runner/work/next-game/next-game/o/armt_13.png'
+00:18.819  render           | Saved: '/home/runner/work/next-game/next-game/o/top_1_15.png'
+00:22.966  render           | Saved: '/home/runner/work/next-game/next-game/o/top_0_17.png'
+00:23.489  render           | Saved: '/home/runner/work/next-game/next-game/o/armc_9.png'
+00:27.138  render           | Saved: '/home/runner/work/next-game/next-game/o/coat_1_11.png'
+00:30.647  render           | Saved: '/home/runner/work/next-game/next-game/o/low_10.png'
+00:33.630  render           | Saved: '/home/runner/work/next-game/next-game/o/hair_1_16.png'
+70 jobs
