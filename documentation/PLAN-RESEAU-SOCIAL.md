@@ -22,13 +22,22 @@ Demandé par Amine le 23/12/2026. Travail sur la branche `social`, à fusionner 
 | Joueurs de son pays, chat du jeu | à faire | à faire |
 | Dessin des stickers | - | à faire |
 
+## Ados et adultes
+Décidé par Amine : ouvert aux ados. Protections ajoutées par Claude, à lui confirmer :
+- **Deux espaces séparés, imposés par le serveur** : 13-17 ans et 18 ans et plus. On ne voit ni les pages, ni les publications, ni les réponses de l'autre espace. Rien avant 13 ans.
+- Un adulte ne peut pas redevenir ado, même en refaisant sa page. Un ado peut devenir adulte ; ses anciennes publications sont alors effacées.
+- Pas de vraie photo de profil chez les ados : ils gardent leur personnage.
+- Deux personnes d'âges différents peuvent rester amies par code (famille), car le code se donne en personne.
+- Vocal, vidéo et photos entre inconnus : fermés aux ados.
+- **Limite** : l'âge est déclaré, pas vérifié. Un adulte peut mentir, ou réinstaller le jeu. À traiter avant l'ouverture : signaux d'âge des stores, modération humaine, lois selon les pays (à faire vérifier).
+
 ## Choix techniques
 - **Preuve** : chacun n'efface que SA copie. Un message quitte le serveur quand les deux l'ont effacé. L'autre ne sait pas ce qu'on a décidé sur lui.
 - **Photo de profil** : pas besoin de serveur payant. Réduite sur le téléphone (environ 4 Ko à côté des messages, 30 Ko au plus en grand).
 - **Pays** : proposé d'après le réseau du téléphone, sans GPS ni autorisation ; la personne peut le changer. Région : choisie dans une liste, facultative.
 
 ## À décider ou à faire avant l'ouverture au public
-1. Âge minimum (18 ans et plus conseillé pour parler à des inconnus).
+1. Âge : DÉCIDÉ par Amine le 23/12/2026, « ados aussi ». Voir « Ados et adultes ».
 2. Qui lit les signalements, et en combien de temps.
 3. Photos de profil visibles par des inconnus : contrôle automatique contre les photos sexuelles. Pas encore choisi.
 4. Base de données : Europe ou États-Unis (définitif).
