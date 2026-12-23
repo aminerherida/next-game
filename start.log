@@ -1,0 +1,9 @@
+12-23 21:51:03.941   560   582 I ActivityTaskManager: Displayed game.next.app/.MainActivity for user 0: +1s943ms
+12-23 21:52:27.811   560   582 I ActivityTaskManager: Displayed game.next.app/.MainActivity for user 0: +2s430ms
+12-23 21:52:36.764   560   582 I ActivityTaskManager: Displayed game.next.app/.MainActivity for user 0: +1s832ms
+12-23 21:52:45.148   560   582 I ActivityTaskManager: Displayed game.next.app/.MainActivity for user 0: +1s940ms
+12-23 21:52:53.215   560   582 I ActivityTaskManager: Displayed game.next.app/.MainActivity for user 0: +1s898ms
+12-23 21:53:02.158   560   582 I ActivityTaskManager: Displayed game.next.app/.MainActivity for user 0: +2s53ms
+TotalTime: 1723
+TotalTime: 579
+TotalTime: 1532

@@ -1,0 +1,83 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :puzzle-engine:kmpPartiallyResolvedDependenciesChecker
+> Task :puzzle-engine:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :puzzle-engine:compileKotlinJvm FROM-CACHE
+> Task :puzzle-engine:compileJvmMainJava NO-SOURCE
+> Task :puzzle-engine:jvmProcessResources NO-SOURCE
+> Task :puzzle-engine:processJvmMainResources SKIPPED
+> Task :puzzle-engine:jvmMainClasses UP-TO-DATE
+> Task :puzzle-engine:jvmJar
+> Task :puzzle-engine:compileTestKotlinJvm FROM-CACHE
+> Task :puzzle-engine:compileJvmTestJava NO-SOURCE
+> Task :puzzle-engine:jvmTestProcessResources NO-SOURCE
+> Task :puzzle-engine:processJvmTestResources SKIPPED
+> Task :puzzle-engine:jvmTestClasses UP-TO-DATE
+
+> Task :puzzle-engine:jvmTest
+
+CloudTest[jvm] > theFriendComesBackOnTheSameBoard[jvm] STANDARD_OUT
+    CLOUD TEST SKIPPED: no server
+
+CloudTest[jvm] > aWrongCodeOrNoNetworkIsSaid[jvm] STANDARD_OUT
+    CLOUD TEST SKIPPED: no server
+
+CloudTest[jvm] > aPhoneKeepsItsNumber[jvm] STANDARD_OUT
+    CLOUD TEST SKIPPED: no server
+
+CloudTest[jvm] > farFriendsSolveLevelsTogether[jvm] STANDARD_OUT
+    CLOUD TEST SKIPPED: no server
+
+CloudTest[jvm] > strangersFindEveryDoorShut[jvm] STANDARD_OUT
+    CLOUD TEST SKIPPED: no server
+
+EngineTest[jvm] > fingerprint[jvm] STANDARD_OUT
+    FINGERPRINT=-1345180689
+
+FriendsTest[jvm] > strangersReadNothing[jvm] STANDARD_OUT
+    FRIENDS TEST SKIPPED: no server
+
+FriendsTest[jvm] > friendsWriteToEachOther[jvm] STANDARD_OUT
+    FRIENDS TEST SKIPPED: no server
+
+FriendsTest[jvm] > twoWishesMakeFriendsAtOnce[jvm] STANDARD_OUT
+    FRIENDS TEST SKIPPED: no server
+
+FriendsTest[jvm] > aBlockedPersonIsNotHeardAgain[jvm] STANDARD_OUT
+    FRIENDS TEST SKIPPED: no server
+
+LinkTest[jvm] > codesComeBackAsTheSameAddress[jvm] STANDARD_OUT
+    AEUT
+
+LinkTest[jvm] > aStormOfMovesEndsOnOneBoard[jvm] STANDARD_OUT
+    storm: 1728 and 2242 moves, 6 cuts
+
+> Task :kotlinKotlinNpmCachesSetup
+> Task :kotlinNodeJsSetup
+> Task :kotlinRestoreYarnLock SKIPPED
+> Task :kotlinYarnSetup
+> Task :puzzle-engine:jsPackageJson
+> Task :puzzle-engine:jsTestPackageJson
+> Task :puzzle-engine:jsPublicPackageJson
+> Task :puzzle-engine:jsTestPublicPackageJson
+> Task :kotlinPackageJsonUmbrella
+> Task :rootPackageJson
+> Task :kotlinNpmInstall
+> Task :kotlinStoreYarnLock
+> Task :puzzle-engine:compileKotlinJs FROM-CACHE
+> Task :puzzle-engine:jsProcessResources NO-SOURCE
+> Task :puzzle-engine:jsMainClasses UP-TO-DATE
+> Task :puzzle-engine:compileTestKotlinJs FROM-CACHE
+> Task :puzzle-engine:jsTestProcessResources NO-SOURCE
+> Task :puzzle-engine:jsTestClasses UP-TO-DATE
+> Task :puzzle-engine:compileTestDevelopmentExecutableKotlinJs FROM-CACHE
+> Task :puzzle-engine:jsTestTestDevelopmentExecutableCompileSync
+> Task :puzzle-engine:kotlinNodeJsSetup
+
+next.engine.EngineTest.fingerprint[js, node] STANDARD_OUT
+    FINGERPRINT=-1345180689
+> Task :puzzle-engine:jsNodeTest
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798062121098.json
+
+BUILD SUCCESSFUL in 37s
+21 actionable tasks: 16 executed, 5 from cache
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.6.0/userguide/configuration_cache_enabling.html

@@ -1,0 +1,681 @@
+  bash arg: -p
+  bash arg: game.next.app
+  bash arg: --pct-syskeys
+  bash arg: 0
+  bash arg: --pct-appswitch
+  bash arg: 0
+  bash arg: --pct-touch
+  bash arg: 45
+  bash arg: --pct-motion
+  bash arg: 45
+  bash arg: --throttle
+  bash arg: 40
+  bash arg: -s
+  bash arg: 13140
+  bash arg: 500
+args: [-p, game.next.app, --pct-syskeys, 0, --pct-appswitch, 0, --pct-touch, 45, --pct-motion, 45, --throttle, 40, -s, 13140, 500]
+ arg: "-p"
+ arg: "game.next.app"
+ arg: "--pct-syskeys"
+ arg: "0"
+ arg: "--pct-appswitch"
+ arg: "0"
+ arg: "--pct-touch"
+ arg: "45"
+ arg: "--pct-motion"
+ arg: "45"
+ arg: "--throttle"
+ arg: "40"
+ arg: "-s"
+ arg: "13140"
+ arg: "500"
+data="game.next.app"
+arg="--pct-syskeys" mCurArgData="null" mNextArg=3 argwas="--pct-syskeys" nextarg="0"
+data="0"
+arg="--pct-appswitch" mCurArgData="null" mNextArg=5 argwas="--pct-appswitch" nextarg="0"
+data="0"
+arg="--pct-touch" mCurArgData="null" mNextArg=7 argwas="--pct-touch" nextarg="45"
+data="45"
+arg="--pct-motion" mCurArgData="null" mNextArg=9 argwas="--pct-motion" nextarg="45"
+data="45"
+arg="--throttle" mCurArgData="null" mNextArg=11 argwas="--throttle" nextarg="40"
+data="40"
+data="13140"
+Events injected: 500
+## Network stats: elapsed time=9602ms (0ms mobile, 0ms wifi, 9602ms not connected)
+  bash arg: -p
+  bash arg: game.next.app
+  bash arg: --pct-syskeys
+  bash arg: 0
+  bash arg: --pct-appswitch
+  bash arg: 0
+  bash arg: --pct-touch
+  bash arg: 45
+  bash arg: --pct-motion
+  bash arg: 45
+  bash arg: --throttle
+  bash arg: 40
+  bash arg: -s
+  bash arg: 4107
+  bash arg: 500
+args: [-p, game.next.app, --pct-syskeys, 0, --pct-appswitch, 0, --pct-touch, 45, --pct-motion, 45, --throttle, 40, -s, 4107, 500]
+ arg: "-p"
+ arg: "game.next.app"
+ arg: "--pct-syskeys"
+ arg: "0"
+ arg: "--pct-appswitch"
+ arg: "0"
+ arg: "--pct-touch"
+ arg: "45"
+ arg: "--pct-motion"
+ arg: "45"
+ arg: "--throttle"
+ arg: "40"
+ arg: "-s"
+ arg: "4107"
+ arg: "500"
+data="game.next.app"
+arg="--pct-syskeys" mCurArgData="null" mNextArg=3 argwas="--pct-syskeys" nextarg="0"
+data="0"
+arg="--pct-appswitch" mCurArgData="null" mNextArg=5 argwas="--pct-appswitch" nextarg="0"
+data="0"
+arg="--pct-touch" mCurArgData="null" mNextArg=7 argwas="--pct-touch" nextarg="45"
+data="45"
+arg="--pct-motion" mCurArgData="null" mNextArg=9 argwas="--pct-motion" nextarg="45"
+data="45"
+arg="--throttle" mCurArgData="null" mNextArg=11 argwas="--throttle" nextarg="40"
+data="40"
+data="4107"
+Events injected: 500
+## Network stats: elapsed time=10245ms (0ms mobile, 0ms wifi, 10245ms not connected)
+  bash arg: -p
+  bash arg: game.next.app
+  bash arg: --pct-syskeys
+  bash arg: 0
+  bash arg: --pct-appswitch
+  bash arg: 0
+  bash arg: --pct-touch
+  bash arg: 45
+  bash arg: --pct-motion
+  bash arg: 45
+  bash arg: --throttle
+  bash arg: 40
+  bash arg: -s
+  bash arg: 16543
+  bash arg: 500
+args: [-p, game.next.app, --pct-syskeys, 0, --pct-appswitch, 0, --pct-touch, 45, --pct-motion, 45, --throttle, 40, -s, 16543, 500]
+ arg: "-p"
+ arg: "game.next.app"
+ arg: "--pct-syskeys"
+ arg: "0"
+ arg: "--pct-appswitch"
+ arg: "0"
+ arg: "--pct-touch"
+ arg: "45"
+ arg: "--pct-motion"
+ arg: "45"
+ arg: "--throttle"
+ arg: "40"
+ arg: "-s"
+ arg: "16543"
+ arg: "500"
+data="game.next.app"
+arg="--pct-syskeys" mCurArgData="null" mNextArg=3 argwas="--pct-syskeys" nextarg="0"
+data="0"
+arg="--pct-appswitch" mCurArgData="null" mNextArg=5 argwas="--pct-appswitch" nextarg="0"
+data="0"
+arg="--pct-touch" mCurArgData="null" mNextArg=7 argwas="--pct-touch" nextarg="45"
+data="45"
+arg="--pct-motion" mCurArgData="null" mNextArg=9 argwas="--pct-motion" nextarg="45"
+data="45"
+arg="--throttle" mCurArgData="null" mNextArg=11 argwas="--throttle" nextarg="40"
+data="40"
+data="16543"
+Events injected: 500
+## Network stats: elapsed time=13149ms (0ms mobile, 0ms wifi, 13149ms not connected)
+  bash arg: -p
+  bash arg: game.next.app
+  bash arg: --pct-syskeys
+  bash arg: 0
+  bash arg: --pct-appswitch
+  bash arg: 0
+  bash arg: --pct-touch
+  bash arg: 45
+  bash arg: --pct-motion
+  bash arg: 45
+  bash arg: --throttle
+  bash arg: 40
+  bash arg: -s
+  bash arg: 11927
+  bash arg: 500
+args: [-p, game.next.app, --pct-syskeys, 0, --pct-appswitch, 0, --pct-touch, 45, --pct-motion, 45, --throttle, 40, -s, 11927, 500]
+ arg: "-p"
+ arg: "game.next.app"
+ arg: "--pct-syskeys"
+ arg: "0"
+ arg: "--pct-appswitch"
+ arg: "0"
+ arg: "--pct-touch"
+ arg: "45"
+ arg: "--pct-motion"
+ arg: "45"
+ arg: "--throttle"
+ arg: "40"
+ arg: "-s"
+ arg: "11927"
+ arg: "500"
+data="game.next.app"
+arg="--pct-syskeys" mCurArgData="null" mNextArg=3 argwas="--pct-syskeys" nextarg="0"
+data="0"
+arg="--pct-appswitch" mCurArgData="null" mNextArg=5 argwas="--pct-appswitch" nextarg="0"
+data="0"
+arg="--pct-touch" mCurArgData="null" mNextArg=7 argwas="--pct-touch" nextarg="45"
+data="45"
+arg="--pct-motion" mCurArgData="null" mNextArg=9 argwas="--pct-motion" nextarg="45"
+data="45"
+arg="--throttle" mCurArgData="null" mNextArg=11 argwas="--throttle" nextarg="40"
+data="40"
+data="11927"
+Events injected: 500
+## Network stats: elapsed time=8907ms (0ms mobile, 0ms wifi, 8907ms not connected)
+  bash arg: -p
+  bash arg: game.next.app
+  bash arg: --pct-syskeys
+  bash arg: 0
+  bash arg: --pct-appswitch
+  bash arg: 0
+  bash arg: --pct-touch
+  bash arg: 45
+  bash arg: --pct-motion
+  bash arg: 45
+  bash arg: --throttle
+  bash arg: 40
+  bash arg: -s
+  bash arg: 20719
+  bash arg: 500
+args: [-p, game.next.app, --pct-syskeys, 0, --pct-appswitch, 0, --pct-touch, 45, --pct-motion, 45, --throttle, 40, -s, 20719, 500]
+ arg: "-p"
+ arg: "game.next.app"
+ arg: "--pct-syskeys"
+ arg: "0"
+ arg: "--pct-appswitch"
+ arg: "0"
+ arg: "--pct-touch"
+ arg: "45"
+ arg: "--pct-motion"
+ arg: "45"
+ arg: "--throttle"
+ arg: "40"
+ arg: "-s"
+ arg: "20719"
+ arg: "500"
+data="game.next.app"
+arg="--pct-syskeys" mCurArgData="null" mNextArg=3 argwas="--pct-syskeys" nextarg="0"
+data="0"
+arg="--pct-appswitch" mCurArgData="null" mNextArg=5 argwas="--pct-appswitch" nextarg="0"
+data="0"
+arg="--pct-touch" mCurArgData="null" mNextArg=7 argwas="--pct-touch" nextarg="45"
+data="45"
+arg="--pct-motion" mCurArgData="null" mNextArg=9 argwas="--pct-motion" nextarg="45"
+data="45"
+arg="--throttle" mCurArgData="null" mNextArg=11 argwas="--throttle" nextarg="40"
+data="40"
+data="20719"
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+Events injected: 500
+## Network stats: elapsed time=9710ms (0ms mobile, 0ms wifi, 9710ms not connected)
+  bash arg: -p
+  bash arg: game.next.app
+  bash arg: --pct-syskeys
+  bash arg: 0
+  bash arg: --pct-appswitch
+  bash arg: 0
+  bash arg: --pct-touch
+  bash arg: 45
+  bash arg: --pct-motion
+  bash arg: 45
+  bash arg: --throttle
+  bash arg: 40
+  bash arg: -s
+  bash arg: 20013
+  bash arg: 500
+args: [-p, game.next.app, --pct-syskeys, 0, --pct-appswitch, 0, --pct-touch, 45, --pct-motion, 45, --throttle, 40, -s, 20013, 500]
+ arg: "-p"
+ arg: "game.next.app"
+ arg: "--pct-syskeys"
+ arg: "0"
+ arg: "--pct-appswitch"
+ arg: "0"
+ arg: "--pct-touch"
+ arg: "45"
+ arg: "--pct-motion"
+ arg: "45"
+ arg: "--throttle"
+ arg: "40"
+ arg: "-s"
+ arg: "20013"
+ arg: "500"
+data="game.next.app"
+arg="--pct-syskeys" mCurArgData="null" mNextArg=3 argwas="--pct-syskeys" nextarg="0"
+data="0"
+arg="--pct-appswitch" mCurArgData="null" mNextArg=5 argwas="--pct-appswitch" nextarg="0"
+data="0"
+arg="--pct-touch" mCurArgData="null" mNextArg=7 argwas="--pct-touch" nextarg="45"
+data="45"
+arg="--pct-motion" mCurArgData="null" mNextArg=9 argwas="--pct-motion" nextarg="45"
+data="45"
+arg="--throttle" mCurArgData="null" mNextArg=11 argwas="--throttle" nextarg="40"
+data="40"
+data="20013"
+Events injected: 500
+## Network stats: elapsed time=9424ms (0ms mobile, 0ms wifi, 9424ms not connected)
+  bash arg: -p
+  bash arg: game.next.app
+  bash arg: --pct-syskeys
+  bash arg: 0
+  bash arg: --pct-appswitch
+  bash arg: 0
+  bash arg: --pct-touch
+  bash arg: 45
+  bash arg: --pct-motion
+  bash arg: 45
+  bash arg: --throttle
+  bash arg: 40
+  bash arg: -s
+  bash arg: 9617
+  bash arg: 500
+args: [-p, game.next.app, --pct-syskeys, 0, --pct-appswitch, 0, --pct-touch, 45, --pct-motion, 45, --throttle, 40, -s, 9617, 500]
+ arg: "-p"
+ arg: "game.next.app"
+ arg: "--pct-syskeys"
+ arg: "0"
+ arg: "--pct-appswitch"
+ arg: "0"
+ arg: "--pct-touch"
+ arg: "45"
+ arg: "--pct-motion"
+ arg: "45"
+ arg: "--throttle"
+ arg: "40"
+ arg: "-s"
+ arg: "9617"
+ arg: "500"
+data="game.next.app"
+arg="--pct-syskeys" mCurArgData="null" mNextArg=3 argwas="--pct-syskeys" nextarg="0"
+data="0"
+arg="--pct-appswitch" mCurArgData="null" mNextArg=5 argwas="--pct-appswitch" nextarg="0"
+data="0"
+arg="--pct-touch" mCurArgData="null" mNextArg=7 argwas="--pct-touch" nextarg="45"
+data="45"
+arg="--pct-motion" mCurArgData="null" mNextArg=9 argwas="--pct-motion" nextarg="45"
+data="45"
+arg="--throttle" mCurArgData="null" mNextArg=11 argwas="--throttle" nextarg="40"
+data="40"
+data="9617"
+Events injected: 500
+## Network stats: elapsed time=8136ms (0ms mobile, 0ms wifi, 8136ms not connected)
+  bash arg: -p
+  bash arg: game.next.app
+  bash arg: --pct-syskeys
+  bash arg: 0
+  bash arg: --pct-appswitch
+  bash arg: 0
+  bash arg: --pct-touch
+  bash arg: 45
+  bash arg: --pct-motion
+  bash arg: 45
+  bash arg: --throttle
+  bash arg: 40
+  bash arg: -s
+  bash arg: 4099
+  bash arg: 500
+args: [-p, game.next.app, --pct-syskeys, 0, --pct-appswitch, 0, --pct-touch, 45, --pct-motion, 45, --throttle, 40, -s, 4099, 500]
+ arg: "-p"
+ arg: "game.next.app"
+ arg: "--pct-syskeys"
+ arg: "0"
+ arg: "--pct-appswitch"
+ arg: "0"
+ arg: "--pct-touch"
+ arg: "45"
+ arg: "--pct-motion"
+ arg: "45"
+ arg: "--throttle"
+ arg: "40"
+ arg: "-s"
+ arg: "4099"
+ arg: "500"
+data="game.next.app"
+arg="--pct-syskeys" mCurArgData="null" mNextArg=3 argwas="--pct-syskeys" nextarg="0"
+data="0"
+arg="--pct-appswitch" mCurArgData="null" mNextArg=5 argwas="--pct-appswitch" nextarg="0"
+data="0"
+arg="--pct-touch" mCurArgData="null" mNextArg=7 argwas="--pct-touch" nextarg="45"
+data="45"
+arg="--pct-motion" mCurArgData="null" mNextArg=9 argwas="--pct-motion" nextarg="45"
+data="45"
+arg="--throttle" mCurArgData="null" mNextArg=11 argwas="--throttle" nextarg="40"
+data="40"
+data="4099"
+Events injected: 500
+## Network stats: elapsed time=9632ms (0ms mobile, 0ms wifi, 9632ms not connected)
+  bash arg: -p
+  bash arg: game.next.app
+  bash arg: --pct-syskeys
+  bash arg: 0
+  bash arg: --pct-appswitch
+  bash arg: 0
+  bash arg: --pct-touch
+  bash arg: 45
+  bash arg: --pct-motion
+  bash arg: 45
+  bash arg: --throttle
+  bash arg: 40
+  bash arg: -s
+  bash arg: 32386
+  bash arg: 500
+args: [-p, game.next.app, --pct-syskeys, 0, --pct-appswitch, 0, --pct-touch, 45, --pct-motion, 45, --throttle, 40, -s, 32386, 500]
+ arg: "-p"
+ arg: "game.next.app"
+ arg: "--pct-syskeys"
+ arg: "0"
+ arg: "--pct-appswitch"
+ arg: "0"
+ arg: "--pct-touch"
+ arg: "45"
+ arg: "--pct-motion"
+ arg: "45"
+ arg: "--throttle"
+ arg: "40"
+ arg: "-s"
+ arg: "32386"
+ arg: "500"
+data="game.next.app"
+arg="--pct-syskeys" mCurArgData="null" mNextArg=3 argwas="--pct-syskeys" nextarg="0"
+data="0"
+arg="--pct-appswitch" mCurArgData="null" mNextArg=5 argwas="--pct-appswitch" nextarg="0"
+data="0"
+arg="--pct-touch" mCurArgData="null" mNextArg=7 argwas="--pct-touch" nextarg="45"
+data="45"
+arg="--pct-motion" mCurArgData="null" mNextArg=9 argwas="--pct-motion" nextarg="45"
+data="45"
+arg="--throttle" mCurArgData="null" mNextArg=11 argwas="--throttle" nextarg="40"
+data="40"
+data="32386"
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+Events injected: 500
+## Network stats: elapsed time=12987ms (0ms mobile, 0ms wifi, 12987ms not connected)
+  bash arg: -p
+  bash arg: game.next.app
+  bash arg: --pct-syskeys
+  bash arg: 0
+  bash arg: --pct-appswitch
+  bash arg: 0
+  bash arg: --pct-touch
+  bash arg: 45
+  bash arg: --pct-motion
+  bash arg: 45
+  bash arg: --throttle
+  bash arg: 40
+  bash arg: -s
+  bash arg: 20850
+  bash arg: 500
+args: [-p, game.next.app, --pct-syskeys, 0, --pct-appswitch, 0, --pct-touch, 45, --pct-motion, 45, --throttle, 40, -s, 20850, 500]
+ arg: "-p"
+ arg: "game.next.app"
+ arg: "--pct-syskeys"
+ arg: "0"
+ arg: "--pct-appswitch"
+ arg: "0"
+ arg: "--pct-touch"
+ arg: "45"
+ arg: "--pct-motion"
+ arg: "45"
+ arg: "--throttle"
+ arg: "40"
+ arg: "-s"
+ arg: "20850"
+ arg: "500"
+data="game.next.app"
+arg="--pct-syskeys" mCurArgData="null" mNextArg=3 argwas="--pct-syskeys" nextarg="0"
+data="0"
+arg="--pct-appswitch" mCurArgData="null" mNextArg=5 argwas="--pct-appswitch" nextarg="0"
+data="0"
+arg="--pct-touch" mCurArgData="null" mNextArg=7 argwas="--pct-touch" nextarg="45"
+data="45"
+arg="--pct-motion" mCurArgData="null" mNextArg=9 argwas="--pct-motion" nextarg="45"
+data="45"
+arg="--throttle" mCurArgData="null" mNextArg=11 argwas="--throttle" nextarg="40"
+data="40"
+data="20850"
+Events injected: 500
+## Network stats: elapsed time=11192ms (0ms mobile, 0ms wifi, 11192ms not connected)
+  bash arg: -p
+  bash arg: game.next.app
+  bash arg: --pct-syskeys
+  bash arg: 0
+  bash arg: --pct-appswitch
+  bash arg: 0
+  bash arg: --pct-touch
+  bash arg: 45
+  bash arg: --pct-motion
+  bash arg: 45
+  bash arg: --throttle
+  bash arg: 40
+  bash arg: -s
+  bash arg: 15613
+  bash arg: 500
+args: [-p, game.next.app, --pct-syskeys, 0, --pct-appswitch, 0, --pct-touch, 45, --pct-motion, 45, --throttle, 40, -s, 15613, 500]
+ arg: "-p"
+ arg: "game.next.app"
+ arg: "--pct-syskeys"
+ arg: "0"
+ arg: "--pct-appswitch"
+ arg: "0"
+ arg: "--pct-touch"
+ arg: "45"
+ arg: "--pct-motion"
+ arg: "45"
+ arg: "--throttle"
+ arg: "40"
+ arg: "-s"
+ arg: "15613"
+ arg: "500"
+data="game.next.app"
+arg="--pct-syskeys" mCurArgData="null" mNextArg=3 argwas="--pct-syskeys" nextarg="0"
+data="0"
+arg="--pct-appswitch" mCurArgData="null" mNextArg=5 argwas="--pct-appswitch" nextarg="0"
+data="0"
+arg="--pct-touch" mCurArgData="null" mNextArg=7 argwas="--pct-touch" nextarg="45"
+data="45"
+arg="--pct-motion" mCurArgData="null" mNextArg=9 argwas="--pct-motion" nextarg="45"
+data="45"
+arg="--throttle" mCurArgData="null" mNextArg=11 argwas="--throttle" nextarg="40"
+data="40"
+data="15613"
+Events injected: 500
+## Network stats: elapsed time=8791ms (0ms mobile, 0ms wifi, 8791ms not connected)
+  bash arg: -p
+  bash arg: game.next.app
+  bash arg: --pct-syskeys
+  bash arg: 0
+  bash arg: --pct-appswitch
+  bash arg: 0
+  bash arg: --pct-touch
+  bash arg: 45
+  bash arg: --pct-motion
+  bash arg: 45
+  bash arg: --throttle
+  bash arg: 40
+  bash arg: -s
+  bash arg: 2934
+  bash arg: 500
+args: [-p, game.next.app, --pct-syskeys, 0, --pct-appswitch, 0, --pct-touch, 45, --pct-motion, 45, --throttle, 40, -s, 2934, 500]
+ arg: "-p"
+ arg: "game.next.app"
+ arg: "--pct-syskeys"
+ arg: "0"
+ arg: "--pct-appswitch"
+ arg: "0"
+ arg: "--pct-touch"
+ arg: "45"
+ arg: "--pct-motion"
+ arg: "45"
+ arg: "--throttle"
+ arg: "40"
+ arg: "-s"
+ arg: "2934"
+ arg: "500"
+data="game.next.app"
+arg="--pct-syskeys" mCurArgData="null" mNextArg=3 argwas="--pct-syskeys" nextarg="0"
+data="0"
+arg="--pct-appswitch" mCurArgData="null" mNextArg=5 argwas="--pct-appswitch" nextarg="0"
+data="0"
+arg="--pct-touch" mCurArgData="null" mNextArg=7 argwas="--pct-touch" nextarg="45"
+data="45"
+arg="--pct-motion" mCurArgData="null" mNextArg=9 argwas="--pct-motion" nextarg="45"
+data="45"
+arg="--throttle" mCurArgData="null" mNextArg=11 argwas="--throttle" nextarg="40"
+data="40"
+data="2934"
+Events injected: 500
+## Network stats: elapsed time=7088ms (0ms mobile, 0ms wifi, 7088ms not connected)
+  bash arg: -p
+  bash arg: game.next.app
+  bash arg: --pct-syskeys
+  bash arg: 0
+  bash arg: --pct-appswitch
+  bash arg: 0
+  bash arg: --pct-touch
+  bash arg: 45
+  bash arg: --pct-motion
+  bash arg: 45
+  bash arg: --throttle
+  bash arg: 40
+  bash arg: -s
+  bash arg: 8167
+  bash arg: 500
+args: [-p, game.next.app, --pct-syskeys, 0, --pct-appswitch, 0, --pct-touch, 45, --pct-motion, 45, --throttle, 40, -s, 8167, 500]
+ arg: "-p"
+ arg: "game.next.app"
+ arg: "--pct-syskeys"
+ arg: "0"
+ arg: "--pct-appswitch"
+ arg: "0"
+ arg: "--pct-touch"
+ arg: "45"
+ arg: "--pct-motion"
+ arg: "45"
+ arg: "--throttle"
+ arg: "40"
+ arg: "-s"
+ arg: "8167"
+ arg: "500"
+data="game.next.app"
+arg="--pct-syskeys" mCurArgData="null" mNextArg=3 argwas="--pct-syskeys" nextarg="0"
+data="0"
+arg="--pct-appswitch" mCurArgData="null" mNextArg=5 argwas="--pct-appswitch" nextarg="0"
+data="0"
+arg="--pct-touch" mCurArgData="null" mNextArg=7 argwas="--pct-touch" nextarg="45"
+data="45"
+arg="--pct-motion" mCurArgData="null" mNextArg=9 argwas="--pct-motion" nextarg="45"
+data="45"
+arg="--throttle" mCurArgData="null" mNextArg=11 argwas="--throttle" nextarg="40"
+data="40"
+data="8167"
+Events injected: 500
+## Network stats: elapsed time=9415ms (0ms mobile, 0ms wifi, 9415ms not connected)
+  bash arg: -p
+  bash arg: game.next.app
+  bash arg: --pct-syskeys
+  bash arg: 0
+  bash arg: --pct-appswitch
+  bash arg: 0
+  bash arg: --pct-touch
+  bash arg: 45
+  bash arg: --pct-motion
+  bash arg: 45
+  bash arg: --throttle
+  bash arg: 40
+  bash arg: -s
+  bash arg: 8273
+  bash arg: 500
+args: [-p, game.next.app, --pct-syskeys, 0, --pct-appswitch, 0, --pct-touch, 45, --pct-motion, 45, --throttle, 40, -s, 8273, 500]
+ arg: "-p"
+ arg: "game.next.app"
+ arg: "--pct-syskeys"
+ arg: "0"
+ arg: "--pct-appswitch"
+ arg: "0"
+ arg: "--pct-touch"
+ arg: "45"
+ arg: "--pct-motion"
+ arg: "45"
+ arg: "--throttle"
+ arg: "40"
+ arg: "-s"
+ arg: "8273"
+ arg: "500"
+data="game.next.app"
+arg="--pct-syskeys" mCurArgData="null" mNextArg=3 argwas="--pct-syskeys" nextarg="0"
+data="0"
+arg="--pct-appswitch" mCurArgData="null" mNextArg=5 argwas="--pct-appswitch" nextarg="0"
+data="0"
+arg="--pct-touch" mCurArgData="null" mNextArg=7 argwas="--pct-touch" nextarg="45"
+data="45"
+arg="--pct-motion" mCurArgData="null" mNextArg=9 argwas="--pct-motion" nextarg="45"
+data="45"
+arg="--throttle" mCurArgData="null" mNextArg=11 argwas="--throttle" nextarg="40"
+data="40"
+data="8273"
+Events injected: 500
+## Network stats: elapsed time=11842ms (0ms mobile, 0ms wifi, 11842ms not connected)
+  bash arg: -p
+  bash arg: game.next.app
+  bash arg: --pct-syskeys
+  bash arg: 0
+  bash arg: --pct-appswitch
+  bash arg: 0
+  bash arg: --pct-touch
+  bash arg: 45
+  bash arg: --pct-motion
+  bash arg: 45
+  bash arg: --throttle
+  bash arg: 40
+  bash arg: -s
+  bash arg: 5662
+  bash arg: 500
+args: [-p, game.next.app, --pct-syskeys, 0, --pct-appswitch, 0, --pct-touch, 45, --pct-motion, 45, --throttle, 40, -s, 5662, 500]
+ arg: "-p"
+ arg: "game.next.app"
+ arg: "--pct-syskeys"
+ arg: "0"
+ arg: "--pct-appswitch"
+ arg: "0"
+ arg: "--pct-touch"
+ arg: "45"
+ arg: "--pct-motion"
+ arg: "45"
+ arg: "--throttle"
+ arg: "40"
+ arg: "-s"
+ arg: "5662"
+ arg: "500"
+data="game.next.app"
+arg="--pct-syskeys" mCurArgData="null" mNextArg=3 argwas="--pct-syskeys" nextarg="0"
+data="0"
+arg="--pct-appswitch" mCurArgData="null" mNextArg=5 argwas="--pct-appswitch" nextarg="0"
+data="0"
+arg="--pct-touch" mCurArgData="null" mNextArg=7 argwas="--pct-touch" nextarg="45"
+data="45"
+arg="--pct-motion" mCurArgData="null" mNextArg=9 argwas="--pct-motion" nextarg="45"
+data="45"
+arg="--throttle" mCurArgData="null" mNextArg=11 argwas="--throttle" nextarg="40"
+data="40"
+data="5662"
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+Events injected: 500
+## Network stats: elapsed time=9120ms (0ms mobile, 0ms wifi, 9120ms not connected)

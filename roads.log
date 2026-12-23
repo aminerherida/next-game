@@ -1,0 +1,20 @@
+adventure.txt 1013 levels, 0 wrong, 0 twice, 999 same game in a row, how hard 3.32 3.67 3.94 4.12 4.27 4.43 4.53 4.59 4.55 4.49 | first 24: 0.9 1.8 2.5 3.1 2.3 2.5 2.9 3.4 3.5 2.6 3.5 3.6 2.3 2.5 3.0 3.4 3.8 2.8 3.7 3.6 2.3 2.5 3.2 3.5 {'twins': 7, 'team': 1006}
+mix.txt 555 levels, 0 wrong, 0 twice, 0 same game in a row, how hard 0.33 0.35 0.43 0.51 0.59 0.67 0.74 0.81 0.89 0.96 | first 24: 0.1 0.1 0.1 0.1 0.1 0.1 0.3 0.3 0.1 0.5 0.2 0.3 0.1 0.3 0.5 0.2 0.4 0.5 0.2 0.6 0.3 0.4 0.2 0.4 {'fit': 83, 'flow': 82, 'pour': 82, 'slide': 78, 'thread': 77, 'tilt': 77, 'prism': 76}
+door    0.9 | too early [] | not simple []
+crate   1.8 2.5 3.1 | too early [] | not simple []
+hole    2.3 2.5 2.9 3.4 3.5 2.6 3.5 3.6 | too early [] | not simple []
+arrow   2.3 2.5 3.0 3.4 3.8 2.8 3.7 3.6 | too early [] | not simple []
+portal  2.3 2.5 3.2 3.5 3.9 2.7 3.7 3.9 2.9 3.9 | too early [] | not simple []
+blend   2.7 3.1 3.5 3.4 4.0 2.7 3.1 4.1 2.8 4.1 2.7 3.1 3.5 3.1 4.2 | too early [] | not simple []
+ice     2.5 2.6 3.2 3.5 4.3 2.8 4.1 4.8 2.9 4.8 | too early [] | not simple []
+blend   2.7 3.1 3.7 2.9 4.3 2.7 3.0 3.6 3.1 4.5 2.8 3.4 3.6 3.4 4.5 2.8 3.2 3.9 3.5 4.5 2.8 3.2 | too early [] | not simple []
+crack   2.4 2.2 3.2 3.5 4.5 2.8 4.3 4.5 2.9 4.9 | too early [] | not simple []
+blend   2.8 3.3 3.7 3.4 4.7 2.8 3.2 4.0 3.4 4.7 2.9 3.4 3.8 3.2 4.4 2.9 3.1 3.8 3.4 4.4 2.9 3.5 | too early [] | not simple []
+pass    2.4 2.5 3.3 3.6 4.9 2.9 4.5 4.7 2.9 5.0 | too early [] | not simple []
+blend   2.8 3.3 4.0 3.4 4.8 2.9 3.1 4.0 3.6 4.8 2.9 3.6 3.9 3.2 4.4 2.9 3.6 3.9 3.3 5.0 2.9 3.4 3.9 3.5 4.9 2.9 3.4 3.9 3.8 4.7 2.9 3.7 3.8 3.7 | too early [] | not simple []
+two     2.3 2.4 3.2 3.5 4.8 2.8 4.6 4.9 2.9 5.0 | too early [] | not simple []
+doors in a row in the first 40: 5 ; heroes that start in front of a home: []
+after the lessons: 85 tens, easy ones in each: 2 to 5 ; same blend twice in a row: 0 {'crack+two': 114, 'arrow+hole': 89, 'crack+hole': 69, 'crack+portal': 57, 'portal+two': 50, 'hole+two': 49, 'ice': 36, 'arrow': 35, 'two': 34, 'hole+ice': 26, 'arrow+two': 25, 'crack+hole+two': 25}
+too easy after 200: 0 ; summits after 200: 496 steps 16 to 49 mean 29
+in the blends: e 22 steps 26% dead ends; m 25 steps 42% dead ends; h 25 steps 56% dead ends; v 38 steps 52% dead ends
+rests without a trap 11 ; rests under 12 steps 0 ; tens whose summit is not the longest 5
