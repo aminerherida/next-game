@@ -1,5 +1,9 @@
 # Ce qui a changé
 
+## 0.11.0 (23 décembre 2026)
+- Jouer à distance : un code de six lettres suffit, chacun chez soi, avec le Wi-Fi ou les données du téléphone. Le serveur est en Europe (Belgique).
+- « Mes amis » : code d'ami, demande, messages privés, inviter à jouer, bloquer, signaler, tout effacer.
+
 ## 0.10.1 (23 décembre 2026)
 - « À deux » ouvre toujours l'invitation : un téléphone chacun, et chacun ne bouge que son personnage. Le mode à deux sur un seul téléphone est retiré.
 - « Le niveau qui change » se joue maintenant à deux téléphones : on le choisit quand l'ami est arrivé.

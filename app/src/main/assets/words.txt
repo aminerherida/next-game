@@ -467,7 +467,7 @@ With a friend|Avec un ami|Con un amigo
 The changing level|Le niveau qui change|El nivel que cambia
 Not solved after {0} seconds? Everything moves and it starts again.|Pas fini en {0} secondes ? Tout change de place et ça recommence.|¿Sin resolver en {0} segundos? Todo cambia de sitio y vuelta a empezar.
 {0} of {1} solved together|{0} sur {1} réussis à deux|{0} de {1} resueltos juntos
-Real puzzles for two, always at random. You are the question mark, your friend is the exclamation mark. Each of you moves only their own hero, and nobody gets home alone.|De vrais casse-têtes à deux, toujours au hasard. Toi, tu es le point d'interrogation. Ton ami est le point d'exclamation. Chacun ne bouge que son personnage, et personne ne rentre seul.|Rompecabezas de verdad para dos, siempre al azar. Tú eres el signo de interrogación y tu amigo el de exclamación. Cada uno mueve solo su personaje, y nadie llega solo a casa.
+Real puzzles for two, always at random. The one who invites is the question mark, the one who joins is the exclamation mark. Each of you moves only their own hero, and nobody gets home alone.|De vrais casse-têtes à deux, toujours au hasard. Celui qui invite est le point d'interrogation. Celui qui rejoint est le point d'exclamation. Chacun ne bouge que son personnage, et personne ne rentre seul.|Rompecabezas de verdad para dos, siempre al azar. Quien invita es el signo de interrogación y quien se une, el de exclamación. Cada uno mueve solo su personaje, y nadie llega solo a casa.
 Changes in|Change dans|Cambia en
 Too late!|Trop tard !|¡Tarde!
 Everything changed|Tout a changé|Todo ha cambiado
@@ -616,6 +616,7 @@ Warmed up|Bien chaud|En forma
 Win 50 games as a duo|Gagne 50 parties à deux|Gana 50 partidas a dúo
 Wizard|Magicien|Mago
 Worn!|Porté !|¡Puesto!
+Your stars and your levels stay on this phone. Far games, friends, private messages and the name your friends see go through our server in Europe. No ads, no tracking in this test version {0}.|Tes étoiles et tes niveaux restent sur ce téléphone. Le jeu à distance, les amis, les messages privés et le surnom que voient tes amis passent par notre serveur en Europe. Pas de pub, pas de suivi dans cette version de test {0}.|Tus estrellas y tus niveles se quedan en este móvil. El juego a distancia, los amigos, los mensajes privados y el apodo que ven tus amigos pasan por nuestro servidor en Europa. Sin anuncios y sin rastreo en esta versión de prueba {0}.
 Everything stays on this phone. A game on two phones only uses your own Wi-Fi. No account, no ads, no tracking in this test version {0}.|Tout reste sur ce téléphone. Une partie à deux téléphones passe seulement par ton Wi-Fi. Pas de compte, pas de pub, pas de suivi dans cette version de test {0}.|Todo se queda en este móvil. Una partida con dos móviles solo usa tu Wi-Fi. Sin cuenta, sin anuncios y sin rastreo en esta versión de prueba {0}.
 Both phones on the same Wi-Fi, or one phone shares its connection.|Les deux téléphones sur le même Wi-Fi, ou l'un partage sa connexion.|Los dos móviles en la misma Wi-Fi, o uno comparte su conexión.
 Code|Code|Código

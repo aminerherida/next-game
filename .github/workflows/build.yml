@@ -27,11 +27,14 @@ jobs:
           cp $F out/; python3 scripts/roads.py check | tee out/roads.log
           for f in multi thread; do gradle --console=plain -q :content:run --args="verify $PWD/app/src/main/assets/$f.txt" 2>&1 | tee out/$f.log; done
       - name: Build the app
-        env: { TEST_KEY: "${{ secrets.TEST_KEY }}", TEST_KEY_PASS: "${{ secrets.TEST_KEY_PASS }}" }
+        env: { TEST_KEY: "${{ secrets.TEST_KEY }}", TEST_KEY_PASS: "${{ secrets.TEST_KEY_PASS }}", ROOMS_KEY: "${{ secrets.CLOUD_KEY }}", ROOMS_DB: "${{ secrets.CLOUD_DB }}" }
         run: |
           set -o pipefail
           echo "$TEST_KEY" | base64 -d > "$RUNNER_TEMP/test.p12"; export TEST_KEY_FILE="$RUNNER_TEMP/test.p12"
-          gradle --console=plain :app:assembleDebug :app:assembleRelease :app:lintDebug 2>&1 | tee out/app.log
+          # The robots play with the debug build, which knows no server; only the delivered game knows the real one.
+          gradle --console=plain :app:assembleDebug :app:lintDebug 2>&1 | tee out/app.log
+          test -n "$ROOMS_KEY" -a -n "$ROOMS_DB"
+          CLOUD_KEY="$ROOMS_KEY" CLOUD_DB="$ROOMS_DB" gradle --console=plain :app:assembleRelease 2>&1 | tee -a out/app.log
           rm "$TEST_KEY_FILE"
           cp app/build/outputs/apk/debug/app-debug.apk debug.apk
           cp app/build/outputs/apk/release/app-release.apk next-test.apk; ls -l *.apk | tee -a out/app.log

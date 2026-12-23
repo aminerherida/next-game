@@ -1,6 +1,6 @@
 #!/bin/bash
 # Two emulators, two separate games: one invites, the other joins, and they solve levels together with real fingers.
-W=${1:-near}; P=game.next.app; O=out/shots; mkdir -p $O; A=emulator-5554; B=emulator-5556; F=0
+R=${1:-near}; W=$R; [ $R = real ] && W=far; P=game.next.app; O=out/shots; mkdir -p $O; A=emulator-5554; B=emulator-5556; F=0
 say() { echo "$*" | tee -a out/two.log; }; bad() { say "WRONG: $*"; F=1; }
 export PATH=$PATH:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin
 echo no | avdmanager create avd -f -n two -k "system-images;android-35;google_apis;x86_64" --device pixel_6 >/dev/null
@@ -34,7 +34,8 @@ room() { adb -s $1 logcat -d -s NEXT:I | grep -o "ROOM .*" | tail -1 | tr -d '\r
 wait_for() { for i in $(seq 1 $(($1*2))); do sleep .5; eval "$2" && return 0; done; return 1; }
 if [ $W = far ]; then
   # Through the server: the pretend Firebase of this machine, with the true rules.
-  C="--es cloud 10.0.2.2"; start $A "--es lang fr --es theme clay --es name Mina --es route room/host/- $C"; page $A "Ton code"; shot $A 85-two-invite
+  # "real" is the same game on the true server, with a build that knows it.
+  C="--es cloud 10.0.2.2"; [ $R = real ] && C=""; start $A "--es lang fr --es theme clay --es name Mina --es route room/host/- $C"; page $A "Ton code"; shot $A 85-two-invite
   K=$(grep -oE 'text="[A-HJ-NP-Z2-9]{3} [A-HJ-NP-Z2-9]{3}"' ui-$A.xml | head -1 | tr -d ' "' | cut -c6-); say "CODE $K"
   start $B "--es lang fr --es theme candy --es name Sam --es route room/join/ZZZZZZ $C"; page $B "Personne n"; shot $B 85-two-wrong-code
   start $B "--es lang fr --es theme candy --es name Sam --es route room/join/$K $C"

@@ -3,10 +3,10 @@
 | Morceau | État | Ce qu'il faut |
 |---|---|---|
 | Chat écrit pendant une partie | Écrit (0.10), en test | Rien de plus |
-| Jeu à distance | Écrit, testé sur un faux serveur, fermé | Base de données (région à choisir, définitive) et connexion anonyme |
+| Jeu à distance | Ouvert (0.11), base en Belgique | À essayer sur deux vrais téléphones |
 | Comptes et profils | Numéro anonyme par téléphone : écrit et testé | Connexion Google plus tard, pour retrouver ses amis sur un autre téléphone |
-| Liste d'amis (code, demande, accord, retrait) | Écrit, règles testées sur un faux serveur, fermé | Base de données |
-| Messages privés, même hors partie, invitation à jouer, blocage, signalement | Écrit, règles testées sur un faux serveur, fermé | Base de données. Pour être prévenu quand le jeu est fermé : notifications, qui demandent un petit serveur (Cloud Functions, carte bancaire) |
+| Liste d'amis (code, demande, accord, retrait) | Ouvert (0.11) | À essayer sur deux vrais téléphones |
+| Messages privés, même hors partie, invitation à jouer, blocage, signalement | Ouvert (0.11) | Pour être prévenu quand le jeu est fermé : notifications, qui demandent un petit serveur (Cloud Functions, carte bancaire) |
 | Chat vocal | À faire | Comptes, jeu à distance, serveur relais |
 
 ## Messages privés
@@ -23,7 +23,7 @@
 - À essayer sur deux vrais téléphones : un téléphone virtuel ne dit rien de la qualité du son.
 
 ## À décider avec le propriétaire
-1. Région de la base (définitive).
+1. Région de la base : Europe (Belgique), choisie le 23/12/2026.
 2. Âge minimum pour écrire et parler.
 3. Qui lit les signalements.
 

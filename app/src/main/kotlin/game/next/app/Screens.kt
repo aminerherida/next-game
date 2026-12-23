@@ -229,7 +229,7 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
     Head(tr("Duo"), back)
     Row(Modifier.fillMaxWidth(), Arrangement.Center) { Hero(0, Huh, Modifier.size(150.dp, 210.dp), Offset(1f, 0f), tappable = true); Hero(1, Aha, Modifier.size(150.dp, 210.dp), Offset(-1f, 0f), tappable = true) }
     Panel { Big(tr("One phone each."), 23, Ink)
-    Small(tr("Real puzzles for two, always at random. You are the question mark, your friend is the exclamation mark. Each of you moves only their own hero, and nobody gets home alone."), Ink, size = 18) }
+    Small(tr("Real puzzles for two, always at random. The one who invites is the question mark, the one who joins is the exclamation mark. Each of you moves only their own hero, and nobody gets home alone."), Ink, size = 18) }
     KeyText(tr("Invite a friend"), Huh, { go("room/host/-") }, Modifier.fillMaxWidth(), 24)
     KeyText(tr("Join a friend"), Aha, { go("room/join/-") }, Modifier.fillMaxWidth(), 24)
     if (g.rooms.open) { DisposableEffect(Unit) { g.rooms.visit(true); onDispose { g.rooms.visit(false) } }; val n = g.rooms.calls
@@ -338,7 +338,7 @@ private class Badge(val name: String, val how: String, val now: Int, val goal: I
     Switch(tr("Test: open every level"), save.open) { g.openAll(it) }
     Toy(if (sure) Ruby else Paper, { if (sure) { g.wipe(); back() } else sure = true }, Modifier.fillMaxWidth()) { Small(if (sure) tr("Tap again to erase stars, name and outfit") else tr("Erase my progress"), if (sure) Color.White else Ink, Modifier.padding(18.dp), 17, true) }
     if (sure) KeyText(tr("Keep it"), Paper, { sure = false }, size = 15)
-    Panel { Small(tr("Everything stays on this phone. A game on two phones only uses your own Wi-Fi. No account, no ads, no tracking in this test version {0}.", BuildConfig.VERSION_NAME), Ink, size = 15) }
+    Panel { Small(tr(if (g.rooms.open) "Your stars and your levels stay on this phone. Far games, friends, private messages and the name your friends see go through our server in Europe. No ads, no tracking in this test version {0}." else "Everything stays on this phone. A game on two phones only uses your own Wi-Fi. No account, no ads, no tracking in this test version {0}.", BuildConfig.VERSION_NAME), Ink, size = 15) }
 }
 
 @Composable internal fun Switch(t: String, on: Boolean, set: (Boolean) -> Unit) = Toy(Paper, { set(!on) }, Modifier.fillMaxWidth(), label = "$t ${tr(if (on) "on" else "off")}") {
