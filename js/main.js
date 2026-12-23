@@ -24,9 +24,13 @@ function birds(dt,t){for(let g=0;g<GN/6;g++){const f=gulls[g*6],d=Math.hypot(f.p
 // controls: thumbs, keyboard, gamepad
 const key={},touch={steer:0,gas:0,brake:0,hand:0},input={steer:0,gas:0,brake:0,hand:false};
 addEventListener('keydown',e=>{if(!e.repeat){if(e.code==='KeyC')nextView();if(e.code==='KeyV')nextHigh();if(e.code==='KeyR')rescue()}key[e.code]=1;if(/Arrow|Space/.test(e.code))e.preventDefault()});addEventListener('keyup',e=>key[e.code]=0);addEventListener('blur',()=>{for(const k in key)key[k]=0});
-{let id=null,x0=0;const z=$('steer'),k=$('knob'),R=58,end=e=>{if(e.pointerId===id){id=null;touch.steer=0;k.style.transform=''}};z.addEventListener('pointerdown',e=>{if(id!==null)return;id=e.pointerId;z.setPointerCapture(id);x0=e.clientX;e.preventDefault()});
-  z.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;let d=e.clientX-x0;if(Math.abs(d)>R){x0+=d-Math.sign(d)*R;d=Math.sign(d)*R}touch.steer=-d/R;k.style.transform=`translateX(${d}px)`});z.addEventListener('pointerup',end);z.addEventListener('pointercancel',end)}
-for(const n of['gas','brake','hand']){const b=$(n),set=v=>e=>{touch[n]=v;b.classList.toggle('on',!!v);e.preventDefault()};b.addEventListener('pointerdown',e=>{try{b.setPointerCapture(e.pointerId)}catch{}set(1)(e)});for(const u of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(u,set(0))}
+// one finger does it all: the stick appears where it lands. Forward speeds up, back brakes then reverses, sides steer.
+{let id=null,x0=0,y0=0;const z=$('pad'),k=$('stick'),R=66,put=(x,y)=>{k.style.transform=`translate(${x0}px,${y0}px)`;$('knob').style.transform=`translate(${x}px,${y}px)`};
+  const end=e=>{if(e.pointerId!==id)return;id=null;touch.steer=touch.gas=touch.brake=0;k.classList.remove('on')};
+  z.addEventListener('pointerdown',e=>{if(id!==null)return;id=e.pointerId;try{z.setPointerCapture(id)}catch{}x0=e.clientX;y0=e.clientY;k.classList.add('on');put(0,0);$('hint').classList.add('off');e.preventDefault()});
+  z.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;let x=e.clientX-x0,y=e.clientY-y0;const l=Math.hypot(x,y);if(l>R){x*=R/l;y*=R/l}put(x,y);
+    const f=v=>Math.sign(v)*Math.max(0,Math.abs(v)-.1)/.9,sx=f(x/R),up=f(-y/R);touch.steer=-Math.sign(sx)*Math.pow(Math.abs(sx),1.25);touch.gas=up>=0?Math.max(Math.min(1,up*1.12),Math.abs(sx)*.25):0;touch.brake=up<0?Math.min(1,-up*1.1):0});
+  for(const u of['pointerup','pointercancel','lostpointercapture'])z.addEventListener(u,end)}
 addEventListener('contextmenu',e=>e.preventDefault());
 let padWas={};function read(dt){const p=[...(navigator.getGamepads?.()||[])].find(Boolean),P=i=>p?.buttons[i]?.value||0,ax=p&&Math.abs(p.axes[0])>.1?-p.axes[0]:0;
   for(const[i,f]of[[3,nextView],[5,nextHigh],[8,rescue]]){const on=P(i)>.5;if(on&&!padWas[i])f();padWas[i]=on}
