@@ -52,7 +52,7 @@ class Game(app: Application) : AndroidViewModel(app) {
     val multi = lines(app, "multi.txt").map { Level.decode(it) }
     private val threads = lines(app, "thread.txt").map { Level.decode(it) }
     val rooms = Rooms(this, app, viewModelScope)
-    override fun onCleared() { rooms.leave(); rooms.lookAround(false); feel.voice.hush(); feel.music.here = false }
+    override fun onCleared() { rooms.leave(); if (rooms.open && rooms.agreed) rooms.friends.close(); rooms.lookAround(false); feel.voice.hush(); feel.music.here = false }
     val byId = (all + multi + threads).associateBy { it.id }
     /** The levels one can choose by name: three per difficulty, from the easiest to the hardest. */
     val levels = all.groupBy { it.kind to it.difficulty }.values.flatMap { c -> listOf(c.first(), c[c.size / 2], c.last()) }
@@ -180,7 +180,7 @@ class MainActivity : ComponentActivity() {
         val nav = rememberNavController(); val start = remember { test ?: if (save.lang.isEmpty()) "language" else if (save.theme.isEmpty()) "style" else if (save.met) "home" else "hello" }
         val go: (String) -> Unit = { nav.navigate(it) { launchSingleTop = true } }
         val back: () -> Unit = { if (!nav.popBackStack()) nav.navigate("home") { popUpTo(0) } }
-        NavHost(nav, if (start in listOf("language", "style", "home", "hello", "me", "duo", "settings", "journey", "threads", "daily")) start else "home",
+        NavHost(nav, if (start in listOf("language", "style", "home", "hello", "me", "duo", "settings", "journey", "threads", "daily", "friends")) start else "home",
             enterTransition = { scaleIn(spring(.75f, 380f), .86f) + fadeIn(tween(160)) }, exitTransition = { fadeOut(tween(140)) + scaleOut(tween(200), 1.08f) },
             popEnterTransition = { scaleIn(spring(.8f, 380f), 1.08f) + fadeIn(tween(160)) }, popExitTransition = { scaleOut(tween(200), .86f) + fadeOut(tween(140)) }) {
             composable("language") { LanguageScreen { g.speak(it); nav.navigate("style") { popUpTo("language") { inclusive = true } } } }
@@ -191,6 +191,8 @@ class MainActivity : ComponentActivity() {
             composable("me") { MeScreen(g, save, back) }
             composable("duo") { DuoScreen(g, save, go, back) }
             composable("room/{mode}/{to}") { RoomScreen(g, save, it.arguments!!.getString("mode") == "host", it.arguments!!.getString("to")!!, back) }
+            composable("friends") { FriendsScreen(g, save, go, back) }
+            composable("talk/{id}") { TalkScreen(g, it.arguments!!.getString("id")!!, go, back) }
             composable("daily") { DailyScreen(g, save, go, back) }
             composable("settings") { SettingsScreen(g, save, back) }
             composable("journey") { JourneyScreen(g, save, go, back) }

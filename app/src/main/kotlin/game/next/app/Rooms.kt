@@ -36,6 +36,24 @@ class Rooms(private val g: Game, private val c: Context, private val scope: Coro
     val open get() = site.open
     private val cloud by lazy { val box = c.getSharedPreferences("rooms", Context.MODE_PRIVATE); Cloud(site, box.getString("me", null)) { box.edit().putString("me", it).apply() } }
     var far by mutableStateOf(site.open); private set
+
+    /** Friends who are far away. Nothing is asked from the server before the player has said yes to the rules of the place. */
+    class Circle(val code: String? = null, val pals: List<Pal> = emptyList(), val wishes: List<Wish> = emptyList(), val ready: Boolean = false, val offline: Boolean = false)
+    private val box get() = c.getSharedPreferences("rooms", Context.MODE_PRIVATE)
+    var agreed by mutableStateOf(box.getBoolean("agreed", false)); private set
+    var circle by mutableStateOf(Circle()); private set
+    private var read by mutableStateOf(0)
+    private var visitors = 0
+    val friends: Friends by lazy { var f: Friends? = null; Friends(cloud, ::card, box.getString("person", null), { box.edit().putString("person", it).apply() }) { scope.launch { f?.let { circle = Circle(it.code, it.pals, it.wishes, it.ready, it.offline) } } }.also { f = it } }
+    fun agree() { agreed = true; box.edit().putBoolean("agreed", true).apply(); friends.open() }
+    /** The line to the server is open only while a page of friends is on the screen. */
+    fun visit(on: Boolean) { visitors += if (on) 1 else -1; if (on) { if (agreed && open) friends.open() } else scope.launch { delay(4000); if (visitors <= 0 && agreed && open) friends.close() } }
+    fun news(p: Pal): Boolean { read; return p.at > box.getLong("read-${p.id}", 0) }
+    fun seen(p: Pal) { if (p.at > box.getLong("read-${p.id}", 0)) { box.edit().putLong("read-${p.id}", p.at).apply(); read++ } }
+    val calls get() = circle.wishes.size + circle.pals.count { news(it) }
+    suspend fun forget(): Boolean { val ok = withContext(Dispatchers.IO) { friends.forget() }; if (ok) { agreed = false; box.edit().putBoolean("agreed", false).apply() }; return ok }
+    /** Opens a room and sends its code to a friend. */
+    suspend fun callToPlay(r: Friends.Room): Boolean { invite(true); val n = turn; for (i in 0..60) { if (code != null || shut || n != turn) break; delay(250) }; val k = code ?: return false; return withContext(Dispatchers.IO) { r.send(Note.PLAY + k) } }
     /** The server did not answer when a far room was asked. */
     var shut by mutableStateOf(false); private set
     private var turn = 0
@@ -111,7 +129,7 @@ class Rooms(private val g: Game, private val c: Context, private val scope: Coro
 }
 
 /** A player as the friend sees them: the hero is given by the role, the clothes are their own. */
-private fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(look.orEmpty()); return Outfit(role - 1, role - 1, o.hat.coerceIn(0, 22), o.eyes.coerceIn(0, 7), o.wear.coerceIn(0, 7), o.shoes.coerceIn(0, 7)) }
+internal fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(look.orEmpty()); return Outfit(role - 1, role - 1, o.hat.coerceIn(0, 22), o.eyes.coerceIn(0, 7), o.wear.coerceIn(0, 7), o.shoes.coerceIn(0, 7)) }
 
 /** One place for the whole game on two phones: first the meeting, then the levels. */
 @Composable fun RoomScreen(g: Game, save: Save, invite: Boolean, to: String, back: () -> Unit) {
