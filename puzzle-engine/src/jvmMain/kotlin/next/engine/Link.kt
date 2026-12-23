@@ -7,7 +7,7 @@ import java.util.concurrent.*
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** What the screen shows of a game on two phones. */
-class View(val level: Level? = null, val state: IntArray = IntArray(0), val round: Int = 0, val hints: Int = 0, val undo: Boolean = false, val seconds: Int = 0, val friend: Card? = null, val linked: Boolean = false, val problem: Problem? = null) {
+class View(val level: Level? = null, val state: IntArray = IntArray(0), val round: Int = 0, val hints: Int = 0, val undo: Boolean = false, val seconds: Int = 0, val friend: Card? = null, val linked: Boolean = false, val problem: Problem? = null, /** -1 for a calm game, else how often the level changed. */ val turn: Int = -1) {
     val solved get() = level?.let { it.kind.rules.solved(it, state) } == true
 }
 enum class Problem { NOT_FOUND, FULL, OTHER_VERSION, LEFT, OFFLINE }
@@ -65,7 +65,7 @@ class Host(private val me: Card, private val pack: String, first: Level, private
     init { show(); door.open(::heard, ::lost) }
     private fun seconds() = ((System.nanoTime() - began) / 1_000_000_000).toInt()
     /** The screen always gets a finished picture, never a board that is being changed. */
-    private fun show() { view = View(if (started) room.level else null, room.state, room.round, room.hints, room.canUndo, seconds(), friend, wire != null, problem) }
+    private fun show() { view = View(if (started) room.level else null, room.state, room.round, room.hints, room.canUndo, seconds(), friend, wire != null, problem, room.turn) }
     private fun tell() { show(); if (started) wire?.send(room.moment(seconds(), ack).encode()); changed() }
 
     @Synchronized private fun heard(w: Wire, p: List<String>) {
@@ -97,7 +97,9 @@ class Host(private val me: Card, private val pack: String, first: Level, private
     private fun onward(from: Int) { if (started && room.solved && room.next(from, draw())) { began = System.nanoTime(); tell() } }
 
     /** Both are here: the first board opens. */
-    @Synchronized fun begin() { if (!started && wire != null) { started = true; began = System.nanoTime(); tell() } }
+    @Synchronized fun begin(changing: Boolean = false) { if (!started && wire != null) { started = true; room.turn = if (changing) 0 else -1; began = System.nanoTime(); tell() } }
+    /** The time of a changing level is over. Never while the friend is away, never after a win. */
+    @Synchronized fun change(from: Int): Boolean { if (!started || wire == null || !room.change(from, draw())) return false; began = System.nanoTime(); tell(); return true }
     @Synchronized override fun play(m: Move): Boolean = started && room.play(1, m).also { if (it) tell() }
     @Synchronized override fun back() { if (room.back()) tell() }
     @Synchronized override fun restart() { if (room.restart()) tell() }
@@ -128,7 +130,7 @@ class Guest(private val me: Card, private val pack: String, private val find: (S
         } catch (e: Denied) { synchronized(this) { problem = if (key.isEmpty()) Problem.NOT_FOUND else Problem.LEFT; closed = true; show() }; changed() } catch (e: IOException) { synchronized(this) { if (++tries >= 3 && key.isEmpty()) problem = if (dial.far) Problem.OFFLINE else Problem.NOT_FOUND; show() }; changed() } catch (e: InterruptedException) { return@Worker }
         if (!closed) try { Worker.sleep(pause) } catch (e: InterruptedException) { return@Worker }
     } }, "next-guest").apply { isDaemon = true }.start() }
-    private fun show() { val m = last; val g = guess; view = View(g?.level, g?.state ?: IntArray(0), m?.round ?: 0, m?.hints ?: 0, m?.undo ?: false, m?.seconds ?: 0, friend, ready, problem) }
+    private fun show() { val m = last; val g = guess; view = View(g?.level, g?.state ?: IntArray(0), m?.round ?: 0, m?.hints ?: 0, m?.undo ?: false, m?.seconds ?: 0, friend, ready, problem, m?.turn ?: -1) }
     @Synchronized private fun heard(w: Wire, p: List<String>) {
         if (w !== wire || closed) return
         when (p[0]) {

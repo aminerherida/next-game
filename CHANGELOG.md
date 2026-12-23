@@ -1,5 +1,9 @@
 # Ce qui a changé
 
+## 0.10.1 (23 décembre 2026)
+- « À deux » ouvre toujours l'invitation : un téléphone chacun, et chacun ne bouge que son personnage. Le mode à deux sur un seul téléphone est retiré.
+- « Le niveau qui change » se joue maintenant à deux téléphones : on le choisit quand l'ami est arrivé.
+
 ## 0.10.0 (23 décembre 2026)
 - Fin de niveau : feux d'artifice, petites explosions et 30 phrases dites par le petit lutin, en français et en anglais.
 - Musique douce et longue. Trois réglages séparés : voix, musique, bruits du jeu.

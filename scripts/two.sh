@@ -94,6 +94,12 @@ for d in $A $B; do page $d "Suivant" && say "WON on $d"; done
 PB=$(where $B "Suivant ?!"); PA=$(where $A "Suivant ?!"); adb -s $B shell input tap $PB & adb -s $A shell input tap $PA; sleep 6; shot $A 89-two-next-host; shot $B 89-two-next-guest
 [ "$(room $A)" = "$(room $B)" ] && [ "$(room $A | cut -d' ' -f1)" = 1 ] && say "SAME NEW LEVEL: $(room $A)" || bad "next $(room $A) / $(room $B)"
 adb -s $A shell input keyevent 4; sleep 2; shot $A 89-two-leave; tapon $A Quitter; sleep 3; shot $B 89-two-left; shot $A 89-two-host-back
+if [ $W = near ]; then
+  # The changing level: chosen when the friend is here, 90 seconds, then the same other level on both phones.
+  adb -s $A logcat -c; adb -s $B logcat -c; start $A "--es lang fr --es theme clay --es name Mina --es route room/host/-"; page $A "Ton code"; start $B "--es lang fr --es theme candy --es name Sam --es route room/join/10.0.2.2:47620"
+  page $A "est là"; shot $A 87-change-choice; tapon $A "Le niveau qui change"; wait_for 30 '[ -n "$(room $A)" ] && [ "$(room $A)" = "$(room $B)" ]' || bad "no changing game"; shot $A 87-change-host; shot $B 87-change-guest; C0=$(room $A); sleep 20; shot $B 87-change-clock
+  wait_for 240 '[ "$(room $A | cut -d" " -f1)" = 1 ] && [ "$(room $A)" = "$(room $B)" ]' && say "CHANGED ON BOTH: $C0 / $(room $A)" || bad "the level did not change: $(room $A) / $(room $B)"; shot $A 87-changed-host; shot $B 87-changed-guest; sleep 4; shot $B 87-changed-after
+fi
 if [ $W = far ]; then
   # Friends: a code, a yes, private messages, and an invitation that opens a game.
   noted() { adb -s $1 logcat -d -s NEXT:I | grep -q "NOTE theirs $2"; }

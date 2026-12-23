@@ -12,12 +12,12 @@ data class Card(val name: String, val look: List<Int>) {
     }
 }
 
-/** The moment of a game that both phones must agree on. [ack] is the last wish of the friend that was read. */
-class Moment(val version: Int, val round: Int, val level: String, val state: IntArray, val hints: Int, val undo: Boolean, val seconds: Int, val ack: Int) {
-    fun encode() = Talk.line("STATE", version, round, level, state.joinToString(","), hints, if (undo) 1 else 0, seconds, ack)
+/** The moment of a game that both phones must agree on. [ack] is the last wish of the friend that was read. [turn] is -1 for a calm game; in a changing one it counts how often the level changed. */
+class Moment(val version: Int, val round: Int, val level: String, val state: IntArray, val hints: Int, val undo: Boolean, val seconds: Int, val ack: Int, val turn: Int = -1) {
+    fun encode() = Talk.line("STATE", version, round, level, state.joinToString(","), hints, if (undo) 1 else 0, seconds, ack, turn)
     companion object {
         fun decode(p: List<String>): Moment? = try {
-            Moment(p[1].toInt(), p[2].toInt(), p[3], p[4].split(",").map { it.toInt() }.toIntArray(), p[5].toInt(), p[6] == "1", p[7].toInt(), p[8].toInt())
+            Moment(p[1].toInt(), p[2].toInt(), p[3], p[4].split(",").map { it.toInt() }.toIntArray(), p[5].toInt(), p[6] == "1", p[7].toInt(), p[8].toInt(), p[9].toInt())
         } catch (e: RuntimeException) { null }
     }
 }
@@ -52,6 +52,8 @@ class Room(first: Level) {
     var version = 0; private set
     var round = 0; private set
     var hints = 0; private set
+    /** -1 for a calm game; else how often this level turned into another one. */
+    var turn = -1
     private val undo = ArrayDeque<IntArray>()
     val canUndo get() = undo.isNotEmpty()
     val solved get() = level.kind.rules.solved(level, state)
@@ -67,8 +69,10 @@ class Room(first: Level) {
     fun restart(): Boolean { if (solved) return false; undo.clear(); state = level.kind.rules.initial(level); version++; return true }
     fun hint(): Boolean { if (solved) return false; hints++; version++; return true }
     /** Another level. [from] is the round that is over: when both press "next" together, only the first press counts. */
-    fun next(from: Int, l: Level): Boolean { if (from != round) return false; level = l; state = l.kind.rules.initial(l); undo.clear(); hints = 0; round++; version++; return true }
-    fun moment(seconds: Int, ack: Int) = Moment(version, round, level.id, state.copyOf(), hints, canUndo, seconds, ack)
+    fun next(from: Int, l: Level): Boolean { if (from != round) return false; level = l; state = l.kind.rules.initial(l); undo.clear(); hints = 0; if (turn > 0) turn = 0; round++; version++; return true }
+    /** The time is over and nobody won: another level takes the place of this one. The hints already used still count. */
+    fun change(from: Int, l: Level): Boolean { if (turn < 0 || solved) return false; val h = hints; val t = turn; if (!next(from, l)) return false; hints = h; turn = t + 1; return true }
+    fun moment(seconds: Int, ack: Int) = Moment(version, round, level.id, state.copyOf(), hints, canUndo, seconds, ack, turn)
 }
 
 /** What the friend sees at once, before the answer comes back: the true board plus the wishes that were not read yet. */

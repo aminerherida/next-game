@@ -15,7 +15,7 @@ Hold a door for your friend, push the right crate at the right moment, slide it 
 - An adventure of 1,200 levels in chapters: doors, crates, one-way squares, portals, ice and more. Each new idea is shown first, then mixed with the others.
 - A mix of 555 puzzles: pipes, mirrors, sliding blocks, clocks, glasses, pieces and more.
 - 400 thread puzzles, from a short break to a real headache.
-- For two on one phone, or on two phones over the same Wi-Fi.
+- For two, on two phones over the same Wi-Fi.
 - One daily challenge, the same for everybody.
 - Dozens of hats, haircuts, clothes and shoes to win by playing.
 - Every level is checked by a program: there is always a way.
@@ -30,7 +30,7 @@ Tiens une porte pour ton ami, pousse la bonne caisse au bon moment, fais-la glis
 - Une aventure de 1 200 niveaux en chapitres : portes, caisses, sens uniques, téléporteurs, glace... Chaque nouveauté est montrée, puis mélangée aux autres.
 - Un mélange de 555 casse-têtes : tuyaux, miroirs, blocs, horloges, verres, pièces...
 - 400 niveaux de fil, de la petite pause au vrai casse-tête.
-- À deux sur un téléphone, ou sur deux téléphones avec le même Wi-Fi.
+- À deux, chacun sur son téléphone, avec le même Wi-Fi.
 - Un défi du jour, le même pour tout le monde.
 - Des dizaines de chapeaux, coiffures, habits et chaussures à gagner en jouant.
 - Chaque niveau est vérifié par un programme : il y a toujours une solution.

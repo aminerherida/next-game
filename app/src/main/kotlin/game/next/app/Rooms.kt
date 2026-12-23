@@ -104,7 +104,7 @@ class Rooms(private val g: Game, private val c: Context, private val scope: Coro
         val f = if (open) FarCode.read(code) else null; if (f == null) { val a = Code.read(code) ?: return false; far = false; join(a.first, a.second); return true }
         leave(); lookAround(false); far = true; scope.launch { var me: Guest? = null; me = Guest(card(), pack, { g.byId[it] }, CloudDial(cloud, f), said = ::words, wrote = ::wrote, seat = seat(f)) { news { me } }; link = me; view = me.view }; return true
     }
-    fun begin() { (link as? Host)?.begin(); shown?.let { runCatching { nsd?.unregisterService(it) } }; shown = null }
+    fun begin(changing: Boolean) { (link as? Host)?.begin(changing); shown?.let { runCatching { nsd?.unregisterService(it) } }; shown = null }
     fun leave() { turn++; link?.close(); link = null; view = View(); code = null; heard = "" to 0; chat = emptyList(); shown?.let { runCatching { nsd?.unregisterService(it) } }; shown = null }
 
     private fun tellAround(port: Int) {
@@ -138,8 +138,9 @@ internal fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(lo
     LaunchedEffect(Unit) { if (invite) rooms.invite() else if (rooms.link == null) { if (":" in to) rooms.join(to.substringBefore(":"), to.substringAfter(":").toInt()) else if (to == "-" || !rooms.join(to)) rooms.lookAround(true) } }
     DisposableEffect(Unit) { screen.keepScreenOn = true; onDispose { screen.keepScreenOn = false; rooms.lookAround(false) } }
     BackHandler { leave() }
-    val link = rooms.link; val l = v.level
-    if (l != null && link != null) key(v.round) { RoomGame(g, save, link, v, l, leave) }
+    // A line that is being written survives a level that changes.
+    val link = rooms.link; val l = v.level; val words = remember { mutableStateOf(false) }; val text = rememberTextFieldState()
+    if (l != null && link != null) key(v.round) { RoomGame(g, save, link, v, l, words, text, leave) }
     else if (invite) Inviting(rooms, save, v, leave) else Joining(rooms, save, v, leave)
 }
 
@@ -157,7 +158,9 @@ internal fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(lo
     Meeting(dressed(1, save.outfit.list), save.name.ifBlank { tr("Me") }, if (v.linked) v.friend else null, 2)
     if (v.linked) {
         Panel { Big(tr("{0} is here!", v.friend?.name.orEmpty().ifBlank { tr("Your friend") }), 24, Ink, Modifier.fillMaxWidth(), TextAlign.Center); Small(tr("You are the question mark, your friend is the exclamation mark. Each phone moves only its own hero."), Ink, Modifier.fillMaxWidth(), 17, align = TextAlign.Center) }
-        KeyText(tr("Let's play"), Huh, { rooms.begin() }, Modifier.fillMaxWidth(), 24)
+        KeyText(tr("Let's play"), Huh, { rooms.begin(false) }, Modifier.fillMaxWidth(), 24)
+        Toy(Violet, { rooms.begin(true) }, Modifier.fillMaxWidth(), 9.dp, 26.dp, label = tr("The changing level")) { Column(Modifier.fillMaxWidth().padding(18.dp, 14.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
+            Loud(tr("The changing level"), 21, align = TextAlign.Center); Small(tr("Not solved after {0} seconds? Everything moves and it starts again.", EVERY), Color.White, size = 16, bold = true, align = TextAlign.Center) } }
     } else {
       if (rooms.open) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) { for ((f, t) in listOf(true to "Far away", false to "Same Wi-Fi")) Toy(if (rooms.far == f) Sun else Paper, { rooms.invite(f) }, Modifier.weight(1f).heightIn(min = 58.dp), 5.dp, label = tr(t)) { Small(tr(t), Ink, Modifier.padding(10.dp), 17, true, TextAlign.Center) } }
       if (code == null && rooms.far) { if (rooms.shut) { Panel { Big(tr("No internet?"), 21, Ink); Small(tr("I cannot reach the online rooms. Check your connection, or play on the same Wi-Fi."), Ink, size = 17) }; KeyText(tr("Try again"), Huh, { rooms.invite(true) }, Modifier.fillMaxWidth(), 20) } else Panel { Big(tr("Opening a room..."), 20, Ink, Modifier.fillMaxWidth(), TextAlign.Center) } }
@@ -204,8 +207,8 @@ internal fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(lo
 
 /** What was said, a line to write, and the quick words. */
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun ColumnScope.Talking(rooms: Rooms, friend: String, said: (String) -> Unit) {
-    val text = rememberTextFieldState(); val typing = WindowInsets.isImeVisible; val roll = rememberScrollState(); val feel = LocalFeel.current
+@Composable private fun ColumnScope.Talking(rooms: Rooms, friend: String, text: TextFieldState, said: (String) -> Unit) {
+    val typing = WindowInsets.isImeVisible; val roll = rememberScrollState(); val feel = LocalFeel.current
     fun send() { if (rooms.write(text.text.toString())) { text.clearText(); feel.play("open") } else feel.play("no") }
     Big(tr("Say it to {0}", friend), 20, Ink, align = TextAlign.Center)
     if (rooms.chat.isNotEmpty()) { LaunchedEffect(rooms.chat.size, typing) { delay(60); roll.animateScrollTo(roll.maxValue) }
@@ -220,15 +223,17 @@ internal fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(lo
 
 /** One level on two phones. The board comes from the phone of the one who invites; this screen only moves its own hero. */
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun RoomGame(g: Game, save: Save, link: Link, v: View, l: Level, leave: () -> Unit) {
+@Composable private fun RoomGame(g: Game, save: Save, link: Link, v: View, l: Level, open: MutableState<Boolean>, text: TextFieldState, leave: () -> Unit) {
     val feel = LocalFeel.current; val c = LocalContext.current; val scope = rememberCoroutineScope(); val me = link.role; val mine = dressed(me, save.outfit.list); val his = dressed(3 - me, v.friend?.look); val friend = v.friend?.name.orEmpty().ifBlank { tr("Your friend") }
     val now by rememberUpdatedState(v); val s = v.state
     var say by remember { mutableStateOf(tr(ruleOf(l, true))) }; var talking by remember { mutableStateOf(true) }; var hears by remember { mutableStateOf<String?>(null) }; var trail by remember { mutableStateOf(emptyList<Move>()) }
-    var asking by remember { mutableStateOf(false) }; var words by remember { mutableStateOf(false) }; var school by remember { mutableStateOf(emptyList<Lesson>()) }
+    var asking by remember { mutableStateOf(false) }; var words by open; var school by remember { mutableStateOf(emptyList<Lesson>()) }
     var seconds by rememberSaveable { mutableIntStateOf(v.seconds) }; var gift by rememberSaveable { mutableIntStateOf(GIFT) }; val free = seconds >= gift && save.bulbs == 0
     var stars by rememberSaveable { mutableIntStateOf(0) }; var gain by rememberSaveable { mutableIntStateOf(0) }; var lamps by rememberSaveable { mutableIntStateOf(0) }; var shown by rememberSaveable { mutableStateOf(false) }; var pick by rememberSaveable { mutableIntStateOf(0) }; var fresh by remember { mutableStateOf(emptyList<Pair<Int, Int>>()) }
     fun tell(t: String) { say = t; talking = true }
-    LaunchedEffect(v.solved) { while (!now.solved) { delay(1000); seconds++ } }
+    val changing = v.turn >= 0
+    // The clock of a changing level waits for a friend who lost the line.
+    LaunchedEffect(v.solved) { while (!now.solved) { delay(1000); if (!changing || now.linked) seconds++ } }
     LaunchedEffect(talking, say) { if (talking) { delay(4000L + 75 * say.length); talking = false } }
     // The win is written on both phones, once for each.
     LaunchedEffect(v.solved) { if (v.solved && stars == 0) { val q = Score.stars(v.hints, 0); g.win(l, q, seconds, true, false, "", 0).let { gain = it.xp; lamps = it.bulbs; fresh = it.opens }; pick = feel.voice.pick(q, true); feel.play("win"); talking = false; words = false; asking = false; stars = q } }
@@ -239,6 +244,16 @@ internal fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(lo
     // The test on two emulators reads here what each phone believes.
     if (BuildConfig.DEBUG) LaunchedEffect(v) { android.util.Log.i("NEXT", "ROOM $me ${v.round} ${l.id} ${if (v.linked) "on" else "off"} ${v.hints} ${s.joinToString(",")}") }
     LaunchedEffect(v.linked) { if (!v.linked) { words = false; if (v.problem == null) feel.play("no") } }
+    // The last ten seconds shake the board on both phones; the phone of the one who invites brings the next level.
+    val left = EVERY - seconds; val flip = remember { Animatable(if (v.turn > 0) -90f else 0f) }; val shake = remember { Animatable(0f) }; val calm = LocalCalm.current; val hello = remember { Animatable(if (changing) 0f else 1f) }
+    if (changing) {
+        LaunchedEffect(Unit) { flip.animateTo(0f, spring(.6f, 200f)) }
+        LaunchedEffect(Unit) { if (seconds < 3) hello.animateTo(1f, tween(if (v.turn > 0) 1500 else 2300, easing = LinearEasing)) else hello.snapTo(1f) }
+        LaunchedEffect(left <= 0, left in 1..10 && !v.solved && v.linked, seconds.takeIf { left in 1..10 }, v.solved, v.linked) {
+            if (v.solved || !v.linked) { if (flip.value > 0f) flip.animateTo(0f, spring(.6f, 200f)) }
+            else if (left in 1..10) { feel.play("tap", 1.5f - left * .05f); if (!calm) for (x in listOf(1f, -1f, .6f, -.6f, 0f)) shake.animateTo(x * (12 - left) * 1.4f, tween(55)) }
+            else if (left <= 0 && link is Host) { feel.play("open"); flip.animateTo(90f, tween(380, easing = FastOutLinearInEasing)); if (!link.change(v.round)) flip.animateTo(0f, spring(.6f, 200f)) } }
+    }
     fun move(m: Move): Boolean {
         if (m.a != me - 1) { tell(tr("That one is {0}'s hero. You move the other one.", friend)); return false }
         if (!link.play(m)) { if (Team.wrongWay(l, now.state, m)) tell(tr("Not against the arrow!")); return false }
@@ -266,11 +281,12 @@ internal fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(lo
                 IconKey(Glyph.BACK, Huh, tr("Back"), { asking = true }, size = 54.dp)
                 Row(Modifier.weight(1f).heightIn(min = 60.dp).plate(Paper, 24.dp).padding(16.dp, 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) { Big(tr("With {0}", friend), 16, Ink, lines = 1); Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Canvas(Modifier.size(10.dp)) { drawCircle(if (v.linked) Mint else Ruby) }; Small(tr(if (v.linked) "Connected" else "Line cut"), Ink.copy(.85f), size = 14, bold = true) } }
-                    Big(clock(seconds), 15, Ink, Modifier.clearAndSetSemantics {}, lines = 1)
+                    if (!changing) Big(clock(seconds), 15, Ink, Modifier.clearAndSetSemantics {}, lines = 1)
+                    else Column(horizontalAlignment = Alignment.CenterHorizontally) { Small(tr("Changes in"), Ink.copy(.8f), size = 12, bold = true); Big(clock(maxOf(0, left)), 21, if (left <= 10) Ruby else Ink, Modifier.clearAndSetSemantics {}, lines = 1) }
                 }
                 IconKey(Glyph.HINT, Sun, tr("Hint"), ::help, on = !v.solved, badge = if (free) "+1" else "${save.bulbs}", size = 54.dp)
             }
-            Board(Play(l, s, live = !v.solved && (v.linked || me == 1), duo = true, hint = trail.firstOrNull(), trail = trail, won = v.solved, onMove = ::move), Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp))
+            Board(Play(l, s, live = !v.solved && (v.linked || me == 1), duo = true, hint = trail.firstOrNull(), trail = trail, won = v.solved, onMove = ::move), Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp).graphicsLayer { rotationY = flip.value; translationX = shake.value.dp.toPx(); cameraDistance = 14f * density })
             Row(Modifier.fillMaxWidth().height(108.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.Bottom) {
                 val mood = if (v.solved) Mood.HAPPY else Mood.CALM
                 Hero(mine.hero, Skins[mine.color], Modifier.size(82.dp, 108.dp), if (talking) Offset(.8f, -.3f) else Offset(.2f, -1f), mood, mine, tappable = true, onTap = ::think)
@@ -291,7 +307,10 @@ internal fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(lo
         if (!v.linked && !v.solved) Box(Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(18.dp, 80.dp)) { Panel(c = Sun) {
             Small(if (v.problem == Problem.LEFT) tr("{0} left the game.", friend) else tr("The line with {0} is cut. I keep trying, and nothing is lost.", friend), Ink, Modifier.fillMaxWidth(), 17, true, TextAlign.Center)
             if (v.problem == Problem.LEFT) KeyText(tr("Back"), Paper, leave, Modifier.fillMaxWidth(), 16) } }
-        if (words && !v.solved && v.linked) Sheet({ words = false }) { Talking(g.rooms, friend) { words = false; tell(tr("You said: {0}", tr(it))) } }
+        if (changing && hello.value < 1f) { val a = minOf(1f, hello.value / .08f, (1 - hello.value) / .15f)
+            Column(Modifier.align(Alignment.Center).graphicsLayer { alpha = a }.padding(20.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
+                Loud(if (v.turn > 0) tr("Too late!") else tr("{0} seconds", EVERY), 38, align = TextAlign.Center); Loud(if (v.turn > 0) tr("Everything changed") else tr("Then everything changes!"), 34, color = Sun, align = TextAlign.Center) } }
+        if (words && !v.solved && v.linked) Sheet({ words = false }) { Talking(g.rooms, friend, text) { words = false; tell(tr("You said: {0}", tr(it))) } }
         if (asking && stars == 0) Sheet({ asking = false }) { Big(tr("Leave the game?"), 24, Ink, align = TextAlign.Center); Small(tr("{0} will be told. This level will not count.", friend), Ink, size = 17, align = TextAlign.Center); KeyText(tr("Keep playing"), Huh, { asking = false }, Modifier.fillMaxWidth(), 19); KeyText(tr("Leave"), Sand, leave, Modifier.fillMaxWidth(), 15) }
         var party by remember { mutableStateOf(shown) }; LaunchedEffect(stars) { if (stars > 0 && !party) { delay(1000); party = true } }
         AnimatedVisibility(party && stars > 0, enter = slideInVertically(spring(.72f, 260f)) { it } + fadeIn()) {

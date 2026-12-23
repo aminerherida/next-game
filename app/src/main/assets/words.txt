@@ -299,7 +299,6 @@ This one is a dead end. Start over, it's free!|C'est une impasse. Recommence, c'
 Try this one.|Essaie ça.|Prueba esto.
 Daily|Défi du jour|Reto diario
 Duo|Duo|Dúo
-Solo|Solo|Solo
 Back|Retour|Atrás
 Watch again|Revoir|Ver otra vez
 Start over|Recommencer|Empezar de nuevo
@@ -382,7 +381,7 @@ No bulbs left. Keep trying: I offer you one after {0} seconds on a level.|Plus d
 Stuck? Tap the bulb, this one is on me!|Bloqué ? Touche l'ampoule, celle-là est offerte !|¿Atascado? Toca la bombilla, ¡esta te la regalo!
 I checked: it can still be solved from here.|J'ai vérifié : c'est encore possible d'ici.|Lo he comprobado: aún se puede resolver desde aquí.
 Follow the line, then stop and think.|Suis la ligne, puis arrête-toi et réfléchis.|Sigue la línea, luego para y piensa.
-Sit close. Share the phone.|Mettez-vous côte à côte. Un seul téléphone.|Sentaos juntos. Un solo móvil.
+One phone each.|Un téléphone chacun.|Un móvil cada uno.
 One of you is orange, the other is blue. Each of you has something the other one needs.|L'un est orange, l'autre est bleu. Chacun a quelque chose dont l'autre a besoin.|Uno es naranja, el otro es azul. Cada uno tiene algo que el otro necesita.
 Surprise us|Surprends-nous|Sorpréndenos
 Playing from two phones needs our online rooms, which are not open yet.|Pour jouer sur deux téléphones, il faut nos salons en ligne. Ils ne sont pas encore ouverts.|Para jugar con dos móviles hacen falta nuestras salas en línea, que aún no están abiertas.
@@ -465,7 +464,6 @@ Adventure|Aventure|Aventura
 Mix|Mélange|Mezcla
 For two|À deux|Para dos
 With a friend|Avec un ami|Con un amigo
-Play together|Jouer à deux|Jugar juntos
 The changing level|Le niveau qui change|El nivel que cambia
 Not solved after {0} seconds? Everything moves and it starts again.|Pas fini en {0} secondes ? Tout change de place et ça recommence.|¿Sin resolver en {0} segundos? Todo cambia de sitio y vuelta a empezar.
 {0} of {1} solved together|{0} sur {1} réussis à deux|{0} de {1} resueltos juntos
@@ -634,7 +632,7 @@ Leave the game?|Quitter la partie ?|¿Salir de la partida?
 Line cut|Coupé|Sin conexión
 Looking for your friend...|Je cherche ton ami...|Buscando a tu amigo...
 No Wi-Fi yet|Pas encore de Wi-Fi|Todavía sin Wi-Fi
-On two phones|Sur deux téléphones|Con dos móviles
+You choose it when your friend is here.|Tu le choisis quand ton ami est là.|Lo eliges cuando tu amigo ya está aquí.
 Oops!|Oups !|¡Uy!
 Push the crate!|Pousse la caisse !|¡Empuja la caja!
 Say it to {0}|Dis-le à {0}|Díselo a {0}

@@ -34,6 +34,17 @@ class LinkTest {
             t.guest.next(); t.host.next(); until("the next level") { t.guest.view.round == 1 && t.same() }; Worker.sleep(80); assertEquals(1, t.host.view.round); assertEquals(multi[7].id, t.guest.view.level!!.id); t.end() }
     }
 
+    @Test fun aChangingLevelTurnsIntoTheSameOneOnBothPhones() { val h = Host(Card("Mina", emptyList()), "17", multi[300], { multi[7] }, 200, 0..0) {}; val his = multi.associateBy { it.id }
+        val g = Guest(Card("Sam", emptyList()), "17", "127.0.0.1", h.port, { his[it] }, 200, 50) {}
+        until("both linked") { h.view.linked && g.view.linked }; h.begin(true); until("the friend knows that it changes") { g.view.turn == 0 && h.view.turn == 0 }; h.hint()
+        assertTrue(h.change(0)); assertFalse(h.change(0)); until("the same new level") { g.view.level?.id == multi[7].id && g.view.round == 1 && g.view.turn == 1 }
+        assertEquals(1, g.view.hints); assertContentEquals(h.view.state, g.view.state)
+        for (m in multi[7].solution) { assertTrue((if (m.a == 0) h else g).play(m)); until("the other one sees it") { h.view.state.contentEquals(g.view.state) } }
+        assertFalse(h.change(1), "a level that is won stays"); g.next(); until("a fresh one") { h.view.round == 2 && g.view.turn == 0 && g.view.hints == 0 }
+        g.close(); until("the friend is away") { !h.view.linked }; assertFalse(h.change(2)); h.close()
+        val t = two(multi[0]); assertEquals(-1, t.guest.view.turn); assertFalse(t.host.change(0)); t.end()
+    }
+
     @Test fun nobodyCanMoveTheOtherHero() { val l = multi[0]; val t = two(l)
         for (d in 0..3) { assertFalse(t.host.play(Move(1, d))); assertFalse(t.guest.play(Move(0, d))) }; val before = t.host.view.state.copyOf()
         // A phone that cheats writes straight on the line, with the wrong hero, impossible moves and nonsense.

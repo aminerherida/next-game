@@ -205,16 +205,15 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
 }
 
 @Composable fun WorldScreen(g: Game, save: Save, k: Kind, go: (String) -> Unit, back: () -> Unit) = Page(scenes[k.ordinal % 3]) {
-    val all = remember(k) { g.levels.filter { it.kind == k } }; var duo by rememberSaveable { mutableStateOf(false) }
+    val all = remember(k) { g.levels.filter { it.kind == k } }
     Head(tr(k.title), back)
     Mini(all[all.size / 2], Modifier.fillMaxWidth().height(250.dp))
-    Panel { Small(tr(if (duo) k.duo else k.rule), Ink, size = 18) }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { KeyText(tr("Solo"), if (!duo) Sun else Paper, { duo = false }, size = 15); KeyText(tr("Duo"), if (duo) Sun else Paper, { duo = true }, size = 15) }
+    Panel { Small(tr(k.rule), Ink, size = 18) }
     all.groupBy { it.difficulty }.forEach { (d, list) ->
         Loud(tr(Levels[d - 1]), 19, Modifier.padding(top = 6.dp))
         list.chunked(3).forEach { row -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
             row.forEach { l -> val st = save.stars[l.id] ?: 0
-                Toy(if (st > 0) Paper else k.world.tint(.32f), { go("play/${l.id}/${if (duo) "duo" else "solo"}") }, Modifier.weight(1f).height(98.dp), 7.dp, 22.dp, label = tr(l.title)) {
+                Toy(if (st > 0) Paper else k.world.tint(.32f), { go("play/${l.id}/solo") }, Modifier.weight(1f).height(98.dp), 7.dp, 22.dp, label = tr(l.title)) {
                     val on = (if (st > 0) Paper else k.world.tint(.32f)).ink
                     Column(Modifier.padding(6.dp), Arrangement.spacedBy(7.dp), Alignment.CenterHorizontally) { Small(tr(l.title), on, size = 14, bold = true, align = TextAlign.Center)
                         if (st > 0) Canvas(Modifier.size(72.dp, 24.dp)) { for (i in 0..2) icon(if (i < st) "star" else "star_off", Offset(size.width * (.17f + .33f * i), size.height * .5f), size.height) } }
@@ -225,21 +224,18 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
     Spacer(Modifier.height(24.dp))
 }
 
+/** A game for two is always on two phones: each player holds one hero, and nobody can move the other one. */
 @Composable fun DuoScreen(g: Game, save: Save, go: (String) -> Unit, back: () -> Unit) = Page("land_0") {
     Head(tr("Duo"), back)
     Row(Modifier.fillMaxWidth(), Arrangement.Center) { Hero(0, Huh, Modifier.size(150.dp, 210.dp), Offset(1f, 0f), tappable = true); Hero(1, Aha, Modifier.size(150.dp, 210.dp), Offset(-1f, 0f), tappable = true) }
-    Panel { Big(tr("Sit close. Share the phone."), 23, Ink)
+    Panel { Big(tr("One phone each."), 23, Ink)
     Small(tr("Real puzzles for two, always at random. You are the question mark, your friend is the exclamation mark. Each of you moves only their own hero, and nobody gets home alone."), Ink, size = 18) }
-    KeyText(tr("Play together"), Huh, { go(g.deal(false)) }, Modifier.fillMaxWidth(), 24)
-    Toy(Violet, { go(g.deal(true)) }, Modifier.fillMaxWidth(), 9.dp, 26.dp, label = tr("The changing level")) { Column(Modifier.fillMaxWidth().padding(18.dp, 14.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
-        Loud(tr("The changing level"), 21, align = TextAlign.Center); Small(tr("Not solved after {0} seconds? Everything moves and it starts again.", EVERY), Color.White, size = 16, bold = true, align = TextAlign.Center) } }
-    Panel { Big(tr("{0} of {1} solved together", save.pairs, g.multi.size), 17, Ink) }
-    Loud(tr("On two phones"), 22)
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-        Toy(Mint, { go("room/host/-") }, Modifier.weight(1f).height(86.dp), 9.dp, 26.dp, label = tr("Invite a friend")) { Loud(tr("Invite a friend"), 18, Modifier.padding(horizontal = 8.dp), align = TextAlign.Center, lines = 2) }
-        Toy(Aha, { go("room/join/-") }, Modifier.weight(1f).height(86.dp), 9.dp, 26.dp, label = tr("Join a friend")) { Loud(tr("Join a friend"), 18, Modifier.padding(horizontal = 8.dp), align = TextAlign.Center, lines = 2) } }
+    KeyText(tr("Invite a friend"), Huh, { go("room/host/-") }, Modifier.fillMaxWidth(), 24)
+    KeyText(tr("Join a friend"), Aha, { go("room/join/-") }, Modifier.fillMaxWidth(), 24)
     if (g.rooms.open) { DisposableEffect(Unit) { g.rooms.visit(true); onDispose { g.rooms.visit(false) } }; val n = g.rooms.calls
         KeyText(tr("My friends") + if (n > 0) "  ($n)" else "", Sun, { go("friends") }, Modifier.fillMaxWidth(), 22) }
+    Panel { Big(tr("The changing level"), 19, Ink); Small(tr("Not solved after {0} seconds? Everything moves and it starts again.", EVERY) + " " + tr("You choose it when your friend is here."), Ink, size = 16) }
+    Panel { Big(tr("{0} of {1} solved together", save.pairs, g.multi.size), 17, Ink) }
     Panel { Small(tr(if (g.rooms.open) "Each of you on your own phone, on the same Wi-Fi or far away. No account." else "Each of you on your own phone, on the same Wi-Fi. No account. Playing from far away needs our online rooms, which are not open yet."), Ink, size = 15) }
     Spacer(Modifier.height(20.dp))
 }

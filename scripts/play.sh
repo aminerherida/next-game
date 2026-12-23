@@ -171,7 +171,7 @@ open "$F --es route trip/thread/60 --ez auto true" 9; shot 99-fr-thread-won
 for n in 3-1 3-150 4-100 5-200; do open "$F --es route multi/multi-$n/0" 5; shot 90-fr-multi-$n; done
 open "$F --es route multi/multi-3-5/0 --ez auto true" 11; shot 91-fr-multi-won; tapon "Suivant ?!"; sleep 5; shot 92-fr-multi-next
 open "$F --es route multi/multi-4-9/1" 1; shot 93-fr-change-hello; sleep 6; shot 94-fr-change-start; sleep 80; for i in 1 2 3 4 5 6 7 8; do shot 95-fr-change-$i; sleep 2; done
-open "$F --es route duo" 4; tapon "Jouer à deux"; sleep 5; shot 96-fr-drawn
+open "$F --es route home" 4; tapon "À deux"; sleep 3; tapon "Inviter un ami"; sleep 5; shot 96-fr-invite; look 2>/dev/null; adb logcat -d -s NEXT:I | grep -q "ROOM" && { echo "A GAME FOR TWO WITHOUT A FRIEND"; exit 1; }
 open "$F --es route play/tilt-2-1/solo" 16; tapon Astuce; sleep 2; shot 56-fr-tip
 open "$F --es route play/team-2-17/duo" 16; tapon Astuce; sleep 2; shot 56-fr-tip-team
 ;;
