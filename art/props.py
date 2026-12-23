@@ -89,7 +89,8 @@ bm=bmesh.new();bm.from_mesh(d.data);bmesh.ops.subdivide_edges(bm,edges=[e for e 
 rust=lin('#8a4a22');base=lin('#3d7690');tint(d,lambda c,i:(lambda k:tuple(1+(r/b-1)*k for r,b in zip(rust,base)))(max(0,min(1,(n3(c.x*5+3,c.y*5,c.z*5)+.5*n3(c.x*14,c.y*14,c.z*14)+(.35 if abs(c.z)>.38 else 0)-.12)*3))))
 for q in ALL:q.hide_render=True
 shade(d,-.44,.6);dump(d,'barrel',(0,0,0),.1);ALL.append(d)
-lp=[(-1.1+i*.2,.05*math.sin(i*.9),.05*math.cos(i*.7)) for i in range(12)];def bark(m,path,rad,nu,nv,deep,uvk=1):
+lp=[(-1.1+i*.2,.05*math.sin(i*.9),.05*math.cos(i*.7)) for i in range(12)]
+def bark(m,path,rad,nu,nv,deep,uvk=1):
     def f(u,v):
         c,t=path(v);a=u*math.tau;s1=t.cross(Vector((0,1,.01))).normalized() if abs(t.y)<.9 else t.cross(Vector((1,0,0))).normalized();s2=t.cross(s1);d=s1*math.cos(a)+s2*math.sin(a)
         rid=abs(n3(math.cos(a)*3.1,math.sin(a)*3.1,v*2.2))+.5*abs(n3(math.cos(a)*7,math.sin(a)*7,v*3.7));return c+d*rad(v)*(1-deep*rid+.16*n3(math.cos(a)*.8,math.sin(a)*.8,v*3))
