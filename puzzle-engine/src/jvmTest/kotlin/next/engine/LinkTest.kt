@@ -55,6 +55,13 @@ class LinkTest {
         for (m in l.solution.drop(if (hero) half + 1 else half)) { assertTrue(t.by(m).play(m), "$m"); until("seen") { t.same() } }
         assertTrue(t.host.view.solved && t.guest.view.solved); t.end() }
 
+    @Test fun aGameThatWasClosedOpensAgain() { val h = Host(Card("Mina", emptyList()), "17", multi[0], { multi[1] }, 200, 0..0) {}; val kept = Seat()
+        val g = Guest(Card("Sam", emptyList()), "17", "127.0.0.1", h.port, { multi[0] }, 200, 50, seat = kept) {}; until("linked") { h.view.linked && g.view.linked }; h.begin(); until("board") { g.view.level != null }
+        val m = multi[0].solution.first { it.a == 0 || multi[0].solution[0] == it }; (if (m.a == 0) h else g).play(m); until("seen") { h.view.state.contentEquals(g.view.state) }
+        // The first app dies without a word: another one, with only the key, finds the same board. Without the key the place stays taken.
+        val again = Guest(Card("Sam", emptyList()), "17", "127.0.0.1", h.port, { multi[0] }, 200, 50, seat = Seat(kept.key)) {}; until("same board") { again.view.linked && again.view.state.contentEquals(h.view.state) && again.view.level != null }
+        val eve = Guest(Card("Eve", emptyList()), "17", "127.0.0.1", h.port, { multi[0] }, 200, 50) {}; until("full") { eve.view.problem == Problem.FULL }; g.close(); again.close(); eve.close(); h.close() }
+
     @Test fun aSilentLineIsNoticed() { val h = Host(Card("Mina", emptyList()), "17", multi[0], { multi[1] }, 100, 0..0) {}
         Socket("127.0.0.1", h.port).use { s -> s.getOutputStream().apply { write("HELLO|17|Sam;1|\n".toByteArray()); flush() }; until("linked") { h.view.linked }; until("noticed", 3000) { !h.view.linked } }; h.close() }
 

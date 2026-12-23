@@ -106,12 +106,15 @@ class Host(private val me: Card, private val pack: String, first: Level, private
     @Synchronized override fun close() { if (closed) return; closed = true; wire?.let { it.send(Talk.line("BYE")); it.finish() }; wire = null; door.close() }
 }
 
+/** The proof that a place in a game is ours. Kept by the phone, it opens the same game again even after the app was closed. */
+open class Seat(open var key: String = "")
+
 /** The friend. This phone is always Aha. It shows its own steps at once, and the board of the host always wins. */
-class Guest(private val me: Card, private val pack: String, private val find: (String) -> Level?, private val dial: Dial, private val pause: Long = 1000, private val said: (Int) -> Unit = {}, private val changed: () -> Unit) : Link {
+class Guest(private val me: Card, private val pack: String, private val find: (String) -> Level?, private val dial: Dial, private val pause: Long = 1000, private val said: (Int) -> Unit = {}, private val seat: Seat = Seat(), private val changed: () -> Unit) : Link {
     /** On the same Wi-Fi. */
-    constructor(me: Card, pack: String, address: String, port: Int, find: (String) -> Level?, beat: Int = 3000, pause: Long = 1000, said: (Int) -> Unit = {}, changed: () -> Unit) : this(me, pack, find, HomeDial(address, port, beat), pause, said, changed)
+    constructor(me: Card, pack: String, address: String, port: Int, find: (String) -> Level?, beat: Int = 3000, pause: Long = 1000, said: (Int) -> Unit = {}, seat: Seat = Seat(), changed: () -> Unit) : this(me, pack, find, HomeDial(address, port, beat), pause, said, seat, changed)
     override val role = 2
-    private var wire: Wire? = null; private var ready = false; private var friend: Card? = null; private var key = ""; private var seq = 0; private var guess: Guess? = null; private var last: Moment? = null; private var problem: Problem? = null; private var tries = 0
+    private var wire: Wire? = null; private var ready = false; private var friend: Card? = null; private var key by seat::key; private var seq = 0; private var guess: Guess? = null; private var last: Moment? = null; private var problem: Problem? = null; private var tries = 0
     @Volatile private var closed = false; @Volatile override var view = View(); private set
     private val gone = Object()
     init { Worker({ while (!closed) {

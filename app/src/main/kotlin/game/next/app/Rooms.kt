@@ -66,11 +66,14 @@ class Rooms(private val g: Game, private val c: Context, private val scope: Coro
     } }
     fun join(address: String, port: Int) { leave(); lookAround(false); far = false; scope.launch {
         var me: Guest? = null
-        me = Guest(card(), pack, address, port, { g.byId[it] }, said = ::words) { news { me } }; link = me; view = me.view
+        me = Guest(card(), pack, address, port, { g.byId[it] }, said = ::words, seat = seat("$address:$port")) { news { me } }; link = me; view = me.view
     } }
+    /** The key of the last game is kept: closing the app by mistake does not lose the place. */
+    private fun seat(at: String): Seat { val box = c.getSharedPreferences("rooms", Context.MODE_PRIVATE)
+        return object : Seat() { override var key: String = box.getString("seat", null)?.takeIf { it.startsWith("$at|") }?.substringAfter("|").orEmpty(); set(v) { field = v; box.edit().putString("seat", "$at|$v").apply() } } }
     fun join(code: String): Boolean {
         val f = if (open) FarCode.read(code) else null; if (f == null) { val a = Code.read(code) ?: return false; far = false; join(a.first, a.second); return true }
-        leave(); lookAround(false); far = true; scope.launch { var me: Guest? = null; me = Guest(card(), pack, { g.byId[it] }, CloudDial(cloud, f), said = ::words) { news { me } }; link = me; view = me.view }; return true
+        leave(); lookAround(false); far = true; scope.launch { var me: Guest? = null; me = Guest(card(), pack, { g.byId[it] }, CloudDial(cloud, f), said = ::words, seat = seat(f)) { news { me } }; link = me; view = me.view }; return true
     }
     fun begin() { (link as? Host)?.begin(); shown?.let { runCatching { nsd?.unregisterService(it) } }; shown = null }
     fun leave() { turn++; link?.close(); link = null; view = View(); code = null; heard = -1 to 0; shown?.let { runCatching { nsd?.unregisterService(it) } }; shown = null }
