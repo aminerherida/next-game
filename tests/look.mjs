@@ -24,5 +24,5 @@ if(!bad.length&&!o.raw&&!o.live){await p.click('#go');const info=await p.evaluat
    async to(kind,v,after){for(let i=0;i<60;i++){const t=game.things.list.find(t=>t.kind===kind&&t.fixed!==(kind==='boat')&&t.p[0]>c.p[0]-30);if(t){const y=.6;c.put(t.p[0]-24*Math.sin(y),t.p[2]-24*Math.cos(y),y);c.p[1]+=.05;c.v=[v*Math.sin(y),0,v*Math.cos(y)];for(const w of c.wheels)w.w=v/.42;game.set(0);game.blind=true;const n=game.things.broken;for(let k=0;k<80&&game.things.broken===n;k++)game.run(.03,{gas:.7});game.run(after,{gas:.5});return}c.p[0]+=60;c.p[2]=W.shore(c.p[0])+14;game.things.around(c.p[0],c.p[2],170)}throw Error('no '+kind)}};
    await(0,eval)('('+src+')')(g);while(game.view.around(c.p[0],c.p[2],20)>0);if(game.blind){game.blind=false;game.run(.03,{gas:.8})}
    return JSON.stringify({kmh:Math.round(c.speed*3.6),broken:game.things.broken,...game.info()})},o.go.toString());console.log('INFO',only,info)}
-await p.waitForTimeout(300);await p.screenshot({path:'out/'+only+'.jpg',type:'jpeg',quality:82,timeout:60000});await b.close();
+if(o.raw&&!bad.length)await p.evaluate(()=>{game.run(.03,{})});await p.waitForTimeout(300);await p.screenshot({path:'out/'+only+'.jpg',type:'jpeg',quality:82,timeout:60000});await b.close();
 for(const m of new Set(bad))console.log('BAD',only,m);process.exit(bad.length?1:0);
