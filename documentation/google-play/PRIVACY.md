@@ -6,7 +6,7 @@
 
 **What the game sends.** Nothing goes to us or to anybody else on the internet. The game has no account, no ads and no usage tracking.
 
-**Games on two phones.** When you invite or join a friend, the two phones talk directly to each other over your own Wi-Fi. They exchange your nickname, your outfit and the moves of the game. While you are inviting, your nickname is visible to people on the same Wi-Fi who are looking for a game. Choose a nickname that is not your full name.
+**Games on two phones.** When you invite or join a friend, the two phones talk directly to each other over your own Wi-Fi. They exchange your nickname, your outfit, the moves of the game and the messages you write to each other during it. These messages are not encrypted on your Wi-Fi, we never receive them, and they are forgotten when the game ends. You can turn written messages off in the game. While you are inviting, your nickname is visible to people on the same Wi-Fi who are looking for a game. Choose a nickname that is not your full name.
 
 **Permissions.** Network access: only for games on two phones. Notifications: only if you ask for the evening reminder. Start of the phone: to set that reminder again. Vibration: for the feel of the buttons.
 

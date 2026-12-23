@@ -6,7 +6,7 @@
 |---|---|---|
 | L'appli collecte ou partage des données ? | Non | Aucun serveur, aucun SDK de pub ou de mesure dans `app/build.gradle.kts` |
 | Compte obligatoire ? | Non | Pas de compte |
-| Données chiffrées en transit ? | À vérifier à la date d'envoi | La partie Wi-Fi envoie surnom, tenue et coups d'un téléphone à l'autre, sans chiffrement, et rien ne passe par nous |
+| Données chiffrées en transit ? | À vérifier à la date d'envoi | La partie Wi-Fi envoie surnom, tenue, coups et messages écrits d'un téléphone à l'autre, sans chiffrement, et rien ne passe par nous |
 | Suppression des données ? | Oui, dans le jeu | Paramètres > Effacer ma progression |
 | Pub ? | Non | À changer avec AdMob |
 

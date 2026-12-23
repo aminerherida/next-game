@@ -5,7 +5,7 @@
 - Musique douce et longue. Trois réglages séparés : voix, musique, bruits du jeu.
 - Personnages : coiffures, nouveaux chapeaux, habits, chaussures, lunettes. Une surprise s'ouvre avec les étoiles.
 - 18 badges et « mes chiffres ».
-- À deux téléphones sur le même Wi-Fi : inviter avec un code, rejoindre, huit petites phrases, reprise après une coupure.
+- À deux téléphones sur le même Wi-Fi : inviter avec un code, rejoindre, huit petites phrases, messages écrits, reprise après une coupure.
 - Page du défi du jour : cinq semaines d'un coup d'œil, temps restant, rappel du soir si on le veut.
 
 ## 0.9.0 (23 décembre 2026, jamais publiée seule)
