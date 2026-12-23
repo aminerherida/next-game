@@ -18,7 +18,9 @@ adb() {
   fi
   return $r
 }
-shot() { adb exec-out screencap -p > $O/$1.png; }
+# The slow launcher of the emulator puts its complaint over our pages: it is closed. A complaint about our own game is a fault and is written down.
+quiet() { local w=$(adb shell dumpsys window windows | grep -o "Application Not Responding: [a-zA-Z0-9._]*" | sort -u); case "$w" in *$P*) echo "ANR in $P" >> out/ours.log;; ?*) adb shell am force-stop com.google.android.apps.nexuslauncher; sleep 1;; esac; }
+shot() { quiet; adb exec-out screencap -p > $O/$1.png; }
 # Levels thrown out leave gaps in the numbers: the next one of the same difficulty is opened instead.
 real() { python3 - "$1" <<'PY'
 import re,sys
@@ -201,5 +203,5 @@ for i in 1 2 3; do adb shell am force-stop $P; adb shell am start -W -n $P/.Main
 ;;
 esac
 adb logcat -d | grep -o "CUT .*" | sort -u > out/cut.log
-adb logcat -d -b crash > out/crash.log; adb logcat -d | grep -E "FATAL|ANR in $P" >> out/crash.log
+cat out/ours.log 2>/dev/null; adb logcat -d -b crash > out/crash.log; cat out/ours.log >> out/crash.log 2>/dev/null; adb logcat -d | grep -E "FATAL|ANR in $P" >> out/crash.log
 if cat out/crash0.log out/crash.log 2>/dev/null | grep -qE "FATAL|ANR in"; then echo CRASH; exit 1; fi

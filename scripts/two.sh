@@ -7,9 +7,10 @@ echo no | avdmanager create avd -f -n two -k "system-images;android-35;google_ap
 nohup emulator -avd two -port 5556 -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none >/dev/null 2>&1 &
 timeout 300 adb -s $B wait-for-device; for i in $(seq 1 90); do [ "$(adb -s $B shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
 for d in $A $B; do adb -s $d install -r debug.apk >/dev/null || bad "install $d"; adb -s $d shell settings put global hide_error_dialogs 1; adb -s $d logcat -G 8M; adb -s $d logcat -c; done
-shot() { adb -s $1 exec-out screencap -p > $O/$2.png; }
+quiet() { local w=$(adb -s $1 shell dumpsys window windows | grep -o "Application Not Responding: [a-zA-Z0-9._]*" | sort -u); case "$w" in *$P*) echo "ANR in $P" >> out/crash.log;; ?*) adb -s $1 shell am force-stop com.google.android.apps.nexuslauncher; sleep 1;; esac; }
+shot() { quiet $1; adb -s $1 exec-out screencap -p > $O/$2.png; }
 start() { local d=$1; shift; adb -s $d shell am force-stop $P; adb -s $d shell "am start -W -n $P/.MainActivity $*" >/dev/null; }
-look() { mkdir -p out/ui; for t in 1 2 3 4 5 6; do adb -s $1 shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" > ui-said.txt 2>&1; adb -s $1 exec-out cat /sdcard/ui.xml > ui-$1.xml 2>/dev/null; grep -q "<node" ui-$1.xml && grep -q "$P" ui-$1.xml && break; echo "$1 page not read: $(tr -d '\r\n' < ui-said.txt | cut -c1-200)" >> out/ui.log; sleep 1; done; N=$((${N0:-0}+1)); N0=$N; cp ui-$1.xml out/ui/$N-$1.xml; }
+look() { quiet $1; mkdir -p out/ui; for t in 1 2 3 4 5 6; do adb -s $1 shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" > ui-said.txt 2>&1; adb -s $1 exec-out cat /sdcard/ui.xml > ui-$1.xml 2>/dev/null; grep -q "<node" ui-$1.xml && grep -q "$P" ui-$1.xml && break; echo "$1 page not read: $(tr -d '\r\n' < ui-said.txt | cut -c1-200)" >> out/ui.log; sleep 1; done; N=$((${N0:-0}+1)); N0=$N; cp ui-$1.xml out/ui/$N-$1.xml; }
 # Waits until a page shows these words.
 page() { for t in $(seq 1 12); do look $1; grep -q "$2" ui-$1.xml && return; sleep 2; done; bad "$1 never showed: $2"; }
 tapon() { look $1; local at=$(python3 - "$1" "$2" <<'PY'
