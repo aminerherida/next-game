@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class View(val level: Level? = null, val state: IntArray = IntArray(0), val round: Int = 0, val hints: Int = 0, val undo: Boolean = false, val seconds: Int = 0, val friend: Card? = null, val linked: Boolean = false, val problem: Problem? = null) {
     val solved get() = level?.let { it.kind.rules.solved(it, state) } == true
 }
-enum class Problem { NOT_FOUND, FULL, OTHER_VERSION, LEFT }
+enum class Problem { NOT_FOUND, FULL, OTHER_VERSION, LEFT, OFFLINE }
 
 /** One end of a game on two phones. Nothing here waits for the network: calls come from the screen, answers come through [changed]. */
 interface Link {
@@ -19,34 +19,50 @@ interface Link {
     fun back(); fun restart(); fun hint(); fun next(); fun say(n: Int); fun close()
 }
 
+/** A line between two phones, whatever carries it: lines of text both ways. It starts when both ends know it. */
+interface Wire { fun start(); fun send(l: String); /** Says the last words, then hangs up. */ fun finish(); fun end() }
+/** Where friends knock. */
+interface Door { fun open(heard: (Wire, List<String>) -> Unit, lost: (Wire) -> Unit); fun close() }
+/** How a friend reaches the door; it may take time and it may fail. */
+interface Dial { val far: Boolean get() = false; fun call(heard: (Wire, List<String>) -> Unit, lost: (Wire) -> Unit): Wire }
+
+/** The door of a phone on the same Wi-Fi. */
+class HomeDoor(private val beat: Int = 3000, ports: IntRange = Code.PORT until Code.PORT + Code.PORTS) : Door {
+    private val server: ServerSocket; val port: Int
+    init { var s: ServerSocket? = null; for (p in ports) try { s = ServerSocket().apply { reuseAddress = true; bind(InetSocketAddress(p)) }; break } catch (e: IOException) {}; server = s ?: throw IOException("no free port"); port = server.localPort }
+    override fun open(heard: (Wire, List<String>) -> Unit, lost: (Wire) -> Unit) = Worker({ while (!server.isClosed) try { SocketWire(server.accept(), beat, heard, lost).start() } catch (e: IOException) {} }, "next-door").apply { isDaemon = true }.start()
+    override fun close() { try { server.close() } catch (e: IOException) {} }
+}
+/** Calls a phone of the same Wi-Fi. */
+class HomeDial(private val address: String, private val port: Int, private val beat: Int = 3000) : Dial {
+    override fun call(heard: (Wire, List<String>) -> Unit, lost: (Wire) -> Unit): Wire { val s = Socket(); s.connect(InetSocketAddress(address, port), 3000); return SocketWire(s, beat, heard, lost) }
+}
+
 /** A line between two phones: lines of text both ways, a heartbeat, and silence means that the other one is gone. */
-private class Wire(val socket: Socket, private val beat: Int, private val heard: (Wire, List<String>) -> Unit, private val lost: (Wire) -> Unit) {
+private class SocketWire(val socket: Socket, private val beat: Int, private val heard: (Wire, List<String>) -> Unit, private val lost: (Wire) -> Unit) : Wire {
     private val out = LinkedBlockingQueue<String>(500); private val over = AtomicBoolean(false)
-    fun start() {
+    override fun start() {
         socket.tcpNoDelay = true; socket.soTimeout = beat * 3
         Worker({ try { val w = BufferedWriter(OutputStreamWriter(socket.getOutputStream(), Charsets.UTF_8)); while (!over.get()) { val l = out.poll(beat.toLong(), TimeUnit.MILLISECONDS) ?: "PING"; if (l == END) break; w.write(l); w.write("\n"); w.flush() } } catch (e: IOException) {} catch (e: InterruptedException) {}; end() }, "next-write").apply { isDaemon = true }.start()
         Worker({ try { val r = InputStreamReader(socket.getInputStream(), Charsets.UTF_8).buffered(); while (!over.get()) { val l = line(r) ?: break; if (l != "PING") heard(this, Talk.parts(l)) } } catch (e: IOException) {}; end() }, "next-read").apply { isDaemon = true }.start()
     }
     /** Never reads more than a message may hold, whatever the other side sends. */
     private fun line(r: Reader): String? { val b = StringBuilder(); while (true) { val c = r.read(); if (c < 0) return null; if (c == 10) return b.toString(); if (b.length >= Talk.LONGEST) throw IOException("too long"); b.append(c.toChar()) } }
-    fun send(l: String) { if (!out.offer(l)) end() }
-    /** Says the last words, then hangs up. */
-    fun finish() { out.offer(END) }
-    fun end() { if (over.compareAndSet(false, true)) { try { socket.close() } catch (e: IOException) {}; lost(this) } }
+    override fun send(l: String) { if (!out.offer(l)) end() }
+    override fun finish() { out.offer(END) }
+    override fun end() { if (over.compareAndSet(false, true)) { try { socket.close() } catch (e: IOException) {}; lost(this) } }
     private companion object { const val END = "\u0000" }
 }
 
 /** The one who invites. This phone keeps the board, and it is always Huh. */
-class Host(private val me: Card, private val pack: String, first: Level, private val draw: () -> Level, private val beat: Int = 3000, ports: IntRange = Code.PORT until Code.PORT + Code.PORTS, private val said: (Int) -> Unit = {}, private val changed: () -> Unit) : Link {
+class Host(private val me: Card, private val pack: String, first: Level, private val draw: () -> Level, private val door: Door, private val said: (Int) -> Unit = {}, private val changed: () -> Unit) : Link {
     override val role = 1
-    private val room = Room(first); private val server: ServerSocket; private var wire: Wire? = null; private var friend: Card? = null; private var key = ""; private var ack = 0; private var began = System.nanoTime(); private var started = false; private var problem: Problem? = null; private var closed = false
-    val port: Int
+    private val room = Room(first); private var wire: Wire? = null; private var friend: Card? = null; private var key = ""; private var ack = 0; private var began = System.nanoTime(); private var started = false; private var problem: Problem? = null; private var closed = false
+    /** On the same Wi-Fi. */
+    constructor(me: Card, pack: String, first: Level, draw: () -> Level, beat: Int = 3000, ports: IntRange = Code.PORT until Code.PORT + Code.PORTS, said: (Int) -> Unit = {}, changed: () -> Unit) : this(me, pack, first, draw, HomeDoor(beat, ports), said, changed)
+    val port get() = (door as? HomeDoor)?.port ?: 0
     @Volatile override var view = View(); private set
-    init {
-        var s: ServerSocket? = null; for (p in ports) try { s = ServerSocket().apply { reuseAddress = true; bind(InetSocketAddress(p)) }; break } catch (e: IOException) {}
-        server = s ?: throw IOException("no free port"); port = server.localPort; show()
-        Worker({ while (!server.isClosed) try { val c = server.accept(); Wire(c, beat, ::heard, ::lost).start() } catch (e: IOException) {} }, "next-door").apply { isDaemon = true }.start()
-    }
+    init { show(); door.open(::heard, ::lost) }
     private fun seconds() = ((System.nanoTime() - began) / 1_000_000_000).toInt()
     /** The screen always gets a finished picture, never a board that is being changed. */
     private fun show() { view = View(if (started) room.level else null, room.state, room.round, room.hints, room.canUndo, seconds(), friend, wire != null, problem) }
@@ -87,22 +103,24 @@ class Host(private val me: Card, private val pack: String, first: Level, private
     @Synchronized override fun hint() { if (room.hint()) tell() }
     @Synchronized override fun next() = onward(room.round)
     @Synchronized override fun say(n: Int) { wire?.send(Talk.line("SAY", n)) }
-    @Synchronized override fun close() { if (closed) return; closed = true; wire?.let { it.send(Talk.line("BYE")); it.finish() }; wire = null; try { server.close() } catch (e: IOException) {} }
+    @Synchronized override fun close() { if (closed) return; closed = true; wire?.let { it.send(Talk.line("BYE")); it.finish() }; wire = null; door.close() }
 }
 
 /** The friend. This phone is always Aha. It shows its own steps at once, and the board of the host always wins. */
-class Guest(private val me: Card, private val pack: String, private val address: String, private val port: Int, private val find: (String) -> Level?, private val beat: Int = 3000, private val pause: Long = 1000, private val said: (Int) -> Unit = {}, private val changed: () -> Unit) : Link {
+class Guest(private val me: Card, private val pack: String, private val find: (String) -> Level?, private val dial: Dial, private val pause: Long = 1000, private val said: (Int) -> Unit = {}, private val changed: () -> Unit) : Link {
+    /** On the same Wi-Fi. */
+    constructor(me: Card, pack: String, address: String, port: Int, find: (String) -> Level?, beat: Int = 3000, pause: Long = 1000, said: (Int) -> Unit = {}, changed: () -> Unit) : this(me, pack, find, HomeDial(address, port, beat), pause, said, changed)
     override val role = 2
     private var wire: Wire? = null; private var ready = false; private var friend: Card? = null; private var key = ""; private var seq = 0; private var guess: Guess? = null; private var last: Moment? = null; private var problem: Problem? = null; private var tries = 0
     @Volatile private var closed = false; @Volatile override var view = View(); private set
     private val gone = Object()
     init { Worker({ while (!closed) {
         try {
-            val s = Socket(); s.connect(InetSocketAddress(address, port), 3000); val w = Wire(s, beat, ::heard, ::lost)
-            synchronized(this) { if (closed) { s.close(); return@Worker }; wire = w }
+            val w = dial.call(::heard, ::lost)
+            synchronized(this) { if (closed) { w.end(); return@Worker }; wire = w }
             w.start(); w.send(Talk.line("HELLO", pack, me.encode(), key))
             synchronized(gone) { while (synchronized(this) { wire === w }) gone.wait(500) }
-        } catch (e: IOException) { synchronized(this) { if (++tries >= 3 && key.isEmpty()) problem = Problem.NOT_FOUND; show() }; changed() } catch (e: InterruptedException) { return@Worker }
+        } catch (e: Denied) { synchronized(this) { problem = if (key.isEmpty()) Problem.NOT_FOUND else Problem.LEFT; closed = true; show() }; changed() } catch (e: IOException) { synchronized(this) { if (++tries >= 3 && key.isEmpty()) problem = if (dial.far) Problem.OFFLINE else Problem.NOT_FOUND; show() }; changed() } catch (e: InterruptedException) { return@Worker }
         if (!closed) try { Worker.sleep(pause) } catch (e: InterruptedException) { return@Worker }
     } }, "next-guest").apply { isDaemon = true }.start() }
     private fun show() { val m = last; val g = guess; view = View(g?.level, g?.state ?: IntArray(0), m?.round ?: 0, m?.hints ?: 0, m?.undo ?: false, m?.seconds ?: 0, friend, ready, problem) }
