@@ -4,9 +4,9 @@
 |---|---|---|
 | Chat écrit pendant une partie | Écrit (0.10), en test | Rien de plus |
 | Jeu à distance | Écrit, testé sur un faux serveur, fermé | Base de données (région à choisir, définitive) et connexion anonyme |
-| Comptes et profils | À faire | Connexion Google à activer |
-| Liste d'amis | À faire | Comptes |
-| Messages privés, même hors partie | À faire | Comptes, amis, notifications (Firebase Cloud Messaging) |
+| Comptes et profils | Numéro anonyme par téléphone : écrit et testé | Connexion Google plus tard, pour retrouver ses amis sur un autre téléphone |
+| Liste d'amis (code, demande, accord, retrait) | Écrit, règles testées sur un faux serveur, fermé | Base de données |
+| Messages privés, même hors partie, invitation à jouer, blocage, signalement | Écrit, règles testées sur un faux serveur, fermé | Base de données. Pour être prévenu quand le jeu est fermé : notifications, qui demandent un petit serveur (Cloud Functions, carte bancaire) |
 | Chat vocal | À faire | Comptes, jeu à distance, serveur relais |
 
 ## Messages privés
@@ -28,4 +28,4 @@
 3. Qui lit les signalements.
 
 ## Ordre
-Base et jeu à distance, puis comptes et amis, puis messages privés, puis vocal.
+Ouvrir la base (jeu à distance, amis et messages d'un coup), essayer sur deux vrais téléphones, puis notifications, puis vocal.
