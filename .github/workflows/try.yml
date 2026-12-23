@@ -3,13 +3,29 @@ on: { push: { branches: [try] } }
 concurrency: { group: try, cancel-in-progress: true }
 permissions: { contents: read }
 jobs:
-  compile:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/words.py && python3 scripts/audit.py && python3 scripts/flow_audit.py && python3 scripts/team_audit.py && python3 scripts/roads.py check
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 9.6.0 }
-      - run: python3 scripts/words.py && python3 scripts/audit.py && python3 scripts/flow_audit.py && python3 scripts/team_audit.py && python3 scripts/roads.py check && gradle --console=plain :puzzle-engine:jvmTest :app:compileDebugKotlin
+      - run: gradle --console=plain :puzzle-engine:jvmTest
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 9.6.0 }
+      - run: gradle --console=plain :app:compileDebugKotlin
