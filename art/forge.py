@@ -136,16 +136,20 @@ def surfaces(recolor=False,wood=False):
         if not b:MATS.setdefault(m.name,((.5,.5,.5),.8,'matte'));continue
         n=m.name;low=n.lower();c=list(b.inputs['Base Color'].default_value)[:3];r=b.inputs['Roughness'].default_value;me=b.inputs['Metallic'].default_value;k='metal' if me>=.5 else 'matte'
         if b.inputs['Base Color'].is_linked:
-            st=[b.inputs['Base Color'].links[0].from_node];im=None;seen=set()
+            st=[b.inputs['Base Color'].links[0].from_node];im=None;seen=set();fac=np.ones(3)
             while st:
                 x=st.pop()
                 if x.name in seen:continue
                 seen.add(x.name)
-                if x.type=='TEX_IMAGE' and x.image:im=x.image;break
+                if x.type=='TEX_IMAGE' and x.image:im=im or x.image;continue
+                if x.type in('MIX','MIX_RGB'):
+                    for i in x.inputs:
+                        if i.type=='RGBA' and i.enabled and not i.is_linked:fac=fac*np.array(i.default_value[:3])
+                if x.type in('RGB','VERTEX_COLOR','ATTRIBUTE'):print('INFO node',n,x.type)
                 st+=[l.from_node for i in x.inputs for l in i.links]
             if im:
-                px=pixels(im);c=list(px.reshape(-1,3).mean(0));
-                if px.reshape(-1,3).std(0).max()>.05:PIX[n]=px
+                px=pixels(im)*fac;f3=px.reshape(-1,3);mean=f3.mean(0);c=list(mean);grey=(f3/np.maximum(mean,1e-4)).std(1).mean()
+                if f3.std(0).max()>.05 and grey>.06:PIX[n]=px
         if b.inputs['Roughness'].is_linked:r=.7
         if 'glass' in low or 'window' in low:k='glass' if recolor else 'matte';r=.05;c=c if not recolor else (.01,.012,.012)
         elif n in('Lens_Red','LED_Red'):k='red';c=(.5,.012,.012)

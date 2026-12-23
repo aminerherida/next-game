@@ -32,8 +32,8 @@ export class Crowd{
           if(rel>2.6&&!o.dog)this.hit(o,car,u,rel);else{const s=Math.sign(m[0])||1,k=Math.min(a,b)<ox?[0,0,a<b?a:-b]:[s*ox,0,0],q=car.out(...k),n=o.dog?1.4:1;o.p[0]+=q[0]*n;o.p[2]+=q[2]*n;if(rel>.5){o.state='run';o.t=1.5;o.dir=Math.atan2(q[0],q[2]);o.top=o.dog?8.5:4.5}}}}}}
   // where the joints stand right now
   joints(o){const c=Math.cos(o.yaw),s=Math.sin(o.yaw);return o.rest.map(r=>[o.p[0]+r[0]*c+r[2]*s,o.p[1]+r[1],o.p[2]-r[0]*s+r[2]*c])}
-  hit(o,car,u,rel){o.state='fly';o.t=0;o.quiet=0;o.blend=1;o.x=this.joints(o);const hood=car.p[1]+car.f.mid,side=(Math.random()-.5)*.25,h=1/60,up=Math.min(6.5,.9+rel*.19);
-    o.old=o.x.map((p,i)=>{const low=W.clamp((hood+.35-p[1])/.6+.5,0,1),k=.62+.5*low+(Math.random()-.5)*.08;return[p[0]-(u[0]*k+u[2]*side)*h,p[1]-(up*(.8+.4*low))*h,p[2]-(u[2]*k-u[0]*side)*h]});
+  hit(o,car,u,rel){o.state='fly';o.t=0;o.side=0;o.quiet=0;o.blend=1;o.x=this.joints(o);const hood=car.p[1]+car.f.mid,side=(Math.random()-.5)*.25,h=1/60,up=Math.min(4.6,.8+rel*.14),kk=rel>20?20/rel:1;
+    o.old=o.x.map((p,i)=>{const low=W.clamp((hood+.35-p[1])/.6+.5,0,1),k=(.62+.42*low)*kk+(Math.random()-.5)*.08;return[p[0]-(u[0]*k+u[2]*side)*h,p[1]-(up*(.8+.4*low))*h,p[2]-(u[2]*k-u[0]*side)*h]});
     this.events.push({type:'hit',p:[...o.x[1]],speed:rel})}
   doll(o,h,t,car){const X=o.x,O=o.old;o.t+=h;let fast=0;
     for(let i=0;i<16;i++){const p=X[i],q=O[i],wet=W.inland(p[0],p[2])<4?W.water(p[0],p[2],t)-p[1]:-1,k=wet>0?.93:.9985,v=[(p[0]-q[0])*k,(p[1]-q[1])*k,(p[2]-q[2])*k],l=Math.hypot(...v),m=30*h;if(l>m)for(let a=0;a<3;a++)v[a]*=m/l;fast+=Math.min(l,m)/h/16;O[i]=[...p];p[0]+=v[0];p[1]+=v[1]+(wet>0?Math.min(4,wet*14)-9.81*.35:-9.81)*h*h;p[2]+=v[2]}
@@ -41,7 +41,7 @@ export class Crowd{
       for(const[a,b,r]of KEEP){const A=X[a],B=X[b],d=len(A,B)||1e-4,m=r*o.tall/1.75;if(d<m*1){const k=(d-m)/d*.3;for(let c=0;c<3;c++){const q=(B[c]-A[c])*k;A[c]+=q;B[c]-=q}}}
       for(let i=0;i<16;i++){const p=X[i],r=i===3?.09:i<3?.13:.055,y=W.height(p[0],p[2])+r;if(p[1]<y){p[1]=y;const q=O[i];q[0]+=(p[0]-q[0])*.13;q[2]+=(p[2]-q[2])*.13;if(p[1]-q[1]<0)q[1]=p[1]+(p[1]-q[1])*.25}}
       if(n%2)for(const[at,hb]of car.box){const w=car.out(...at),cx=car.p[0]+w[0],cy=car.p[1]+w[1],cz=car.p[2]+w[2];for(let i=0;i<16;i++){const p=X[i],m=car.into(p[0]-cx,p[1]-cy,p[2]-cz),g=[hb[0]+.06-Math.abs(m[0]),hb[1]+.06-Math.abs(m[1]),hb[2]+.06-Math.abs(m[2])];if(g[0]<=0||g[1]<=0||g[2]<=0)continue;
-          const a=g[1]<.5&&m[1]>0?1:g[0]<g[2]?0:2,k=[0,0,0];k[a]=g[a]*(m[a]<0?-1:1);const q=car.out(...k),u=car.at([p[0]-car.p[0],p[1]-car.p[1],p[2]-car.p[2]]);for(let c=0;c<3;c++){p[c]+=q[c];O[i][c]+=(p[c]-u[c]*h-O[i][c])*.12}}}}
+          const a=g[1]<.5&&m[1]>0?1:g[0]<g[2]?0:2,k=[0,0,0];k[a]=g[a]*(m[a]<0?-1:1);if(o.t>.25){k[0]+=(o.side||(o.side=m[0]<0?-1:1))*(a===1?3.2:2.2)*h/3}const q=car.out(...k),u=car.at([p[0]-car.p[0],p[1]-car.p[1],p[2]-car.p[2]]);for(let c=0;c<3;c++){p[c]+=q[c];O[i][c]+=(p[c]-u[c]*h-O[i][c])*(a===1?.03:.1)}}}}
     o.p=[X[0][0],W.height(X[0][0],X[0][2]),X[0][2]];o.quiet=fast<.55?o.quiet+h:0;const away=Math.hypot(o.p[0]-car.p[0],o.p[2]-car.p[2])>car.reach+1.5;
     if(away&&(o.quiet>1.1||o.t>7)){o.state='up';o.pace=0;o.want=0;o.t=1.2;o.yaw=Math.atan2(X[1][0]-X[0][0],X[1][2]-X[0][2])}}
 }

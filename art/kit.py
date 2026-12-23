@@ -39,7 +39,7 @@ for name,(url,sc,drop,tris,cuts,kg) in T[P].items():
         bpy.context.view_layer.objects.active=o;o.select_set(True);w=o.modifiers.new('w','WELD');w.merge_threshold=.0005;bpy.ops.object.modifier_apply(modifier='w');d=o.modifiers.new('d','DECIMATE');d.ratio=tris/n;bpy.ops.object.modifier_apply(modifier='d')
         if o.data.has_custom_normals:bpy.ops.mesh.customdata_custom_splitnormals_clear()
         bpy.ops.object.shade_smooth_by_angle(angle=.6)
-    paintpix(o,PIX,.13 if n<8000 else 0);o.data.uv_layers.active=o.data.uv_layers['grain']
+    paintpix(o,PIX,.13 if n<8000 and name!='chateau' else 0);o.data.uv_layers.active=o.data.uv_layers['grain']
     for q in shots:q.hide_render=True
     lo=min(v.co.z for v in o.data.vertices);shade(o,lo+.002,1.1,64)
     co=np.array([v.co for v in o.data.vertices]);a,b=co.min(0),co.max(0);c=(a+b)/2;half=(b-a)/2;g=lambda v:[round(float(v[0]),3),round(float(v[2]),3),round(float(-v[1]),3)]
