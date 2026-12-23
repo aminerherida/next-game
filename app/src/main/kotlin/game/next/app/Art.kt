@@ -43,10 +43,10 @@ object Art {
     fun wear(t: String) { if (theme != t) { theme = t; made.keys.removeAll { !it.startsWith(t) }; worn.evictAll() } }
 }
 
-fun DrawScope.picture(i: ImageBitmap, x: Float, y: Float, w: Float, h: Float, a: Float = 1f) =
-    drawImage(i, dstOffset = IntOffset(x.roundToInt(), y.roundToInt()), dstSize = IntSize(w.roundToInt(), h.roundToInt()), alpha = a)
+fun DrawScope.picture(i: ImageBitmap, x: Float, y: Float, w: Float, h: Float, a: Float = 1f, tint: ColorFilter? = null) =
+    drawImage(i, dstOffset = IntOffset(x.roundToInt(), y.roundToInt()), dstSize = IntSize(w.roundToInt(), h.roundToInt()), alpha = a, colorFilter = tint)
 /** A piece standing on the square whose corner is [x], [y]. The picture is wider and taller than the square: it holds the height and the shadow. */
-fun DrawScope.piece(n: String, x: Float, y: Float, c: Float, a: Float = 1f) { if (a > .01f) Art[n]?.let { picture(it, x - c * .3f, y - c * .8f, c * 1.6f, c * 2f, a) } }
+fun DrawScope.piece(n: String, x: Float, y: Float, c: Float, a: Float = 1f, tint: ColorFilter? = null) { if (a > .01f) Art[n]?.let { picture(it, x - c * .3f, y - c * .8f, c * 1.6f, c * 2f, a, tint) } }
 /** A picture inside a square of side [s] around [o]. */
 fun DrawScope.icon(n: String, o: Offset, s: Float, a: Float = 1f) = Art[n]?.let { val k = s / max(it.width, it.height); picture(it, o.x - it.width * k / 2, o.y - it.height * k / 2, it.width * k, it.height * k, a) }
 @Composable fun Icon3(n: String, s: Dp, m: Modifier = Modifier) = Canvas(m.size(s)) { icon(n, center, size.width) }
@@ -99,7 +99,7 @@ fun Modifier.plate(c: Color, r: Dp = 26.dp, depth: Dp = 5.dp) = drawBehind { sla
 
 /** Two little worlds side by side; the player lives in the one they tap. */
 @Composable fun ThemePick(now: String, pick: (String) -> Unit, m: Modifier = Modifier, tall: Dp = 220.dp) = Row(m.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
-    val feel = LocalFeel.current
+    val feel = LocalFeel.current; val cast = LocalCast.current
     Art.themes.forEachIndexed { w, (id, name) ->
         val on = now == id; val grow by animateFloatAsState(if (on) 1f else .94f, Bouncy, label = "pick")
         Column(Modifier.weight(1f).graphicsLayer { scaleX = grow; scaleY = grow }.plate(if (on) Sun else Paper, 28.dp, 7.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
@@ -108,7 +108,7 @@ fun Modifier.plate(c: Color, r: Dp = 26.dp, depth: Dp = 5.dp) = drawBehind { sla
                 // The podium of the picture carries the heroes; the picture always covers the whole window.
                 val it = Art.of(id, "stage") ?: return@Canvas; val k = max(size.width / it.width, size.height / it.height) * 1.12f; val top = min(0f, size.height * .8f - it.height * k * .565f); val floor = top + it.height * k * .565f
                 picture(it, (size.width - it.width * k) / 2, top, it.width * k, it.height * k)
-                val u = size.width * .36f; for (q in 0..1) hero(q, Skins[q], Offset(size.width * (.33f + .34f * q), floor - u * .66f), u, Offset(if (q == 0) .5f else -.5f, 0f), mood = if (on) Mood.HAPPY else Mood.CALM, world = id)
+                val u = size.width * .36f; for (q in 0..1) hero(q, Skins[cast[q].color], Offset(size.width * (.33f + .34f * q), floor - u * .66f), u, dress = cast[q], look = Offset(if (q == 0) .5f else -.5f, 0f), mood = if (on) Mood.HAPPY else Mood.CALM, world = id)
             }
             Row(Modifier.padding(6.dp, 10.dp, 6.dp, 8.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) { Big(tr(name), 15, Ink, Modifier.weight(1f, false), TextAlign.Center, 2); if (on) Canvas(Modifier.size(18.dp)) { glyph(Glyph.CHECK, Ink) } }
         }

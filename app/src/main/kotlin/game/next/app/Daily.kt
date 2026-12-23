@@ -55,7 +55,7 @@ class Reminder : BroadcastReceiver() {
     if (refused) Panel { Small(tr("Your phone blocks the messages of NEXT?!. You can allow them in the settings of the phone."), Ink, size = 15) }
 }
 
-@Composable fun DailyScreen(g: Game, save: Save, go: (String) -> Unit, back: () -> Unit) = Page("land_2") {
+@Composable fun DailyScreen(g: Game, save: Save, go: (String) -> Unit, back: () -> Unit) = Page("land_2", true) {
     val today = g.today; val l = remember(today) { g.daily() }; val done = save.lastDaily == today; val run = if (save.lastDaily >= today - 1) save.streak else 0
     // The new puzzle comes at midnight UTC, the same moment for everybody on Earth.
     var left by remember { mutableLongStateOf(0L) }; LaunchedEffect(Unit) { while (true) { left = 86_400 - System.currentTimeMillis() / 1000 % 86_400; delay(20_000) } }

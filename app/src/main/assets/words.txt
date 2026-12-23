@@ -329,7 +329,6 @@ Say hello|Dis bonjour|Saluda
 That's the game!|C'est ça, le jeu !|¡Así se juega!
 Drag them home|Glisse-les chez eux|Llévalos a casa
 Nobody gets home alone.|Personne ne rentre sans l'autre.|Nadie llega a casa sin el otro.
-Now bring Aha to the blue ring.|Maintenant, amène Aha sur l'anneau bleu.|Ahora lleva a Aha al anillo azul.
 The door is open. Run, Huh!|La porte est ouverte. Cours, Huh !|La puerta está abierta. ¡Corre, Huh!
 Huh is stuck behind the door. Put Aha on the red plate.|Huh est coincé derrière la porte. Mets Aha sur la plaque rouge.|Huh está atrapado tras la puerta. Pon a Aha en la placa roja.
 Skip|Passer|Saltar
@@ -386,7 +385,6 @@ One of you is orange, the other is blue. Each of you has something the other one
 Surprise us|Surprends-nous|Sorpréndenos
 Playing from two phones needs our online rooms, which are not open yet.|Pour jouer sur deux téléphones, il faut nos salons en ligne. Ils ne sont pas encore ouverts.|Para jugar con dos móviles hacen falta nuestras salas en línea, que aún no están abiertas.
 Who|Qui|Quién
-Color|Couleur|Color
 Hat|Chapeau|Gorro
 Eyes|Yeux|Ojos
 None|Aucun|Ninguno
@@ -500,8 +498,6 @@ The crate filled the hole. Now it is a bridge: cross it!|La caisse a bouché le 
 Nobody can cross a hole. Push the crate into it.|Personne ne peut passer un trou. Pousse la caisse dedans.|Nadie puede cruzar un hueco. Empuja la caja dentro.
 See? It broke behind you. Nobody can come back this way.|Tu vois ? Il s'est cassé derrière toi. Personne ne peut revenir par là.|¿Ves? Se rompió detrás de ti. Nadie puede volver por aquí.
 This floor is cracked. It holds one time only, then it breaks behind you.|Ce sol est fissuré. Il tient une seule fois, puis il casse derrière toi.|Este suelo está agrietado. Aguanta una vez y luego se rompe detrás de ti.
-Only Huh may walk on orange squares.|Seul Huh peut marcher sur les cases orange.|Solo Huh puede pisar las casillas naranjas.
-And only Aha may walk on blue ones. Crates can't go on either.|Et seul Aha peut marcher sur les bleues. Les caisses n'y vont pas non plus.|Y solo Aha puede pisar las azules. Las cajas tampoco pueden.
 One way only|Sens unique|Sentido único
 Never against the arrow. The top one says no: take the bottom one.|Jamais à contresens de la flèche. Celle du haut dit non : passe par celle du bas.|Nunca en contra de la flecha. La de arriba dice no: pasa por la de abajo.
 Through! And there is no coming back. Crates obey the arrows too.|C'est passé ! Et on ne revient pas en arrière. Les caisses obéissent aussi aux flèches.|¡Listo! Y no hay vuelta atrás. Las cajas también obedecen a las flechas.
@@ -614,7 +610,6 @@ Viking|Viking|Vikingo
 Warmed up|Bien chaud|En forma
 Win 50 games as a duo|Gagne 50 parties à deux|Gana 50 partidas a dúo
 Wizard|Magicien|Mago
-Worn!|Porté !|¡Puesto!
 Your stars and your levels stay on this phone. Far games, friends, private messages and the name your friends see go through our server in Europe. No ads, no tracking in this test version {0}.|Tes étoiles et tes niveaux restent sur ce téléphone. Le jeu à distance, les amis, les messages privés et le surnom que voient tes amis passent par notre serveur en Europe. Pas de pub, pas de suivi dans cette version de test {0}.|Tus estrellas y tus niveles se quedan en este móvil. El juego a distancia, los amigos, los mensajes privados y el apodo que ven tus amigos pasan por nuestro servidor en Europa. Sin anuncios y sin rastreo en esta versión de prueba {0}.
 Everything stays on this phone. A game on two phones only uses your own Wi-Fi. No account, no ads, no tracking in this test version {0}.|Tout reste sur ce téléphone. Une partie à deux téléphones passe seulement par ton Wi-Fi. Pas de compte, pas de pub, pas de suivi dans cette version de test {0}.|Todo se queda en este móvil. Una partida con dos móviles solo usa tu Wi-Fi. Sin cuenta, sin anuncios y sin rastreo en esta versión de prueba {0}.
 Both phones on the same Wi-Fi, or one phone shares its connection.|Les deux téléphones sur le même Wi-Fi, ou l'un partage sa connexion.|Los dos móviles en la misma Wi-Fi, o uno comparte su conexión.
@@ -850,11 +845,17 @@ Track trousers|Pantalon de sport|Pantalón deportivo
 Ripped jeans|Jean déchiré|Vaquero roto
 Platform boots|Bottes à plateforme|Botas de plataforma
 Sandals|Sandales|Sandalias
-Its own color|Sa couleur|Su color
-All green|Tout vert|Todo verde
-All pink|Tout rose|Todo rosa
-All violet|Tout violet|Todo violeta
-All red|Tout rouge|Todo rojo
-All turquoise|Tout turquoise|Todo turquesa
-All grey|Tout gris|Todo gris
 {0} eyes|Yeux {0}|Ojos {0}
+Its own color|Sa couleur|Su color
+All green|Vert|Verde
+Pink|Rose|Rosa
+Purple|Violet|Violeta
+Red|Rouge|Rojo
+Turquoise|Turquoise|Turquesa
+Grey|Gris|Gris
+Color of ?|Couleur du ?|Color del ?
+Color of !|Couleur du !|Color del !
+Take it off|Je l'enlève|Me lo quito
+Now bring Aha home, to the ring marked !|Maintenant, amène Aha chez lui, sur l'anneau marqué !|Ahora lleva a Aha a casa, al anillo marcado con !
+Only Huh may walk on the squares marked ?|Seul Huh peut marcher sur les cases marquées ?|Solo Huh puede pisar las casillas marcadas con ?
+And only Aha may walk on the ones marked ! Crates can't go on either.|Et seul Aha peut marcher sur celles marquées ! Les caisses n'y vont pas non plus.|Y solo Aha puede pisar las marcadas con ! Las cajas tampoco pueden.

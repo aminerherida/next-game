@@ -120,7 +120,7 @@ private val Gates get() = listOf(Ruby, Mint, Violet, Rose, Sun)
     // Several steps can follow each other before the board is drawn again.
     val at = remember(l.id) { IntArray(2) }; at[0] = s[0]; at[1] = s[1]
     val crates = if (team) (2 until l.extra.size).filter { s[it] >= 0 }.map { i -> i to key(i) { animateOffsetAsState(Offset((s[i] % l.w).toFloat(), (s[i] / l.w).toFloat()), spring(.75f, 700f), label = "crate").value } } else emptyList()
-    val colors = listOf(Huh, Aha); val cast = LocalCast.current; var held by remember(l.id) { mutableStateOf(emptySet<Int>()) }
+    val cast = LocalCast.current; val colors = List(2) { Skins[cast[it].color] }; val paint = List(2) { repaint(it, cast[it].color) }; var held by remember(l.id) { mutableStateOf(emptySet<Int>()) }
     val lives = List(2) { life(it, it in held && !p.won) }
     fun middle(i: Int) = Offset((s[i] % l.w + .5f) * c, (s[i] / l.w + .5f) * c)
     Canvas(Modifier.fillMaxSize().tray(Art.look.frame, floor = Sand.shade(.16f)).semantics { contentDescription = tr("Board. Drag Huh or Aha.") }
@@ -140,12 +140,12 @@ private val Gates get() = listOf(Ruby, Mint, Violet, Rose, Sun)
             val x = i % l.w * c; val y = i / l.w * c; val g = l.grid[i]
             if (g != 1) square(x, y, c, if ((i % l.w + i / l.w) % 2 == 0) Sand else Sand.shade(.06f))
             when {
-                (g == 4 || g == 5) && team -> { piece("pass_${g - 4}", x, y, c); mark(g - 4, Color.White, Offset(x + c / 2, y + c / 2), c * .26f) }
+                (g == 4 || g == 5) && team -> { piece("pass_${g - 4}", x, y, c, tint = paint[g - 4]); mark(g - 4, Color.White, Offset(x + c / 2, y + c / 2), c * .26f) }
                 (g == 6 || g == 7) && team -> when (Team.ground(l, s, i)) { 0 -> piece("crack", x, y, c); 1 -> piece("hole", x, y, c); else -> { piece("hole", x, y, c); piece("filled", x, y, c) } }
                 g in 30..33 -> oneWay(x, y, c, g - 30, b)
                 g == 8 && team -> ice(x, y, c)
                 g == 9 && team -> portal(x, y, c, b)
-                g == 2 || g == 3 -> { drawCircle(colors[g - 2].copy(.16f + .14f * b), c * (.42f + .06f * b), Offset(x + c / 2, y + c / 2)); piece("home_${g - 2}", x, y, c); mark(g - 2, Color.White, Offset(x + c / 2, y + c * .47f), c * .22f) }
+                g == 2 || g == 3 -> { drawCircle(colors[g - 2].copy(.16f + .14f * b), c * (.42f + .06f * b), Offset(x + c / 2, y + c / 2)); piece("home_${g - 2}", x, y, c, tint = paint[g - 2]); mark(g - 2, Color.White, Offset(x + c / 2, y + c * .47f), c * .22f) }
             }
         }
         for (row in 0 until l.h) {

@@ -2,7 +2,7 @@ plugins { id("com.android.application"); kotlin("plugin.compose") }
 android {
     namespace = "game.next.app"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
-    defaultConfig { applicationId = "game.next.app"; minSdk = 26; targetSdk = 36; versionCode = 20; versionName = "0.12.0" }
+    defaultConfig { applicationId = "game.next.app"; minSdk = 26; targetSdk = 36; versionCode = 21; versionName = "0.12.1" }
     // The far rooms stay shut until the build is told where they are.
     defaultConfig { for (n in listOf("CLOUD_KEY", "CLOUD_DB")) buildConfigField("String", n, "\"" + System.getenv(n).orEmpty() + "\"") }
     // Test key only, kept in the repository secrets. The store key will never be here.

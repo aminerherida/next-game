@@ -159,16 +159,28 @@ fun DrawScope.shape(k: Int, c: Color, o: Offset, r: Float, style: DrawStyle = Fi
 }
 
 /** What a player looks like, one number for each drawer of the wardrobe. New drawers go to the end: friends with an older game still send six numbers. */
-data class Outfit(val hero: Int = 0, val color: Int = 0, val hat: Int = 0, val eyes: Int = 0, val wear: Int = 0, val shoes: Int = 0, val hair: Int = 0, val top: Int = 0, val coat: Int = 0, val low: Int = 0, val iris: Int = 0) {
-    val list get() = listOf(hero, color, hat, eyes, wear, shoes, hair, top, coat, low, iris)
-    companion object { val Bare = Outfit()
+data class Outfit(val hero: Int = 0, val color: Int = 0, val hat: Int = 0, val eyes: Int = 0, val wear: Int = 0, val shoes: Int = 0, val hair: Int = 0, val top: Int = 0, val coat: Int = 0, val low: Int = 0, val iris: Int = 0,
+    /** The color of the other hero, the one without these clothes. 0 is its own color. */ val pal: Int = 0) {
+    val list get() = listOf(hero, color, hat, eyes, wear, shoes, hair, top, coat, low, iris, pal)
+    /** The color this player gave to Huh (0) or to Aha (1). */
+    fun hue(who: Int) = if (who == hero) color else if (pal < 2) who else pal
+    /** Gives a color (0: its own) to one of the two. Both never wear the same one: the other goes back to its own. */
+    fun paint(who: Int, c: Int) = (if (who == hero) copy(color = if (c < 2) who else c, pal = if (c > 1 && pal == c) 0 else pal) else copy(pal = if (c < 2) 0 else c, color = if (c > 1 && color == c) hero else color))
+    /** The clothes go to the other hero; each one keeps its color. */
+    fun play(who: Int) = if (who == hero) this else copy(hero = who, color = hue(who), pal = if (color < 2) 0 else color)
+    /** Both heroes as this player made them. */
+    val both get() = List(2) { if (it == hero) this else Outfit(it, hue(it)) }
+    companion object { val Bare = Outfit(); /** Two heroes nobody has dressed. */ val Two = listOf(Bare, Outfit(1, 1))
         private fun of(o: List<Int>, i: Int, n: Int) = o.getOrElse(i) { 0 }.let { if (it in 0 until n) it else 0 }
         /** Before the wardrobe there were six numbers: hair was a hat, and two kinds of eyes were glasses. */
         fun of(o: List<Int>): Outfit = if (o.size < 4) Bare else if (o.size < 11) of(List(11) { i -> val v = o.getOrElse(i) { 0 }; when (i) { 2 -> if (v > 15) 0 else v; 3 -> if (v == 4 || v == 5) 0 else v; 6 -> if (o[2] > 15) o[2] - 15 else 0; 10 -> if (o[3] == 4) 6 else if (o[3] == 5) 7 else 0; else -> v } })
-            else Outfit(of(o, 0, 2), of(o, 1, 8).let { if (it < 2) of(o, 0, 2) else it }, of(o, 2, Hats.size), of(o, 3, Glasses.size), of(o, 4, Extras.size), of(o, 5, Shoes.size), of(o, 6, Hairs.size), of(o, 7, Tops.size), of(o, 8, Coats.size), of(o, 9, Lows.size), of(o, 10, Eyes.size)) }
+            else Outfit(of(o, 0, 2), of(o, 1, 8).let { if (it < 2) of(o, 0, 2) else it }, of(o, 2, Hats.size), of(o, 3, Glasses.size), of(o, 4, Extras.size), of(o, 5, Shoes.size), of(o, 6, Hairs.size), of(o, 7, Tops.size), of(o, 8, Coats.size), of(o, 9, Lows.size), of(o, 10, Eyes.size), of(o, 11, 8).let { if (it < 2) 0 else it }) }
 }
-/** What Huh and Aha wear on the boards. They keep their own two colours there: the homes and the passages have the same ones. */
-val LocalCast = compositionLocalOf { listOf(Outfit.Bare, Outfit.Bare) }
+/** What Huh and Aha look like, everywhere in the game: colors and clothes. The homes and the passages take the color of their hero. */
+val LocalCast = compositionLocalOf { Outfit.Two }
+/** Puts another color on a picture that was made orange (0) or blue (1): its light and its shadows stay. */
+fun repaint(who: Int, c: Int): ColorFilter? = if (c == who) null else { val l = Skins[who].let { .299f * it.red + .587f * it.green + .114f * it.blue }; val t = Skins[c]
+    ColorFilter.colorMatrix(ColorMatrix(FloatArray(20).also { m -> listOf(t.red, t.green, t.blue).forEachIndexed { r, v -> m[r * 5] = .299f * v / l; m[r * 5 + 1] = .587f * v / l; m[r * 5 + 2] = .114f * v / l }; m[18] = 1f })) }
 /** Everything was cut for Huh. Aha has a narrower head and stands straight: its clothes are taken in (width) or moved (in body units). */
 private val AhaHats = mapOf(1 to .88f, 4 to .94f, 11 to .92f, 12 to .79f, 13 to .86f, 14 to .86f)
 /** How high the dot floats above its two shoes, in body units: a tall boot needs more room than a ballet flat, so that the gap is always the same small one. */
@@ -179,7 +191,8 @@ fun pieces(o: Outfit) = listOfNotNull("body_${o.hero}_${o.color}", "hat_${o.hat}
     "low_${o.low}".takeIf { o.low > 0 }, "foot_${o.shoes}".takeIf { o.shoes > 0 }, "wear_${o.wear}".takeIf { o.wear > 0 })
 private val Falls = setOf(8, 9, 13, 14, 16, 17, 18)
 private val AhaHair = mapOf(1 to .9f, 2 to .82f, 3 to .86f, 4 to 1f, 5 to .84f, 6 to .76f, 7 to .9f)
-/** Hats that cover the top of the head: the hair shows only below them. */
+/** Hats that cover the top of the head. Hair that stands up there (a crest, a bun, a wave) shows only below them; all other hair simply goes under the hat. */
+private val Tall = setOf(1, 4, 7)
 private val Covers = setOf(1, 2, 3, 4, 7, 8, 9, 10, 14, 15)
 private val AhaWear = mapOf(1 to .9f, 7 to .88f)
 val Skins get() = listOf(Huh, Aha, Mint, Rose, Violet, Ruby, Teal, Ink.tint(.2f))
@@ -206,10 +219,9 @@ fun DrawScope.hero(who: Int, c: Color, o: Offset, u: Float, look: Offset = Offse
     }
     fun put(n: String, dx: Float = 0f, w: Float = 1f) { val box = p(-.65f, 2.15f); Art.of(world, n)?.let { picture(it, box.x + dx + k * .65f * (1 - w), box.y, k * 1.3f * w, k * 2.2f) } }
     val hw = if (who == 1) AhaHats[hat] ?: 1f else 1f; val rw = if (who == 1) AhaHair[dress.hair] ?: (if (dress.hair < 8 || dress.hair in Falls) 1f else .9f) else 1f; val ww = if (who == 1) AhaWear[dress.wear] ?: 1f else 1f; val wx = if (who == 1 && dress.wear in listOf(2, 3, 5, 7)) -.03f * k else 0f
-    // Under a hat the hair keeps only what falls below its brim.
     fun hair(back: Boolean) { val h = dress.hair; if (h == 0) return
         val n = if (h < 8) (if (back == (h == 6)) "hat_${15 + h}" else return) else if (back) return else "hair_${who}_$h"
-        if (hat in Covers) clipRect(-1e4f, p(0f, 1.52f).y, 1e4f, 1e4f) { put(n, turn * k * .02f, rw) } else put(n, turn * k * .02f, rw) }
+        if (hat in Covers && h in Tall) clipRect(-1e4f, p(0f, 1.52f).y, 1e4f, 1e4f) { put(n, turn * k * .02f, rw) } else put(n, turn * k * .02f, rw) }
     // They stay signs, whatever they wear: the round dot below, always apart, with its own trousers, and two small shoes that float under it; the bar above, with the shirt.
     // The dot is the trousers: it glides. Only the shoes walk, one up and forward while the other one stays down ([step], -1 to 1).
     val ground = y0; if (dress.shoes > 0) y0 -= k * (Lift[dress.shoes] + .015f * abs(step))

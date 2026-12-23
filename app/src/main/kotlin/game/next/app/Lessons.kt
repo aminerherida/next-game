@@ -24,7 +24,7 @@ private fun mini(id: String, w: Int, h: Int, grid: List<Int>, extra: List<Int>) 
 /** One new idea at a time, in the order they build on each other. */
 val Lessons = listOf(
     Lesson("door", "Doors and plates", mini("door", 4, 3, listOf(0, 0, 20, 2, 10, 1, 1, 1, 0, 0, 0, 3), listOf(0, 8))) { s ->
-        when { s[0] == 3 -> tr("Now bring Aha to the blue ring."); s[1] == 4 || s[0] == 2 -> tr("The door is open. Run, Huh!"); else -> tr("Huh is stuck behind the door. Put Aha on the red plate.") } },
+        when { s[0] == 3 -> tr("Now bring Aha home, to the ring marked !"); s[1] == 4 || s[0] == 2 -> tr("The door is open. Run, Huh!"); else -> tr("Huh is stuck behind the door. Put Aha on the red plate.") } },
     Lesson("crate", "The crate", mini("crate", 5, 3, listOf(1, 2, 1, 1, 1, 1, 20, 1, 1, 3, 0, 0, 0, 10, 1), listOf(10, 9, 12))) { s ->
         when { s[2] == 13 -> tr("The crate holds the plate down, so the door stays open. Go home!"); s[0] == 11 -> tr("You are touching the crate. Keep sliding the same way: it moves with you!"); else -> tr("Slide Huh with your finger until he touches the crate.") } },
     Lesson("around", "Push, never pull", mini("around", 4, 4, listOf(0, 0, 0, 1, 0, 0, 1, 3, 1, 0, 20, 2, 1, 10, 1, 1), listOf(4, 7, 5))) { s ->
@@ -34,7 +34,7 @@ val Lessons = listOf(
     Lesson("crack", "Thin floor", mini("crack", 5, 2, listOf(1, 1, 1, 1, 3, 0, 0, 6, 0, 2), listOf(5, 4))) { s ->
         if (s[0] > 7) tr("See? It broke behind you. Nobody can come back this way.") else tr("This floor is cracked. It holds one time only, then it breaks behind you.") },
     Lesson("pass", "Your color, your way", mini("pass", 4, 2, listOf(0, 4, 0, 2, 0, 5, 0, 3), listOf(0, 4))) { s ->
-        if (s[0] < 3) tr("Only Huh may walk on orange squares.") else tr("And only Aha may walk on blue ones. Crates can't go on either.") },
+        if (s[0] < 3) tr("Only Huh may walk on the squares marked ?") else tr("And only Aha may walk on the ones marked ! Crates can't go on either.") },
     Lesson("oneway", "One way only", mini("oneway", 4, 3, listOf(0, 33, 0, 2, 0, 1, 0, 1, 0, 31, 0, 3), listOf(0, 11))) { s ->
         if (s[0] % 4 >= 2) tr("Through! And there is no coming back. Crates obey the arrows too.") else tr("Never against the arrow. The top one says no: take the bottom one.") },
     Lesson("portal", "The portals", mini("portal", 5, 2, listOf(0, 9, 1, 9, 2, 1, 1, 1, 1, 3), listOf(0, 9))) { s ->

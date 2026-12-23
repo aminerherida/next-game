@@ -1,5 +1,13 @@
 # Ce qui a changé
 
+## 0.12.1 (23 décembre 2026)
+- La couleur choisie se voit partout : sur le plateau, l'accueil, la page à deux, la victoire, et chez l'ami. Les anneaux et les cases réservées prennent la même couleur.
+- Une couleur pour le « ? » et une pour le « ! ». Ils ne peuvent pas avoir la même.
+- Un habit s'enlève en retouchant le bouton, sur la page de victoire comme dans la garde-robe.
+- Le début va beaucoup plus vite : un seul niveau « bouton et porte », les caisses dès le niveau 2, les flèches dès le niveau 9.
+- La page de victoire, la page à deux, l'invitation et le défi du jour tiennent en entier sur l'écran.
+- Les cheveux ne sont plus coupés net sous les chapeaux.
+
 ## 0.12.0 (23 décembre 2026)
 - Une vraie garde-robe : t-shirts, pulls, sweat, chemise, robes, vestes, manteaux, pantalons, shorts, jupes, chaussures de ville, nouvelles coiffures, lunettes, couleurs d'yeux. Un tiroir par catégorie.
 - « Tenues entières » : 27 tenues selon la personnalité (gothique, très chic, sportif, savant, casanier…). Le dé tire toujours une tenue assortie.

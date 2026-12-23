@@ -130,7 +130,9 @@ class Rooms(private val g: Game, private val c: Context, private val scope: Coro
 }
 
 /** A player as the friend sees them: the hero is given by the role, the clothes are their own. */
-internal fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(look.orEmpty()); return o.copy(hero = role - 1, color = role - 1) }
+internal fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(look.orEmpty()); return o.copy(hero = role - 1, color = o.hue(role - 1), pal = 0) }
+/** Both players, each in their own clothes and color. When both chose the same color, the one who was invited goes back to blue, on both phones. */
+internal fun cast(role: Int, mine: List<Int>, his: List<Int>?): List<Outfit> { val (a, b) = List(2) { dressed(it + 1, if (it + 1 == role) mine else his) }; return listOf(a, if (b.color == a.color) b.copy(color = 1) else b) }
 
 /** One place for the whole game on two phones: first the meeting, then the levels. */
 @Composable fun RoomScreen(g: Game, save: Save, invite: Boolean, to: String, back: () -> Unit) {
@@ -141,23 +143,23 @@ internal fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(lo
     // A line that is being written survives a level that changes.
     val link = rooms.link; val l = v.level; val words = remember { mutableStateOf(false) }; val text = rememberTextFieldState()
     // Each player's clothes go to the hero that player has in this game.
-    if (l != null && link != null) CompositionLocalProvider(LocalCast provides remember(save.outfit, v.friend?.look, link.role) { List(2) { dressed(it + 1, if (it + 1 == link.role) save.outfit.list else v.friend?.look) } }) {
+    if (l != null && link != null) CompositionLocalProvider(LocalCast provides remember(save.outfit, v.friend?.look, link.role) { cast(link.role, save.outfit.list, v.friend?.look) }) {
         key(v.round) { RoomGame(g, save, link, v, l, words, text, leave) } }
     else if (invite) Inviting(rooms, save, v, leave) else Joining(rooms, save, v, leave)
 }
 
-@Composable private fun Meeting(me: Outfit, name: String, friend: Card?, friendRole: Int) = Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
-    val his = dressed(friendRole, friend?.look); val b by beat(1100)
+@Composable private fun Meeting(mine: Outfit, name: String, friend: Card?, friendRole: Int) = Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
+    val two = cast(3 - friendRole, mine.list, friend?.look); val me = two[2 - friendRole]; val his = two[friendRole - 1]; val b by beat(1100)
     val a: @Composable () -> Unit = { Column(horizontalAlignment = Alignment.CenterHorizontally) { Hero(me.hero, Skins[me.color], Modifier.size(135.dp, 185.dp), Offset(if (friendRole == 2) 1f else -1f, 0f), if (friend != null) Mood.HAPPY else Mood.CALM, me, tappable = true); Loud(name, 17, lines = 1) } }
     val f: @Composable () -> Unit = { Column(horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.graphicsLayer { alpha = if (friend != null) 1f else .3f + .2f * b }) { Hero(his.hero, Skins[his.color], Modifier.size(135.dp, 185.dp), Offset(if (friendRole == 2) -1f else 1f, 0f), if (friend != null) Mood.HAPPY else Mood.CALM, his, tappable = friend != null) }; Loud(friend?.name?.ifBlank { null } ?: "...", 17, lines = 1) } }
     if (friendRole == 2) { a(); f() } else { f(); a() }
 }
 
-@Composable private fun Inviting(rooms: Rooms, save: Save, v: View, back: () -> Unit) = Page("land_0") {
+@Composable private fun Inviting(rooms: Rooms, save: Save, v: View, back: () -> Unit) = Page("land_0", true) {
     val c = LocalContext.current; val feel = LocalFeel.current; val code = rooms.code
     LaunchedEffect(v.linked) { if (v.linked) feel.play("win") }
     Head(tr("Invite a friend"), back)
-    Meeting(dressed(1, save.outfit.list), save.name.ifBlank { tr("Me") }, if (v.linked) v.friend else null, 2)
+    Meeting(save.outfit, save.name.ifBlank { tr("Me") }, if (v.linked) v.friend else null, 2)
     if (v.linked) {
         Panel { Big(tr("{0} is here!", v.friend?.name.orEmpty().ifBlank { tr("Your friend") }), 24, Ink, Modifier.fillMaxWidth(), TextAlign.Center); Small(tr("You are the question mark, your friend is the exclamation mark. Each phone moves only its own hero."), Ink, Modifier.fillMaxWidth(), 17, align = TextAlign.Center) }
         KeyText(tr("Let's play"), Huh, { rooms.begin(false) }, Modifier.fillMaxWidth(), 24)
@@ -184,7 +186,7 @@ internal fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(lo
     var code by rememberSaveable { mutableStateOf("") }; var wrong by remember { mutableStateOf(false) }; val feel = LocalFeel.current; val trying = rooms.link != null && v.problem == null
     fun go() { wrong = !rooms.join(code); if (wrong) feel.play("no") }
     Head(tr("Join a friend"), back)
-    Meeting(dressed(2, save.outfit.list), save.name.ifBlank { tr("Me") }, if (v.linked) v.friend else null, 1)
+    Meeting(save.outfit, save.name.ifBlank { tr("Me") }, if (v.linked) v.friend else null, 1)
     if (v.linked) Panel { Big(tr("You are in!"), 24, Ink, Modifier.fillMaxWidth(), TextAlign.Center); Small(tr("{0} starts the game.", v.friend?.name.orEmpty().ifBlank { tr("Your friend") }), Ink, Modifier.fillMaxWidth(), 17, align = TextAlign.Center) }
     else if (trying) { Panel { Big(tr("Looking for your friend..."), 20, Ink, Modifier.fillMaxWidth(), TextAlign.Center) }; KeyText(tr("Stop"), Paper, { rooms.leave(); rooms.lookAround(true) }, Modifier.fillMaxWidth(), 16) }
     else {
@@ -226,7 +228,7 @@ internal fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(lo
 /** One level on two phones. The board comes from the phone of the one who invites; this screen only moves its own hero. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun RoomGame(g: Game, save: Save, link: Link, v: View, l: Level, open: MutableState<Boolean>, text: TextFieldState, leave: () -> Unit) {
-    val feel = LocalFeel.current; val c = LocalContext.current; val scope = rememberCoroutineScope(); val me = link.role; val mine = dressed(me, save.outfit.list); val his = dressed(3 - me, v.friend?.look); val friend = v.friend?.name.orEmpty().ifBlank { tr("Your friend") }
+    val feel = LocalFeel.current; val c = LocalContext.current; val scope = rememberCoroutineScope(); val me = link.role; val two = LocalCast.current; val mine = two[me - 1]; val his = two[2 - me]; val friend = v.friend?.name.orEmpty().ifBlank { tr("Your friend") }
     val now by rememberUpdatedState(v); val s = v.state
     var say by remember { mutableStateOf(tr(ruleOf(l, true))) }; var talking by remember { mutableStateOf(true) }; var hears by remember { mutableStateOf<String?>(null) }; var trail by remember { mutableStateOf(emptyList<Move>()) }
     var asking by remember { mutableStateOf(false) }; var words by open; var school by remember { mutableStateOf(emptyList<Lesson>()) }

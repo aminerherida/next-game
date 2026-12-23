@@ -22,7 +22,7 @@ def parts(i):
     g = [int(a) for a in rows[i][6].split(',')]; tests = {'door': range(20, 30), 'two': range(21, 30), 'crack': (6,), 'hole': (7,), 'pass': (4, 5), 'arrow': range(30, 34), 'ice': (8,), 'portal': (9,)}
     return frozenset({k for k, v in tests.items() if any(a in v for a in g)} | ({'crate'} if kind(i) == 'team' and rows[i][7].count(',') > 1 else set()))
 # What is new, and how many levels later the next new thing comes: quickly at first, then after longer and longer stretches of blends.
-NEW = [('door', 3), ('crate', 10), ('arrow', 10), ('hole', 10), ('portal', 10), ('', 10), ('ice', 10), ('', 20), ('crack', 10), ('', 20), ('pass', 10), ('', 30), ('two', 10)]
+NEW = [('door', 1), ('crate', 7), ('arrow', 10), ('hole', 10), ('portal', 10), ('', 15), ('ice', 10), ('', 20), ('crack', 10), ('', 20), ('pass', 10), ('', 30), ('two', 10)]
 BLEND = ('e', 'm', 'h', 'm', 'v', 'e', 'm', 'h', 'm', 'v')  # rest, medium, hard, medium, summit
 EASY = 2.75  # below this one can breathe
 def check():
@@ -34,7 +34,7 @@ def check():
     t = read('adventure.txt'); known = set(); n = 0
     for new, size in NEW: # Nothing shows up before its lesson, and its first two levels are simple and free of the other special things.
         known |= {new} - {''}; part = t[n:n + size]; n += size
-        early = [i for i in part if parts(i) - known]; first = [i for i in part[:2] if new and (hard[i] > 2.6 or new not in parts(i) or parts(i) - {new, 'door', 'crate'})]; calm = sum(hard[i] < EASY + .3 for i in part)
+        early = [i for i in part if parts(i) - known]; first = [i for i in part[:2] if new and (hard[i] > 2.7 or new not in parts(i) or parts(i) - {new, 'door', 'crate'})]; calm = sum(hard[i] < EASY + .3 for i in part)
         print(f'{new or "blend":7}', ' '.join(f'{hard[i]:.1f}' for i in part), '| too early', early, '| not simple', first); bad += len(early) + len(first) + (size == 10 and calm < 2)
     tens = [t[a:a + 10] for a in range(n, len(t) - 9, 10)]; calm = [sum(hard[i] < 3.5 for i in c) for c in tens]; same = sum(parts(a) == parts(b) for a, b in zip(t[n:], t[n + 1:])); print('after the lessons:', len(tens), 'tens, easy ones in each:', min(calm), 'to', max(calm), '; same blend twice in a row:', same, dict(Counter('+'.join(sorted(parts(i) - {'door', 'crate'})) for i in t[n:]).most_common(12))); bad += min(calm) < 2
     late = [i for i in t[200:] if hard[i] < 2.4]; top = [steps[i] for a in range(200, len(t)) for i in [t[a]] if hard[i] > 4.3]; print('too easy after 200:', len(late), '; summits after 200:', len(top), 'steps', min(top), 'to', max(top), 'mean', sum(top) // len(top)); bad += len(late)
@@ -45,16 +45,16 @@ if 'check' in sys.argv: check()
 # Adventure.
 left = {i for i in rows if kind(i) in HEROES and i in hard}; road = []; known = set()
 P = {i: parts(i) for i in left}; SPECIAL = {'arrow', 'hole', 'portal', 'ice', 'crack', 'pass', 'two'}
-def longest(n): return climb(n, [(1, 13), (4, 18), (14, 22), (44, 26), (100, 38), (200, 48)])
+def longest(n): return climb(n, [(1, 16), (4, 26), (14, 32), (44, 36), (100, 38), (200, 48)])
 def shape(i, n, calm, summit=False, mark=''):
     """What the judges asked for: traps that grow with the road (almost none in a level to breathe), no level too short for its place, and both heroes always busy."""
-    if n < 4 or kind(i) != 'team': return 0
-    few = climb(n, [(43, 0), (44, .15), (150, .18)]) if calm else climb(n, [(12, 0), (16, .1), (26, .2), (41, .28), (61, .33)]); many = min(climb(n, [(8, .12), (15, .32), (25, .45), (40, .55), (60, .65)]), .3 if calm else 1); d = trap[i]; soft = calm and n > 43
+    if n < 3 or kind(i) != 'team': return 0
+    few = climb(n, [(43, 0), (44, .15), (150, .18)]) if calm else climb(n, [(4, 0), (7, .12), (14, .2), (26, .24), (41, .28), (61, .33)]); many = min(climb(n, [(3, .2), (6, .4), (15, .5), (60, .65)]), .3 if calm else 1); d = trap[i]; soft = calm and n > 43
     if mark == 'm': many = min(many, .48)  # a medium one never bites harder than the hard one of its ten
     if mark == 'h': few = max(few, .42)
     return (max(0, few - d) * (4 if soft else 3 if P[i] & {'crate', 'crack'} else 1.2) + max(0, d - many) * 3 + max(0, (4 if n > 8 else 3) - turns[i]) * .6
-        + max(0, climb(n, [(4, 8), (9, 10), (16, 12), (26, 14), (41, 16), (61, 18)]) * (.65 if calm else 1) - steps[i]) * .12
-        + (max(0, climb(n, [(44, 10), (150, 14), (400, 16)]) - steps[i]) * .16 if soft else 0) + (max(0, hard[i] - 3.55) * 4 if n < 44 else 0)
+        + max(0, climb(n, [(3, 10), (6, 13), (14, 15), (26, 16), (41, 17), (61, 18)]) * (.65 if calm else 1) - steps[i]) * .12
+        + (max(0, climb(n, [(44, 10), (150, 14), (400, 16)]) - steps[i]) * .16 if soft else 0) + (max(0, hard[i] - climb(n, [(4, 3.3), (13, 3.7), (43, 4.2)])) * 4 if n < 44 else 0)
         # A summit is long: one thinks, tries again, and is proud. No other level of its ten is longer.
         + (max(0, steps[i] - climb(n, [(44, 24), (100, 27), (200, 30), (500, 32)])) * .15 if n > 43 and not summit else 0)
         + (max(0, climb(n, [(44, 26), (100, 30), (200, 33), (500, 36)]) - steps[i]) * .12 + max(0, 6 - turns[i]) * .3 if summit else 0))
@@ -72,21 +72,21 @@ def put(i):
     if not i: sys.exit(f'nothing left for level {len(road) + 1}, new thing: {new or "blend"}')
     left.remove(i); road.append(i)
 # Ten levels of a chapter: (how hard, how many older special things may join).
-CHAPTER = [(1.5, 0), (1.9, 0), (2.2, 0), (2.5, 0), (2.8, 1), (2.1, 1), (3.0, 1), (3.3, 1), (2.3, 1), (3.7, 2)]
+CHAPTER = [(2.2, 0), (2.5, 0), (3.0, 0), (3.3, 0), (3.6, 1), (2.8, 1), (3.5, 1), (3.8, 1), (2.9, 1), (4.0, 2)]
 # Further on people know how to play: one gentle look at the new thing, and it bites from the third level on.
-LATER = [(1.9, 0), (2.5, 0), (3.0, 0), (3.2, 1), (3.5, 1), (2.4, 1), (3.3, 1), (3.6, 1), (2.6, 1), (4.0, 2)]
+LATER = [(2.3, 0), (2.5, 0), (3.2, 0), (3.5, 1), (3.8, 1), (2.8, 1), (3.6, 1), (3.9, 1), (2.9, 1), (4.2, 2)]
 # Two summits in every ten, and after each one a level to breathe, that still asks for a little thought: the further on, the less it is given away.
 start = 0
-def level(k, n): b = climb(n, [(44, 3.2), (100, 3.5), (200, 3.9), (500, 4.6), (900, 5.0)]); return {'e': min(b - .9, climb(n, [(44, 2.3), (150, 2.7), (400, 3.0), (900, 3.15)])), 'm': b - .5, 'h': b, 'v': b + .7}[k]
+def level(k, n): b = climb(n, [(44, 3.6), (100, 3.8), (200, 4.0), (500, 4.6), (900, 5.0)]); return {'e': min(b - .9, climb(n, [(44, 2.7), (150, 2.9), (400, 3.0), (900, 3.15)])), 'm': b - .5, 'h': b, 'v': b + .7}[k]
 stage = 0
 for new, size in NEW:
     known |= {new} - {''}
     for a in range(size):
         n = len(road) + 1
-        if new == 'door': i = take((.5, .9, 1.7)[a], lambda p, k: k == 'twins' and p == {'door'}, n, True)
-        elif new == 'crate': i = take((1.3, 1.6, 2.0, 2.3, 1.7, 2.5, 2.8, 2.0, 2.7, 3.0)[a], lambda p, k: p - {'door'} == {'crate'} if k == 'team' else a == 7 and k == 'maze', n, True)
+        if new == 'door': i = take(1.7, lambda p, k: k == 'twins' and p == {'door'}, n, True)
+        elif new == 'crate': i = take((1.8, 2.4, 2.8, 3.1, 2.6, 3.3, 3.6)[a], lambda p, k: p - {'door'} == {'crate'} if k == 'team' else False, n, True)
         elif new:
-            late = stage > 3; w, more = (LATER if late else CHAPTER)[a]; w = min(w, 3.0) if n <= 25 else w; alone = new in ('arrow', 'portal', 'crack', 'pass')
+            late = stage > 3; w, more = (LATER if late else CHAPTER)[a]; w = min(w, 3.8) if n <= 25 else w; alone = new in ('arrow', 'portal', 'crack', 'pass')
             i = take(w + (.12 * stage if a > 3 and a not in (5, 8) else 0), lambda p, k: k == 'team' and new in p and p <= known and ('crate' in p) == (not alone or a > 1) and len(p & SPECIAL) - 1 <= more and (a not in (6, 7) or len(p & SPECIAL) > 1 or len(known & SPECIAL) == 1), n, a < (2 if late else 4), calm=a in (5, 8))
         else: i = take(level(BLEND[a % 10], n), lambda p, k: p <= known and (k != 'team' or p & SPECIAL), n, rich=BLEND[a % 10] != 'e', calm=BLEND[a % 10] == 'e', mark=BLEND[a % 10])
         put(i)

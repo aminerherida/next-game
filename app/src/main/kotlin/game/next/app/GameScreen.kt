@@ -178,7 +178,7 @@ const val EVERY = 90
             Board(Play(l, s, live = !won || demo, duo = duo, hint = hint, trail = trail, won = won && !demo, replay = replay, coach = guided > 0, onMove = { if (won || demo) false else act(it) }), Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp).graphicsLayer { rotationY = flip.value; translationX = shake.value.dp.toPx(); cameraDistance = 14f * density })
             Row(Modifier.fillMaxWidth().height(108.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.Bottom) {
                 // For two, the one who invites is always the question mark and the friend is always the exclamation mark.
-                val o = if (l.kind == Kind.TEAM && duo) Outfit() else save.outfit; val mood = if (oops > 0) Mood.OOPS else if (won && !demo) Mood.HAPPY else Mood.CALM
+                val cast = LocalCast.current; val o = cast[if (l.kind == Kind.TEAM && duo) 0 else save.outfit.hero]; val mood = if (oops > 0) Mood.OOPS else if (won && !demo) Mood.HAPPY else Mood.CALM
                 Hero(o.hero, Skins[o.color], Modifier.size(82.dp, 108.dp), if (talking) Offset(.8f, -.3f) else Offset(.2f, -1f), mood, o, tappable = true, onTap = ::tell)
                 Box(Modifier.weight(1f).padding(bottom = 22.dp)) {
                     if (!talking && !won) Toy(Paper, ::tell, depth = 4.dp, radius = 16.dp) { Small(tr("Tip"), Ink, Modifier.padding(16.dp, 9.dp), 15, true) }
@@ -186,7 +186,7 @@ const val EVERY = 90
                         Small(say, Ink, Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true).plate(Paper, 20.dp, 4.dp).clickable { talking = false }.padding(15.dp, 11.dp), 15)
                     }
                 }
-                if (duo) Hero(1 - o.hero, if (o.color == 1 - o.hero) Skins[o.hero] else Skins[1 - o.hero], Modifier.size(62.dp, 92.dp), Offset(-.6f, -.8f), mood, tappable = true)
+                if (duo) cast[1 - o.hero].let { Hero(it.hero, Skins[it.color], Modifier.size(62.dp, 92.dp), Offset(-.6f, -.8f), mood, it, tappable = true) }
             }
             // Everything that helps sits under the thumb.
             Row(Modifier.fillMaxWidth().padding(14.dp, 4.dp, 14.dp, 10.dp), Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
@@ -227,7 +227,7 @@ private val Pairs = setOf(Kind.TEAM, Kind.TWINS, Kind.MAZE)
     LaunchedEffect(Unit) { if (!calm) launch { turn.animateTo(1f, tween(9000, easing = LinearEasing)) }; if (calm && first) feel.voice.say(words); if (!open) { delay(SHOW); open = true } }
     LaunchedEffect(open) { if (!open) return@LaunchedEffect; onShown()
         delay(450); for (i in 0 until stars) { feel.play("star", 1f + i * .12f); launch { pops[i].animateTo(1f, spring(.38f, 320f)) }; delay(260) }; count.animateTo(gain.toFloat(), tween(600)) }
-    val o = faces?.first ?: if (l.kind == Kind.TEAM && duo) Outfit() else save.outfit; val pal = faces?.second ?: Outfit(1 - o.hero, if (o.color == 1 - o.hero) o.hero else 1 - o.hero)
+    val o = faces?.first ?: save.outfit.both[if (l.kind == Kind.TEAM && duo) 0 else save.outfit.hero]; val pal = faces?.second ?: save.outfit.both[1 - o.hero]
     SkyBars("stage")
     Box(Modifier.fillMaxSize()) {
         Scene("stage", wash = Sun.copy(.3f))
@@ -244,7 +244,7 @@ private val Pairs = setOf(Kind.TEAM, Kind.TWINS, Kind.MAZE)
             Spacer(Modifier.weight(.35f))
             Row(verticalAlignment = Alignment.Bottom) { Hero(o.hero, Skins[o.color], Modifier.size(120.dp, 160.dp), Offset(.3f, -1f), Mood.HAPPY, o); if (duo || l.kind in Pairs) Hero(pal.hero, Skins[pal.color], Modifier.size(120.dp, 160.dp), Offset(-.3f, -1f), Mood.HAPPY, pal) }
         }
-        AnimatedVisibility(open, enter = slideInVertically(spring(.75f, 260f)) { it / 3 } + fadeIn(tween(220)), exit = fadeOut()) { Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(22.dp), Arrangement.spacedBy(12.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+        AnimatedVisibility(open, enter = slideInVertically(spring(.75f, 260f)) { it / 3 } + fadeIn(tween(220)), exit = fadeOut()) { Whole(Modifier.fillMaxSize().systemBarsPadding(), 22.dp, Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
             // New clothes to show need room: the two friends stand back a little, so that every button stays on the page.
             val far = if (fresh.isEmpty()) 1f else .74f
             Row(verticalAlignment = Alignment.Bottom) {

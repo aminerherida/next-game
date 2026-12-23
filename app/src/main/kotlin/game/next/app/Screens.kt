@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.*
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -25,8 +26,17 @@ import kotlinx.coroutines.*
 import next.engine.*
 import kotlin.math.*
 
-@Composable internal fun Page(place: String, content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize()) {
+/** A page seen in one look: when it is taller than the phone, everything on it gets smaller together until it fits. Below [least] it would be too small to read, and it scrolls. */
+@Composable internal fun Whole(m: Modifier, edge: Dp, gaps: Arrangement.Vertical, least: Float = .62f, side: Alignment.Horizontal = Alignment.CenterHorizontally, content: @Composable ColumnScope.() -> Unit) {
+    val d = LocalDensity.current; val roll = rememberScrollState(); var k by remember { mutableFloatStateOf(1f) }
+    LaunchedEffect(roll) { snapshotFlow { Triple(roll.maxValue, roll.viewportSize, k) }.collect { (over, seen, now) -> if (over in 1 until Int.MAX_VALUE && seen > 0 && now > least) k = max(least, now * min(.99f, seen / (seen + over).toFloat())) } }
+    CompositionLocalProvider(LocalDensity provides Density(d.density * k, d.fontScale)) { Column(m.verticalScroll(roll).padding(edge), gaps, side, content) }
+}
+
+/** [whole]: the page always fits on the phone, nobody has to scroll. */
+@Composable internal fun Page(place: String, whole: Boolean = false, content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize()) {
     SkyBars(place); Scene(place)
+    if (whole) Whole(Modifier.fillMaxSize().systemBarsPadding().widthIn(max = 620.dp).align(Alignment.TopCenter), 16.dp, Arrangement.spacedBy(14.dp), .72f, Alignment.Start, content) else
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).systemBarsPadding().padding(20.dp, 12.dp).widthIn(max = 620.dp).align(Alignment.TopCenter), Arrangement.spacedBy(16.dp), content = content)
 }
 
@@ -36,9 +46,8 @@ import kotlin.math.*
 
 /** The player's hero and the friend, never in the same colour. */
 @Composable fun Pair(save: Save, size: Dp, mood: Mood = Mood.CALM, poke: Int = 0) = Row {
-    val o = save.outfit; val other = 1 - o.hero
-    Hero(o.hero, Skins[o.color], Modifier.size(size, size * 1.35f), mood = mood, dress = o, poke = poke, tappable = true)
-    Hero(other, if (o.color == other) Skins[o.hero] else Skins[other], Modifier.size(size, size * 1.35f), mood = mood, poke = poke, tappable = true)
+    val two = save.outfit.both
+    for (o in listOf(two[save.outfit.hero], two[1 - save.outfit.hero])) Hero(o.hero, Skins[o.color], Modifier.size(size, size * 1.35f), mood = mood, dress = o, poke = poke, tappable = true)
 }
 
 private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20, 2, 10, 1, 1, 1, 0, 0, 0, 3), listOf(0, 8), emptyList())
@@ -57,7 +66,7 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
 /** The player chooses how the whole game looks. */
 @Composable fun StyleScreen(save: Save, pick: (String) -> Unit, done: () -> Unit) {
     SkyBars("land_0"); Scene("land_0")
-    Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(20.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+    Whole(Modifier.fillMaxSize().systemBarsPadding(), 20.dp, Arrangement.spacedBy(20.dp, Alignment.CenterVertically)) {
         Loud(tr("Pick your world"), 32, align = TextAlign.Center)
         ThemePick(Art.theme, pick, tall = 280.dp)
         Panel { Small(tr("You can switch worlds later in Settings."), Ink, Modifier.fillMaxWidth(), 17, align = TextAlign.Center) }
@@ -86,7 +95,7 @@ private val FirstLevel = Level("first", Kind.TWINS, 1, "", 4, 3, listOf(0, 0, 20
                         LaunchedEffect(s) { val w = withContext(Dispatchers.Default) { Walk.solve(FirstLevel, s)?.moves.orEmpty() }; way = w.takeWhile { it == w[0] } }
                         val aHelps = s[1] == 4
                         Loud(if (won) tr("That's the game!") else tr("Drag them home"), 30, align = TextAlign.Center)
-                        Panel { Small(when { won -> tr("Nobody gets home alone."); s[0] == 3 -> tr("Now bring Aha to the blue ring."); aHelps -> tr("The door is open. Run, Huh!"); else -> tr("Huh is stuck behind the door. Put Aha on the red plate.") }, Ink, Modifier.fillMaxWidth().height(52.dp), 18, align = TextAlign.Center) }
+                        Panel { Small(when { won -> tr("Nobody gets home alone."); s[0] == 3 -> tr("Now bring Aha home, to the ring marked !"); aHelps -> tr("The door is open. Run, Huh!"); else -> tr("Huh is stuck behind the door. Put Aha on the red plate.") }, Ink, Modifier.fillMaxWidth().height(52.dp), 18, align = TextAlign.Center) }
                         Board(Play(FirstLevel, s, !won, won = won, coach = true, trail = way, hint = way.firstOrNull()) { m -> way = emptyList(); Twins.apply(FirstLevel, s, m)?.let { s = it; feel.play("move"); true } ?: false }, Modifier.weight(1f).fillMaxWidth())
                         KeyText(if (won) tr("Next?!") else tr("Skip"), if (won) Aha else Paper, { step = 2 }, Modifier.fillMaxWidth(), if (won) 22 else 16)
                     }
@@ -130,8 +139,8 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
             // The heroes are the question mark and the exclamation mark of the name. The podium of the picture is a little below the middle.
             val o = save.outfit; val hw = wide * .36f; val hh = hw * 1.55f; val k = maxOf(full / 720f, (tall - 34.dp) / 1600f); val floor = (tall - 34.dp) / 2 + k * 104f
             Row(Modifier.align(Alignment.TopCenter).offset(y = floor - hh * .93f)) {
-                Hero(0, if (o.hero == 0) Skins[o.color] else if (o.color == 0) Aha else Huh, Modifier.size(hw, hh), dress = if (o.hero == 0) o else Outfit.Bare, poke = poke, tappable = true)
-                Hero(1, if (o.hero == 1) Skins[o.color] else if (o.color == 1) Huh else Aha, Modifier.offset(x = -hw * .14f).size(hw, hh), dress = if (o.hero == 1) o else Outfit.Bare, poke = poke, tappable = true)
+                Hero(0, Skins[o.hue(0)], Modifier.size(hw, hh), dress = o.both[0], poke = poke, tappable = true)
+                Hero(1, Skins[o.hue(1)], Modifier.offset(x = -hw * .14f).size(hw, hh), dress = o.both[1], poke = poke, tappable = true)
             }
             Column(Modifier.align(Alignment.BottomCenter).widthIn(max = 620.dp).padding(24.dp, 0.dp, 24.dp, 58.dp), Arrangement.spacedBy(12.dp)) {
                 val b by beat(1100)
@@ -225,9 +234,9 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
 }
 
 /** A game for two is always on two phones: each player holds one hero, and nobody can move the other one. */
-@Composable fun DuoScreen(g: Game, save: Save, go: (String) -> Unit, back: () -> Unit) = Page("land_0") {
+@Composable fun DuoScreen(g: Game, save: Save, go: (String) -> Unit, back: () -> Unit) = Page("land_0", true) {
     Head(tr("Duo"), back)
-    Row(Modifier.fillMaxWidth(), Arrangement.Center) { Hero(0, Huh, Modifier.size(150.dp, 210.dp), Offset(1f, 0f), tappable = true); Hero(1, Aha, Modifier.size(150.dp, 210.dp), Offset(-1f, 0f), tappable = true) }
+    Row(Modifier.fillMaxWidth(), Arrangement.Center) { save.outfit.both.forEachIndexed { q, o -> Hero(q, Skins[o.color], Modifier.size(150.dp, 210.dp), Offset(1f - 2 * q, 0f), dress = o, tappable = true) } }
     Panel { Big(tr("One phone each."), 23, Ink)
     Small(tr("Real puzzles for two, always at random. The one who invites is the question mark, the one who joins is the exclamation mark. Each of you moves only their own hero, and nobody gets home alone."), Ink, size = 18) }
     KeyText(tr("Invite a friend"), Huh, { go("room/host/-") }, Modifier.fillMaxWidth(), 24)
@@ -251,11 +260,17 @@ private val Styles = listOf(Style("Relaxed", 8, 11, 1, 0, 1), Style("Sunny", 11,
     Style("Always cold", 10, 9, 5, 5, 1, hat = 1, extra = 1), Style("Rain lover", 2, 8, 1, 4, 1), Style("City life", 13, 8, 1, 1, 2), Style("Student", 13, 15, 1, 7, 1),
     Style("Joker", 6, 3, 14, 0, 9, extra = 2), Style("Pop star", 14, 17, 11, 2, 10, glasses = 6), Style("Calm", 10, 10, 6, 3, 3, extra = 1))
 /** One drawer of the wardrobe: its name, what one can choose, the stars that open each choice, and the height the little pictures look at. */
-private class Part(val name: String, val names: List<String>, val need: List<Int>, val at: (Outfit) -> Int, val eye: Float? = null, val set: (Outfit, Int) -> Outfit)
+private class Part(val name: String, val names: List<String>, val need: List<Int>, val at: (Outfit) -> Int, val eye: Float? = null, val who: Int? = null, val set: (Outfit, Int) -> Outfit) {
+    /** The hero this drawer is about: the one with the clothes, except for the color of a given hero. */
+    fun face(o: Outfit) = o.both[who ?: o.hero]
+    /** Taps on something one already wears take it off. */
+    fun off(o: Outfit) = when (name) { "Who" -> o; "Full outfits" -> o.copy(shoes = 0, hair = 0, top = 0, coat = 0, low = 0, hat = 0, eyes = 0, wear = 0); else -> set(o, 0) }
+}
+private fun shades(who: Int, name: String) = Part(name, List(7) { "" }, listOf(0, 4, 10, 18, 28, 40, 55), { o -> o.hue(who).let { if (it < 2) 0 else it - 1 } }, who = who) { o, i -> o.paint(who, if (i == 0) 0 else i + 1) }
 private val Drawers = listOf(
-    Part("Who", listOf("Huh", "Aha"), listOf(0, 0), { it.hero }) { o, i -> o.copy(hero = i, color = if (o.color < 2) i else o.color) },
+    Part("Who", listOf("Huh", "Aha"), listOf(0, 0), { it.hero }) { o, i -> o.play(i) },
     // Orange belongs to Huh and blue to Aha: nobody ever wears the colour of the other one.
-    Part("Color", List(7) { "" }, listOf(0, 4, 10, 18, 28, 40, 55), { if (it.color < 2) 0 else it.color - 1 }) { o, i -> o.copy(color = if (i == 0) o.hero else i + 1) },
+    shades(0, "Color of ?"), shades(1, "Color of !"),
     Part("Hair", Hairs, listOf(0, 6, 14, 26, 50, 75, 105, 140, 3, 0, 17, 0, 32, 38, 46, 11, 12, 24, 9), { it.hair }, 1.4f) { o, i -> o.copy(hair = i) },
     Part("Hat", Hats, listOf(0, 3, 30, 8, 15, 45, 22, 60, 80, 100, 125, 150, 180, 210, 250, 300), { it.hat }, 1.55f) { o, i -> o.copy(hat = i) },
     Part("Eyes", Eyes, listOf(0, 0, 2, 0, 19, 0, 35, 50), { it.iris }, 1.3f) { o, i -> o.copy(iris = i, eyes = if (o.eyes == 2 || o.eyes == 6) 0 else o.eyes) },
@@ -266,21 +281,22 @@ private val Drawers = listOf(
     Part("Shoes", Shoes, listOf(0, 9, 24, 42, 70, 110, 170, 240, 0, 30, 15, 0, 55, 22, 35, 6), { it.shoes }, .25f) { o, i -> o.copy(shoes = i) },
     Part("Extras", Extras, listOf(0, 7, 16, 32, 55, 85, 130, 190), { it.wear }, .75f) { o, i -> o.copy(wear = i) })
 /** A style opens with the last of its pieces. */
-private fun need(o: Outfit) = Drawers.drop(2).maxOf { it.need[it.at(o)] }
+private fun need(o: Outfit) = Drawers.drop(3).maxOf { it.need[it.at(o)] }
 private val Parts = Styles.sortedBy { need(it.on(Outfit())) }.let { all -> listOf(Part("Full outfits", all.map { it.name }, all.map { need(it.on(Outfit())) }, { o -> all.indexOfFirst { it.on(o) == o } }) { o, i -> all[i].on(o) }) } + Drawers
 
-private val Colors = listOf("Its own color", "All green", "All pink", "All violet", "All red", "All turquoise", "All grey")
+private val Colors = listOf("Its own color", "All green", "Pink", "Purple", "Red", "Turquoise", "Grey")
 /** The name of a choice, clear even far from its drawer. */
-private fun Part.label(i: Int) = when (name) { "Who" -> names[i]; "Color" -> tr(Colors[i]); "Eyes" -> tr("{0} eyes", tr(names[i]).replaceFirstChar { it.lowercase() }); else -> tr(names[i]) }
+private fun Part.label(i: Int) = when (name) { "Who" -> names[i]; "Color of ?", "Color of !" -> tr(Colors[i]); "Eyes" -> tr("{0} eyes", tr(names[i]).replaceFirstChar { it.lowercase() }); else -> tr(names[i]) }
 
 /** What opens when the stars go from [a] to [b]: the part and the choice. */
-fun opened(a: Int, b: Int) = Parts.flatMapIndexed { p, x -> x.need.indices.filter { p > 0 && x.need[it] in a + 1..b }.map { p to it } }
+fun opened(a: Int, b: Int) = Parts.flatMapIndexed { p, x -> x.need.indices.filter { p > 0 && x.who == null && x.need[it] in a + 1..b }.map { p to it } }
 /** Something new to wear, right after the win that opened it. */
-@Composable fun Surprise(what: Pair<Int, Int>, o: Outfit, wear: (Outfit) -> Unit) { val (p, i) = what; val part = Parts[p]; val x = part.set(o, i); var on by remember { mutableStateOf(false) }
+@Composable fun Surprise(what: Pair<Int, Int>, o: Outfit, wear: (Outfit) -> Unit) { val (p, i) = what; val part = Parts[p]; val x = part.set(o, i); val on = part.at(o) == i; var before by remember { mutableStateOf(o) }
     Row(Modifier.fillMaxWidth().plate(Paper, 24.dp).padding(14.dp, 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Canvas(Modifier.size(62.dp, 76.dp)) { hero(x.hero, Skins[x.color], Offset(size.width / 2, size.height * .56f), size.width * .66f, dress = x, mood = Mood.HAPPY) }
         Column(Modifier.weight(1f)) { Small(tr("New for you!"), Ink, size = 14, bold = true); Big(part.label(i), 18, Ink, lines = 2) }
-        KeyText(tr(if (on) "Worn!" else "Put it on"), if (on) Mint else Sun, { on = true; wear(x) }, size = 14)
+        // On, then off again: what one wore before comes back, and the other surprise stays.
+        KeyText(tr(if (on) "Take it off" else "Put it on"), if (on) Mint else Sun, { if (!on) { before = o; wear(x) } else wear(part.set(o, part.at(before)).let { when (part.name) { "Tops" -> if (o.coat == 0) it.copy(coat = before.coat) else it.copy(coat = o.coat); "Bottoms" -> it.copy(top = before.top); "Eyes" -> it.copy(eyes = before.eyes); else -> it } }) }, size = 14)
     }
 }
 private class Badge(val name: String, val how: String, val now: Int, val goal: Int)
@@ -291,7 +307,7 @@ private class Badge(val name: String, val how: String, val now: Int, val goal: I
     Head(save.name.ifBlank { tr("Me") }, back) { Stars1(save.total) }
     Box(Modifier.fillMaxWidth().height(270.dp), Alignment.BottomCenter) {
         Canvas(Modifier.size(230.dp, 62.dp)) { drawOval(Ink.copy(.25f), Offset(0f, 10.dp.toPx()), Size(size.width, size.height - 10.dp.toPx())); drawOval(Paper, Offset(0f, 0f), Size(size.width, size.height - 12.dp.toPx())) }
-        Hero(o.hero, Skins[o.color], Modifier.size(200.dp, 280.dp).offset(y = (-6).dp), dress = o, poke = poke, tappable = true)
+        val f = Parts[tab].face(o); Hero(f.hero, Skins[f.color], Modifier.size(200.dp, 280.dp).offset(y = (-6).dp), dress = f, poke = poke, tappable = true)
         IconKey(Glyph.DICE, Violet, tr("Surprise me"), {
             // A style that is already open, with other hair and other eyes: whatever comes out goes together.
             fun any(p: Part, x: Outfit) = p.set(x, p.need.indices.filter { save.total >= p.need[it] && (p.name != "Hair" || it > 0) }.random())
@@ -299,7 +315,7 @@ private class Badge(val name: String, val how: String, val now: Int, val goal: I
         }, Modifier.align(Alignment.BottomEnd), size = 58.dp)
     }
     // The next thing to win is always in sight.
-    val coming = Drawers.flatMap { p -> p.need.mapIndexed { i, n -> Triple(p, i, n) } }.filter { it.third > save.total }.minByOrNull { it.third }
+    val coming = Drawers.filter { it.who == null }.flatMap { p -> p.need.mapIndexed { i, n -> Triple(p, i, n) } }.filter { it.third > save.total }.minByOrNull { it.third }
     coming?.let { (p, i, n) -> Panel { Small(tr(if (n - save.total == 1) "Next surprise in one star: {1}" else "Next surprise in {0} stars: {1}", n - save.total, p.label(i)), Ink, size = 16, bold = true) } }
     FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(7.dp), Arrangement.spacedBy(6.dp)) { Parts.forEachIndexed { i, p -> val c = if (tab == i) Ink else Paper; Toy(c, { tab = i; locked = null }, depth = 5.dp, radius = 16.dp) { Small(tr(p.name), c.ink, Modifier.padding(12.dp, 11.dp), 15, true) } } }
     val part = Parts[tab]; val need = part.need
@@ -307,12 +323,12 @@ private class Badge(val name: String, val how: String, val now: Int, val goal: I
     need.indices.sortedBy { need[it] }.chunked(wide).forEach { row -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
         row.forEach { i ->
             val x = part.set(o, i); val open = save.total >= need[i]; val label = if (part.name == "Eyes") tr(part.names[i]) else part.label(i)
-            Toy(if (part.at(o) == i) Sun else if (open) Paper else Sand.shade(.12f), { if (open) { g.dress(x); poke++; locked = null } else { feel.play("no"); locked = tr("{0} opens at {1} stars. You have {2}.", label, need[i], save.total) } }, Modifier.weight(1f).height(if (tab == 0) 160.dp else 112.dp), 7.dp, label = label) {
+            Toy(if (part.at(o) == i) Sun else if (open) Paper else Sand.shade(.12f), { if (open) { g.dress(if (part.at(o) == i) part.off(o) else x); poke++; locked = null } else { feel.play("no"); locked = tr("{0} opens at {1} stars. You have {2}.", label, need[i], save.total) } }, Modifier.weight(1f).height(if (tab == 0) 160.dp else 112.dp), 7.dp, label = label) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     // The clothes are read aside, so that the page opens at once and fills up; it never waits for them.
-                    val here by produceState(false, x, Art.theme) { withContext(Dispatchers.IO) { pieces(x).forEach { Art[it] } }; value = true }
+                    val here by produceState(false, x, Art.theme) { withContext(Dispatchers.IO) { pieces(part.face(x)).forEach { Art[it] } }; value = true }
                     val seen = Modifier.alpha(if (!here) 0f else if (open) 1f else .5f)
-                    if (part.eye == null) Canvas(seen.then(if (tab == 0) Modifier.size(84.dp, 118.dp) else Modifier.size(62.dp, 72.dp))) { if (!here) return@Canvas; val u = min(size.width * .64f, size.height * .5f); hero(x.hero, Skins[x.color], Offset(size.width / 2, size.height * .56f), u, dress = x) }
+                    if (part.eye == null) Canvas(seen.then(if (tab == 0) Modifier.size(84.dp, 118.dp) else Modifier.size(62.dp, 72.dp))) { if (!here) return@Canvas; val u = min(size.width * .64f, size.height * .5f); val f = part.face(x); hero(f.hero, Skins[f.color], Offset(size.width / 2, size.height * .56f), u, dress = f) }
                     // Closer to what one is choosing.
                     else Canvas(seen.size(74.dp, 74.dp).clip(RoundedCornerShape(16.dp))) { if (!here) return@Canvas; val u = size.width * .88f; hero(x.hero, Skins[x.color], Offset(size.width / 2, size.height / 2 + u * (part.eye * .95f - .72f)), u, dress = x) }
                     Small(if (open) label else tr("{0} stars", need[i]), Ink, size = 13, bold = true)
