@@ -29,7 +29,7 @@ class Social(private val cloud: Cloud, private val hidden: () -> Set<String>) {
             if (adult && cloud.get("people/$my/g") == "j") sweep(my, "j")
             fun at(k: String) = q("people/$my/$k")
             cloud.patch("", "{${at("n")}:${q(n)},${at("b")}:${q(Chat.clean(about, 160).orEmpty())},${at("k")}:${q(land)},${at("c")}:${q(card.encode())},${at("g")}:\"${if (adult) "a" else "j"}\"${if (adult) ",${q("grown/$my")}:true" else ""}${if (old) "" else ",${at("t")}:$now"}}"); world = if (adult) "a" else "j" } }
-    /** The picture in two sizes, both in base 64: a small one beside the posts, a bigger one for whoever taps on it. Nothing removes it. Only for adults: the young keep their drawn character. */
+    /** The picture in two sizes, both in base 64: a small one beside the posts, a bigger one for whoever taps on it. Nothing removes it. Seen only in our own world, and by our friends. */
     fun picture(small: String?, big: String?) = tried { val my = cloud.sign(); cloud.patch("", "{${q("people/$my/i")}:${small?.let(::q)},${q("faces/$my")}:${big?.let(::q)}}") }
     fun person(id: String): Person? = (cloud.get("people/${ok(id)}") as? Map<*, *>)?.let { m -> Person(id, Chat.clean(m["n"] as? String ?: "", 20).orEmpty(), Chat.clean(m["b"] as? String ?: "", 160).orEmpty(), m["k"] as? String ?: "", Card.decode(m["c"] as? String ?: ""), m["i"] as? String) }
     fun face(id: String): String? = cloud.get("faces/${ok(id)}") as? String

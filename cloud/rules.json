@@ -187,7 +187,7 @@
           ".validate": "newData.isString() && newData.val().length <= 90"
         },
         "i": {
-          ".validate": "newData.isString() && newData.val().length <= 6000 && newData.val().matches(/^[A-Za-z0-9+\\/=]+$/) && newData.parent().child('g').val() === 'a'"
+          ".validate": "newData.isString() && newData.val().length <= 6000 && newData.val().matches(/^[A-Za-z0-9+\\/=]+$/)"
         },
         "t": {
           ".validate": "newData.val() === now || newData.val() === data.val()"
@@ -204,7 +204,7 @@
       "$me": {
         ".read": "auth != null && (auth.uid === $me || !data.exists() || root.child('people').child(auth.uid).child('g').val() === root.child('people').child($me).child('g').val() || root.child('friends').child($me).child(auth.uid).exists())",
         ".write": "auth != null && auth.uid === $me",
-        ".validate": "newData.isString() && newData.val().length <= 40000 && newData.val().matches(/^[A-Za-z0-9+\\/=]+$/) && root.child('people').child($me).child('g').val() === 'a'"
+        ".validate": "newData.isString() && newData.val().length <= 40000 && newData.val().matches(/^[A-Za-z0-9+\\/=]+$/) && root.child('people').child($me).exists()"
       }
     },
     "posts": {

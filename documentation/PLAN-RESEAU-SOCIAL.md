@@ -23,12 +23,12 @@ Demandé par Amine le 23/12/2026. Travail sur la branche `social`, à fusionner 
 | Dessin des stickers | - | à faire |
 
 ## Ados et adultes
-Décidé par Amine : ouvert aux ados. Protections ajoutées par Claude, à lui confirmer :
+Décidé par Amine : ouvert aux ados. Protections :
 - **Deux espaces séparés, imposés par le serveur** : 13-17 ans et 18 ans et plus. On ne voit ni les pages, ni les publications, ni les réponses de l'autre espace. Rien avant 13 ans.
 - Un adulte ne peut pas redevenir ado, même en refaisant sa page. Un ado peut devenir adulte ; ses anciennes publications sont alors effacées.
-- Pas de vraie photo de profil chez les ados : ils gardent leur personnage.
+- Photo de profil pour tous, DÉCIDÉ par Amine le 23/12/2026. Celle d'un ado n'est visible que dans l'espace des ados et par ses amis.
 - Deux personnes d'âges différents peuvent rester amies par code (famille), car le code se donne en personne.
-- Vocal, vidéo et photos entre inconnus : fermés aux ados.
+- Vocal, vidéo et envoi de photos entre inconnus : fermés aux ados (proposé par Claude, pas encore confirmé par Amine ; rien de cela n'existe encore).
 - **Limite** : l'âge est déclaré, pas vérifié. Un adulte peut mentir, ou réinstaller le jeu. À traiter avant l'ouverture : signaux d'âge des stores, modération humaine, lois selon les pays (à faire vérifier).
 
 ## Choix techniques
@@ -39,7 +39,7 @@ Décidé par Amine : ouvert aux ados. Protections ajoutées par Claude, à lui c
 ## À décider ou à faire avant l'ouverture au public
 1. Âge : DÉCIDÉ par Amine le 23/12/2026, « ados aussi ». Voir « Ados et adultes ».
 2. Qui lit les signalements, et en combien de temps.
-3. Photos de profil visibles par des inconnus : contrôle automatique contre les photos sexuelles. Pas encore choisi.
+3. Photos de profil : contrôle automatique contre les photos sexuelles AVANT l'ouverture, obligatoire puisque les ados en ont aussi. Pas encore choisi.
 4. Base de données : Europe ou États-Unis (définitif).
 5. Mettre à jour PRIVACY, DATA-SAFETY et SECURITY.
 6. COSTS : mesurer le fil sur la vraie base (10 Go gratuits par mois, 100 personnes connectées en même temps).
