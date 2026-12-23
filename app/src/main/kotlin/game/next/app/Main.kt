@@ -174,9 +174,10 @@ class MainActivity : ComponentActivity() {
     LaunchedEffect(save.ready) { if (save.ready) withContext(Dispatchers.IO) { Art.warm(Art.theme) } }
     // A language or a theme asked by a test is waited for once; after that the player may change it.
     var set by remember { mutableStateOf(false) }
-    if (!set && (!save.ready || (theme != null && save.theme != theme) || (lang != null && save.lang != lang) || (name != null && save.name != name))) return
+    if (!set && (!save.ready || (theme != null && save.theme != theme) || (lang != null && save.lang != lang) || (name != null && save.name != name) || (look != null && save.outfit != Outfit.of(look.split(",").map { it.toInt() })))) return
     SideEffect { set = true }
-    CompositionLocalProvider(LocalFeel provides g.feel, LocalCalm provides (save.calm || still)) {
+    CompositionLocalProvider(LocalFeel provides g.feel, LocalCalm provides (save.calm || still),
+        LocalCast provides remember(save.outfit) { List(2) { if (it == save.outfit.hero) dressed(it + 1, save.outfit.list) else Outfit.Bare } }) {
         val nav = rememberNavController(); val start = remember { test ?: if (save.lang.isEmpty()) "language" else if (save.theme.isEmpty()) "style" else if (save.met) "home" else "hello" }
         val go: (String) -> Unit = { nav.navigate(it) { launchSingleTop = true } }
         val back: () -> Unit = { if (!nav.popBackStack()) nav.navigate("home") { popUpTo(0) } }

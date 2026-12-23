@@ -140,7 +140,9 @@ internal fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(lo
     BackHandler { leave() }
     // A line that is being written survives a level that changes.
     val link = rooms.link; val l = v.level; val words = remember { mutableStateOf(false) }; val text = rememberTextFieldState()
-    if (l != null && link != null) key(v.round) { RoomGame(g, save, link, v, l, words, text, leave) }
+    // Each player's clothes go to the hero that player has in this game.
+    if (l != null && link != null) CompositionLocalProvider(LocalCast provides remember(save.outfit, v.friend?.look, link.role) { List(2) { dressed(it + 1, if (it + 1 == link.role) save.outfit.list else v.friend?.look) } }) {
+        key(v.round) { RoomGame(g, save, link, v, l, words, text, leave) } }
     else if (invite) Inviting(rooms, save, v, leave) else Joining(rooms, save, v, leave)
 }
 

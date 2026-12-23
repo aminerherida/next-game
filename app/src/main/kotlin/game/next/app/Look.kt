@@ -165,6 +165,11 @@ data class Outfit(val hero: Int = 0, val color: Int = 0, val hat: Int = 0, val e
         /** Older versions kept four numbers. */
         fun of(o: List<Int>) = if (o.size < 4) Bare else Outfit(o[0], o[1], o[2], o[3], o.getOrElse(4) { 0 }, o.getOrElse(5) { 0 }) }
 }
+/** What Huh and Aha wear on the boards. They keep their own two colours there: the homes and the passages have the same ones. */
+val LocalCast = compositionLocalOf { listOf(Outfit.Bare, Outfit.Bare) }
+/** Everything was cut for Huh. Aha has a narrower head and stands straight: its clothes are taken in (width) or moved (in body units). */
+private val AhaHats = mapOf(1 to .88f, 4 to .94f, 11 to .92f, 12 to .79f, 13 to .86f, 14 to .86f, 16 to .9f, 17 to .82f, 18 to .86f, 20 to .84f, 21 to .76f, 22 to .9f)
+private val AhaWear = mapOf(1 to .9f, 7 to .88f)
 val Skins get() = listOf(Huh, Aha, Mint, Rose, Violet, Ruby, Teal, Ink.tint(.2f))
 val Hats = listOf("None", "Beanie", "Crown", "Party", "Cap", "Halo", "Antenna", "Top hat", "Cowboy", "Chef", "Wizard", "Bunny", "Headphones", "Flowers", "Viking", "Graduate")
 val Hairs = listOf("None", "Mohawk", "Curls", "Pigtails", "Bun", "Spikes", "Long hair", "Quiff")
@@ -183,12 +188,13 @@ fun DrawScope.hero(who: Int, c: Color, o: Offset, u: Float, look: Offset = Offse
         val from = p(side * .22f, .92f); val to = p(side * (.24f + .42f * hands), .92f + .42f * hands + side * wag * .1f)
         drawLine(dark, from, to, k * .13f, StrokeCap.Round); drawLine(c, from - Offset(k * .01f, k * .015f), to - Offset(k * .01f, k * .015f), k * .1f, StrokeCap.Round); bead(to, k * .125f * hands.coerceAtMost(1.15f), c)
     }
-    val box = p(-.65f, 2.15f); fun put(n: String, dx: Float = 0f) { Art.of(world, n)?.let { picture(it, box.x + dx, box.y, k * 1.3f, k * 2.2f) } }
+    val box = p(-.65f, 2.15f); fun put(n: String, dx: Float = 0f, w: Float = 1f) { Art.of(world, n)?.let { picture(it, box.x + dx + k * .65f * (1 - w), box.y, k * 1.3f * w, k * 2.2f) } }
+    val hw = if (who == 1) AhaHats[hat] ?: 1f else 1f; val ww = if (who == 1) AhaWear[dress.wear] ?: 1f else 1f; val wx = if (who == 1 && dress.wear in listOf(2, 3, 5, 7)) -.03f * k else 0f
     // The cape hangs behind, only its collar shows in front.
-    if (dress.wear == 3) put("wear_3"); if (hat == 21) put("hat_21", turn * k * .02f)
+    if (dress.wear == 3) put("wear_3"); if (hat == 21) put("hat_21", turn * k * .02f, hw)
     put("body_${who}_$skin")
-    if (dress.shoes > 0) put("shoe_${dress.shoes}"); if (dress.wear > 0) put(if (dress.wear == 3) "wear_13" else "wear_${dress.wear}")
-    if (hat > 0 && hat != 21) put("hat_$hat", turn * k * .02f)
+    if (dress.shoes > 0) put("shoe_${dress.shoes}"); if (dress.wear > 0) put(if (dress.wear == 3) "wear_13" else "wear_${dress.wear}", wx, ww)
+    if (hat > 0 && hat != 21) put("hat_$hat", turn * k * .02f, hw)
     val fx = turn * .07f; val er = k * .15f; val dx = .155f; val ez = 1.3f; val open = if (eyes == 5) .45f else 1f - blink
     for (side in listOf(-1, 1)) {
         val e = p(fx + side * dx * (1f - .14f * abs(turn)), ez)

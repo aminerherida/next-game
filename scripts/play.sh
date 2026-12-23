@@ -149,6 +149,9 @@ for r in language style hello home duo me settings journey; do open "$F --es rou
 open "$F --es route daily" 5; shot 50-fr-daily; adb shell input swipe 540 2000 540 500 500; sleep 2; shot 50-fr-daily-2
 # Every garment is worn once, on both heroes, in both worlds.
 i=0; for d in 0,0,1,1,1,1 1,1,5,2,2,2 0,2,9,3,3,3 1,3,14,4,4,4 0,4,17,5,5,5 1,5,20,6,6,6 0,6,22,7,7,7 1,0,12,0,3,7; do i=$((i+1)); open "--es lang fr --es theme $([ $((i%2)) = 0 ] && echo candy || echo clay) --es look $d --es route me" 5; shot 57-fr-look-$i; done
+# The same clothes in the middle of a game, on the hero one has chosen.
+i=0; for d in 0,0,10,1,3,2 1,1,12,2,7,1 0,0,21,6,4,5 1,1,14,3,5,6 0,0,11,7,6,3 1,1,18,4,1,4; do i=$((i+1)); open "--es lang fr --es theme $([ $((i%2)) = 0 ] && echo candy || echo clay) --es look $d --es route trip/team/$((i*3+4))" 5; shot 60-fr-dressed-$i; done
+open "$F --es look 1,2,2,1,3,7 --es route play/team-1-1/solo --ez auto true" 9; shot 60-fr-dressed-won; open "$F --es look 1,1,2,1,3,7 --es route me" 5
 for t in Coiffure Chapeau Yeux Habits Chaussures; do tapon $t; sleep 2; shot 57-fr-tab-$t; done
 open "$F --es look 0,0,0,0,0,0 --es route settings" 4; for i in 1 2 3; do adb shell input swipe 540 1900 540 700 500; sleep 2; shot 51-fr-settings-$i; done
 open "$F --es route duo" 4; adb shell input swipe 540 2000 540 500 500; sleep 2; shot 51-fr-duo-2

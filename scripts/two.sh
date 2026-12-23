@@ -35,15 +35,15 @@ wait_for() { for i in $(seq 1 $(($1*2))); do sleep .5; eval "$2" && return 0; do
 if [ $W = far ]; then
   # Through the server: the pretend Firebase of this machine, with the true rules.
   # "real" is the same game on the true server, with a build that knows it.
-  C="--es cloud 10.0.2.2"; [ $R = real ] && C=""; start $A "--es lang fr --es theme clay --es name Mina --es route room/host/- $C"; page $A "Ton code"; shot $A 85-two-invite
+  C="--es cloud 10.0.2.2"; [ $R = real ] && C=""; start $A "--es lang fr --es theme clay --es name Mina --es look 0,0,10,1,3,2 --es route room/host/- $C"; page $A "Ton code"; shot $A 85-two-invite
   K=$(grep -oE 'text="[A-HJ-NP-Z2-9]{3} [A-HJ-NP-Z2-9]{3}"' ui-$A.xml | head -1 | tr -d ' "' | cut -c6-); say "CODE $K"
-  start $B "--es lang fr --es theme candy --es name Sam --es route room/join/ZZZZZZ $C"; page $B "Personne n"; shot $B 85-two-wrong-code
-  start $B "--es lang fr --es theme candy --es name Sam --es route room/join/$K $C"
+  start $B "--es lang fr --es theme candy --es name Sam --es look 0,3,14,2,6,1 --es route room/join/ZZZZZZ $C"; page $B "Personne n"; shot $B 85-two-wrong-code
+  start $B "--es lang fr --es theme candy --es name Sam --es look 0,3,14,2,6,1 --es route room/join/$K $C"
 else
-  start $A "--es lang fr --es theme clay --es name Mina --es route room/host/-"; page $A "Ton code"; shot $A 85-two-invite
+  start $A "--es lang fr --es theme clay --es name Mina --es look 0,0,10,1,3,2 --es route room/host/-"; page $A "Ton code"; shot $A 85-two-invite
   adb -s $A forward tcp:47620 tcp:47620
-  start $B "--es lang fr --es theme candy --es name Sam --es route room/join/-"; page $B "Tape le code"; shot $B 85-two-join
-  start $B "--es lang fr --es theme candy --es name Sam --es route room/join/10.0.2.2:47620"
+  start $B "--es lang fr --es theme candy --es name Sam --es look 0,3,14,2,6,1 --es route room/join/-"; page $B "Tape le code"; shot $B 85-two-join
+  start $B "--es lang fr --es theme candy --es name Sam --es look 0,3,14,2,6,1 --es route room/join/10.0.2.2:47620"
 fi
 page $B "tu y es"; page $A "est là"; shot $B 86-two-in; shot $A 86-two-friend-here
 tapon $A "On joue"; wait_for 30 '[ -n "$(room $A)" ] && [ "$(room $A)" = "$(room $B)" ]'; sleep 3; shot $A 87-two-host-level; shot $B 87-two-guest-level
@@ -97,7 +97,7 @@ PB=$(where $B "Suivant ?!"); PA=$(where $A "Suivant ?!"); adb -s $B shell input 
 adb -s $A shell input keyevent 4; sleep 2; shot $A 89-two-leave; tapon $A Quitter; sleep 3; shot $B 89-two-left; shot $A 89-two-host-back
 if [ $W = near ]; then
   # The changing level: chosen when the friend is here, 90 seconds, then the same other level on both phones.
-  adb -s $A logcat -c; adb -s $B logcat -c; start $A "--es lang fr --es theme clay --es name Mina --es route room/host/-"; page $A "Ton code"; start $B "--es lang fr --es theme candy --es name Sam --es route room/join/10.0.2.2:47620"
+  adb -s $A logcat -c; adb -s $B logcat -c; start $A "--es lang fr --es theme clay --es name Mina --es look 0,0,10,1,3,2 --es route room/host/-"; page $A "Ton code"; start $B "--es lang fr --es theme candy --es name Sam --es look 0,3,14,2,6,1 --es route room/join/10.0.2.2:47620"
   page $A "est là"; shot $A 87-change-choice; tapon $A "Le niveau qui change"; wait_for 30 '[ -n "$(room $A)" ] && [ "$(room $A)" = "$(room $B)" ]' || bad "no changing game"; shot $A 87-change-host; shot $B 87-change-guest; C0=$(room $A); sleep 20; shot $B 87-change-clock
   wait_for 240 '[ "$(room $A | cut -d" " -f1)" = 1 ] && [ "$(room $A)" = "$(room $B)" ]' && say "CHANGED ON BOTH: $C0 / $(room $A)" || bad "the level did not change: $(room $A) / $(room $B)"; shot $A 87-changed-host; shot $B 87-changed-guest; sleep 4; shot $B 87-changed-after
 fi

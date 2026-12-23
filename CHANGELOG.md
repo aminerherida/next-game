@@ -1,5 +1,10 @@
 # Ce qui a changé
 
+## 0.12.0 (23 décembre 2026)
+- Les habits se voient pendant la partie, seul ou à deux : chapeaux, coiffures, lunettes, vêtements, chaussures.
+- À deux, chacun voit la tenue de l'autre. Si tu joues le bleu, ta tenue passe toute seule sur le bleu.
+- Chaque habit est ajusté au personnage bleu, qui a la tête plus étroite.
+
 ## 0.11.0 (23 décembre 2026)
 - Jouer à distance : un code de six lettres suffit, chacun chez soi, avec le Wi-Fi ou les données du téléphone. Le serveur est en Europe (Belgique).
 - « Mes amis » : code d'ami, demande, messages privés, inviter à jouer, bloquer, signaler, tout effacer.

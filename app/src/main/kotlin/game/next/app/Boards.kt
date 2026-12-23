@@ -120,7 +120,7 @@ private val Gates get() = listOf(Ruby, Mint, Violet, Rose, Sun)
     // Several steps can follow each other before the board is drawn again.
     val at = remember(l.id) { IntArray(2) }; at[0] = s[0]; at[1] = s[1]
     val crates = if (team) (2 until l.extra.size).filter { s[it] >= 0 }.map { i -> i to key(i) { animateOffsetAsState(Offset((s[i] % l.w).toFloat(), (s[i] / l.w).toFloat()), spring(.75f, 700f), label = "crate").value } } else emptyList()
-    val colors = listOf(Huh, Aha); var held by remember(l.id) { mutableStateOf(emptySet<Int>()) }
+    val colors = listOf(Huh, Aha); val cast = LocalCast.current; var held by remember(l.id) { mutableStateOf(emptySet<Int>()) }
     val lives = List(2) { life(it, it in held && !p.won) }
     fun middle(i: Int) = Offset((s[i] % l.w + .5f) * c, (s[i] / l.w + .5f) * c)
     Canvas(Modifier.fillMaxSize().tray(Art.look.frame, floor = Sand.shade(.16f)).semantics { contentDescription = tr("Board. Drag Huh or Aha.") }
@@ -164,7 +164,7 @@ private val Gates get() = listOf(Ruby, Mint, Violet, Rose, Sun)
             for (i in 0..1) if ((pos[i].y + .5f).toInt() == row) { val gap = pos[1 - i] - pos[i]
                 val v = lives[i]; val at = Offset((pos[i].x + .5f) * c, (pos[i].y + .08f) * c)
                 rotate(v.turn.value * 5f + v.wag.value * v.hands.value * 4f, at + Offset(0f, c * .55f)) { hero(i, colors[i], at, c * .8f, if (v.away) v.idle else if (gap.getDistance() > 0) gap / gap.getDistance() else gap, v.blink.value,
-                    mood = if (p.won) Mood.HAPPY else Mood.CALM, hop = if (p.won) b else v.hands.value * .45f, turn = v.turn.value, hands = if (p.won) 1f else v.hands.value, wag = if (p.won) b * 2 - 1 else v.wag.value) } }
+                    mood = if (p.won) Mood.HAPPY else Mood.CALM, dress = cast[i], hop = if (p.won) b else v.hands.value * .45f, turn = v.turn.value, hands = if (p.won) 1f else v.hands.value, wag = if (p.won) b * 2 - 1 else v.wag.value) } }
         }
         // The way to walk now, up to the place where this one has to wait.
         if (p.trail.size > 1 && !p.coach) { var q = Offset((s[p.trail[0].a] % l.w + .5f) * c, (s[p.trail[0].a] / l.w + .5f) * c)
