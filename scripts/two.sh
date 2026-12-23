@@ -23,7 +23,7 @@ PY
 ); if [ -n "$at" ]; then adb -s $1 shell input tap $at; else bad "$1 has no button $2"; fi; }
 # What a phone believes now: round, level, on or off, hints, board.
 room() { adb -s $1 logcat -d -s NEXT:I | grep -o "ROOM .*" | tail -1 | tr -d '\r' | cut -d' ' -f3-; }
-wait_for() { for i in $(seq 1 $1); do sleep 1; eval "$2" && return 0; done; return 1; }
+wait_for() { for i in $(seq 1 $(($1*2))); do sleep .5; eval "$2" && return 0; done; return 1; }
 if [ $W = far ]; then
   # Through the server: the pretend Firebase of this machine, with the true rules.
   C="--es cloud 10.0.2.2"; start $A "--es lang fr --es theme clay --es name Mina --es route room/host/- $C"; page $A "Ton code"; shot $A 85-two-invite
@@ -51,7 +51,10 @@ PY
 D=($A $B)
 play() { # level, first step, last step
   look $A; look $B; python3 steps.py $1 > steps.txt || bad "no board on the screen"; sed -n "$2,$3p" steps.txt > now.txt
-  while read -r who x0 y0 x1 y1; do adb -s ${D[$who]} shell input swipe $x0 $y0 $x1 $y1 250 </dev/null; sleep .35; done < now.txt; sleep 1; }
+  # One step at a time, as two friends who talk: the next finger waits until both phones have seen the last move.
+  local n=$(($2-1)) s t ok; while read -r who x0 y0 x1 y1; do n=$((n+1)); s=$(room $A </dev/null); ok=
+    for t in 1 2; do adb -s ${D[$who]} shell input swipe $x0 $y0 $x1 $y1 250 </dev/null; wait_for 8 '[ "$(room $A </dev/null)" != "$s" ] && [ "$(room $A </dev/null)" = "$(room $B </dev/null)" ]' && { ok=1; break; }; echo "step $n tried again: $s / $(room $A </dev/null) / $(room $B </dev/null)" >> out/ui.log; [ "$(room $A </dev/null)" = "$s" ] || break; done
+    [ -n "$ok" ] || { bad "step $n of hero $who did nothing: $s / $(room $A </dev/null) / $(room $B </dev/null)"; return; }; done < now.txt; sleep 1; }
 L=$(room $A | cut -d' ' -f2); N=$(python3 -c "print([x for x in open('app/src/main/assets/multi.txt',encoding='utf8') if x.startswith('$L|')][0].split('|')[8].count(':'))"); say "LEVEL $L, $N steps"
 # Nobody can move the friend's hero: the first step is tried on the wrong phone.
 S0=$(room $A); look $A; look $B; python3 steps.py $L > steps.txt; read -r who x0 y0 x1 y1 < steps.txt; adb -s ${D[$((1-who))]} shell input swipe $x0 $y0 $x1 $y1 250; sleep 2; shot ${D[$((1-who))]} 88-two-not-yours
