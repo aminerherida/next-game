@@ -97,9 +97,9 @@ adb -s $A shell input keyevent 4; sleep 2; shot $A 89-two-leave; tapon $A Quitte
 if [ $W = far ]; then
   # Friends: a code, a yes, private messages, and an invitation that opens a game.
   noted() { adb -s $1 logcat -d -s NEXT:I | grep -q "NOTE theirs $2"; }
-  for w in "$A clay Mina" "$B candy Sam"; do set -- $w; start $1 "--es lang fr --es theme $2 --es name $3 --es route friends $C"; page $1 "Avant de commencer"; shot $1 80-friends-rules-$3; adb -s $1 shell input swipe 540 1800 540 700 300; sleep 1; tapon $1 "D'accord"; page $1 "Pas encore d'amis"; shot $1 80-friends-empty-$3; done
+  for w in "$A clay Mina" "$B candy Sam"; do set -- $w; start $1 "--es lang fr --es theme $2 --es name $3 --es route friends $C"; page $1 "Avant de commencer"; shot $1 80-friends-rules-$3; tapon $1 "D'accord"; page $1 "Pas encore d'amis"; shot $1 80-friends-empty-$3; done
   look $A; K=$(grep -oE 'text="[A-HJ-NP-Z2-9]{4} [A-HJ-NP-Z2-9]{4}"' ui-$A.xml | head -1 | tr -d ' "' | cut -c6-); say "FRIEND CODE $K"
-  adb -s $B shell input swipe 540 1800 540 900 300; sleep 1; type_in $B "Code de ton ami" "$K" 81-friends-typing; adb -s $B shell input keyevent 66; page $B "demandé"; shot $B 81-friends-asked
+  type_in $B "Code de ton ami" "$K" 81-friends-typing; adb -s $B shell input keyevent 66; page $B "demandé"; shot $B 81-friends-asked
   page $A "veut devenir ton ami"; shot $A 81-friends-wish; tapon $A Accepter; page $A "inviter à jouer"; page $B "inviter à jouer"; shot $A 82-friends-list; shot $B 82-friends-list-b; say "FRIENDS ON BOTH PHONES"
   tapon $A Sam; page $A "Dis bonjour"; shot $A 83-talk-empty; type_in $A "Écris un message" Coucou 83-talk-typing; tapon $A Envoyer; page $B "Nouveau message"; shot $B 83-friends-news; tapon $B Mina; page $B Coucou; type_in $B "Écris un message" Salut 83-talk-b; tapon $B Envoyer; wait_for 10 "noted $A Salut" && noted $B Coucou && say "PRIVATE MESSAGES BOTH WAYS" || bad "private messages"
   adb -s $A shell input keyevent 4; adb -s $B shell input keyevent 4; sleep 2; shot $A 84-talk; tapon $A "Inviter à jouer"; page $A "Ton code"; page $B "invite à jouer"; shot $B 84-talk-invited; tapon $B Rejoindre; page $B "tu y es"; page $A "est là"; shot $A 84-invite-worked && say "THE INVITATION OPENS A GAME"
