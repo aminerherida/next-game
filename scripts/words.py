@@ -13,7 +13,7 @@ for f in glob.glob(A + '*.kt'):
     for m in re.finditer(r'Badge\(' + S + ', ' + S, t): need |= set(m.groups())
     for m in re.finditer(r'(?:Problem\.\w+ ->|rooms\.\w+\)|else|(?:true|false) to) ' + S, t): need.update([m[1]] if ' ' in m[1] else [])
     if f.endswith('Circle.kt'):
-        for m in re.finditer(r'(?:Reply\.\w+ ->|"(?:report|block|drop)" ->|said = |fault = |\) else)\s*' + S, t): need.update([m[1]] if ' ' in m[1] else [])
+        for m in re.finditer(r'(?:Reply\.\w+ ->|"(?:report|block|drop|clear)" ->|said = |fault = |\) else)\s*' + S, t): need.update([m[1]] if ' ' in m[1] else [])
         for m in re.finditer(r'for \(t in listOf\((.*?)\)\) Small', t): need |= set(re.findall(S, m[1]))
     for m in re.finditer(r'Triple\(' + S + ', ' + S, t): need |= set(m.groups())
     for m in re.finditer(r'Kind\.\w+ -> ' + S, t): need.add(m[1])

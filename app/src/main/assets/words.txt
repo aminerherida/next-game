@@ -699,7 +699,7 @@ Give your code only to people you know.|Donne ton code seulement à des gens que
 Be kind. No insults, no threats, nothing that is not for children.|Sois sympa. Pas d'insultes, pas de menaces, rien qui ne soit pas pour les enfants.|Sé amable. Sin insultos, sin amenazas, nada que no sea para niños.
 Never write your full name, your address or a password.|N'écris jamais ton nom complet, ton adresse ou un mot de passe.|Nunca escribas tu nombre completo, tu dirección ni una contraseña.
 You can block or report anybody, at any time.|Tu peux bloquer ou signaler quelqu'un à tout moment.|Puedes bloquear o denunciar a alguien en cualquier momento.
-Your friends see your nickname and your character. Messages go through our server and are erased when you stop being friends.|Tes amis voient ton surnom et ton personnage. Les messages passent par notre serveur et sont effacés quand vous n'êtes plus amis.|Tus amigos ven tu apodo y tu personaje. Los mensajes pasan por nuestro servidor y se borran cuando dejáis de ser amigos.
+Your friends see your nickname and your character. Messages go through our server and stay there until you both erase them.|Tes amis voient ton surnom et ton personnage. Les messages passent par notre serveur et y restent jusqu'à ce que vous les effaciez tous les deux.|Tus amigos ven tu apodo y tu personaje. Los mensajes pasan por nuestro servidor y se quedan allí hasta que los dos los borréis.
 Under 13, ask a parent first.|Moins de 13 ans ? Demande d'abord à un parent.|¿Menos de 13 años? Pregunta antes a tus padres.
 I agree|D'accord|De acuerdo
 Your friend code|Ton code d'ami|Tu código de amigo
@@ -722,7 +722,7 @@ That is your own code. Give it to a friend!|C'est ton propre code. Donne-le à u
 I cannot reach the server. Check your connection.|Je n'arrive pas à joindre le serveur. Vérifie ta connexion.|No consigo llegar al servidor. Comprueba tu conexión.
 Erase everything online|Effacer tout ce qui est en ligne|Borrar todo lo que está en línea
 Erase everything online?|Tout effacer en ligne ?|¿Borrar todo en línea?
-Your code, your friends and your messages leave the server for good. Your levels and stars stay on this phone.|Ton code, tes amis et tes messages quittent le serveur pour toujours. Tes niveaux et tes étoiles restent sur ce téléphone.|Tu código, tus amigos y tus mensajes salen del servidor para siempre. Tus niveles y estrellas se quedan en este móvil.
+Your code and your friends leave the server for good. A message leaves it once your friend has erased it too. Your levels and stars stay on this phone.|Ton code et tes amis quittent le serveur pour toujours. Un message le quitte quand ton ami l'a effacé aussi. Tes niveaux et tes étoiles restent sur ce téléphone.|Tu código y tus amigos salen del servidor para siempre. Un mensaje sale cuando tu amigo también lo ha borrado. Tus niveles y estrellas se quedan en este móvil.
 Erase|Effacer|Borrar
 This message did not leave. Try again.|Ce message n'est pas parti. Réessaie.|Este mensaje no salió. Inténtalo otra vez.
 Friendship|Cet ami|Este amigo
@@ -733,10 +733,10 @@ You invited {0} to play.|Tu as invité {0} à jouer.|Has invitado a {0} a jugar.
 This invitation is over.|Cette invitation est terminée.|Esta invitación ha terminado.
 Invite to play|Inviter à jouer|Invitar a jugar
 Send your last messages with {0} to the makers of the game?|Envoyer tes derniers messages avec {0} aux créateurs du jeu ?|¿Enviar tus últimos mensajes con {0} a los creadores del juego?
-{0} will never be able to write to you again, and your messages are erased.|{0} ne pourra plus jamais t'écrire, et vos messages sont effacés.|{0} no podrá volver a escribirte y vuestros mensajes se borran.
-You will no longer be friends, and your messages are erased on both phones.|Vous ne serez plus amis, et vos messages sont effacés sur les deux téléphones.|Ya no seréis amigos y vuestros mensajes se borran en los dos móviles.
+{0} will never be able to write to you or invite you again. Your messages stay here, in case you need them.|{0} ne pourra plus jamais t'écrire ni t'inviter. Vos messages restent ici, au cas où tu en aurais besoin.|{0} no podrá volver a escribirte ni a invitarte. Vuestros mensajes se quedan aquí, por si los necesitas.
+You will no longer be friends. Your messages stay here until you erase them.|Vous ne serez plus amis. Vos messages restent ici jusqu'à ce que tu les effaces.|Ya no seréis amigos. Vuestros mensajes se quedan aquí hasta que los borres.
 Sent. Thank you for telling us.|C'est envoyé. Merci de nous prévenir.|Enviado. Gracias por avisarnos.
-Is something wrong with {0}?|Un problème avec {0} ?|¿Algún problema con {0}?
+What do you want to do with {0}?|Que veux-tu faire avec {0} ?|¿Qué quieres hacer con {0}?
 Report|Signaler|Denunciar
 Block|Bloquer|Bloquear
 Remove from friends|Retirer de mes amis|Quitar de mis amigos
@@ -744,3 +744,13 @@ Yes|Oui|Sí
 Next surprise in one star: {1}|Prochaine surprise dans une étoile : {1}|Próxima sorpresa en una estrella: {1}
 Start a streak|Commence une série|Empieza una racha
 One pipe is still dry, and the water has no way out. Turn one of the blue pipes.|Il reste un tuyau sec, et l'eau ne peut plus avancer. Tourne un des tuyaux bleu clair.|Queda un tubo seco y el agua no puede avanzar. Gira uno de los tubos celestes.
+These messages disappear for you only. {0} keeps a copy.|Ces messages disparaissent seulement pour toi. {0} garde sa copie.|Estos mensajes desaparecen solo para ti. {0} conserva su copia.
+You blocked {0}. Your messages stay here for you.|Tu as bloqué {0}. Vos messages restent ici pour toi.|Has bloqueado a {0}. Vuestros mensajes se quedan aquí para ti.
+Old conversations|Anciennes conversations|Conversaciones antiguas
+Blocked|Personne bloquée|Persona bloqueada
+Unblock|Débloquer|Desbloquear
+Stop the messages|Couper les messages|Silenciar los mensajes
+Allow the messages|Réactiver les messages|Permitir los mensajes
+Stop the invitations|Couper les invitations|Silenciar las invitaciones
+Allow the invitations|Réactiver les invitations|Permitir las invitaciones
+Erase the messages|Effacer les messages|Borrar los mensajes

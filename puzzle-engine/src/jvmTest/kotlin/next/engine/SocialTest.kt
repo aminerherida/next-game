@@ -1,0 +1,38 @@
+package next.engine
+
+import java.lang.Thread as Worker
+import kotlin.test.*
+
+/** Pages, posts, answers and hearts against the real rules on the pretend server. Without that server these tests prove nothing, and say so. */
+class SocialTest {
+    private val site = System.getenv("NEXT_CLOUD")?.let { Site("test", "http://$it:9000", "http://$it:9099/", "demo-next-default-rtdb") }
+    private fun with(f: (Site) -> Unit) { if (site == null) println("SOCIAL TEST SKIPPED: no server") else { f(site); println("SOCIAL TEST DONE") } }
+    private fun no(what: String, f: () -> Unit) { try { f() } catch (e: Denied) { return }; fail("allowed: $what") }
+    private val t = "{\".sv\":\"timestamp\"}"
+    private class One(s: Site, name: String, land: String) { val hidden = HashSet<String>(); val cloud = Cloud(s); val x = Social(cloud) { hidden }; val id: String; init { assertTrue(x.save(name, "I like cats", land, Card(name, listOf(1, 2)))); id = cloud.uid } }
+
+    @Test fun aPageForEverybody() = with { s -> val a = One(s, "Mina", "MA"); val b = One(s, "Sam", "FR"); val p = b.x.person(a.id)!!; assertEquals(listOf("Mina", "I like cats", "MA", "Mina"), listOf(p.name, p.about, p.land, p.card.name)); assertNull(p.thumb)
+        assertTrue(a.x.picture("QUJD", "QUJDREVG")); assertEquals("QUJD", b.x.person(a.id)!!.thumb); assertEquals("QUJDREVG", b.x.face(a.id)); assertTrue(a.x.save("Mina 2", "", "FR", Card("Mina", listOf(1, 2)))); assertEquals("QUJD", b.x.person(a.id)!!.thumb); assertEquals("FR", b.x.person(a.id)!!.land)
+        assertTrue(a.x.picture(null, null)); assertNull(b.x.face(a.id)); assertFalse(a.x.save(" ", "", "MA", Card("", listOf()))); assertFalse(a.x.save("Mina", "", "maroc", Card("", listOf())))
+        no("a page for another") { b.cloud.put("people/${a.id}/n", "\"Eve\"") }; no("the face of another") { b.cloud.put("faces/${a.id}", "\"QUJD\"") }; no("a picture too big") { b.cloud.put("faces/${b.id}", "\"${"A".repeat(40004)}\"") }; no("not a picture") { b.cloud.put("faces/${b.id}", "\"<script>\"") }; no("everybody at once") { b.cloud.get("people") } }
+
+    @Test fun postsAnswersAndHearts() = with { s -> val a = One(s, "Mina", "TN"); val b = One(s, "Sam", "SN"); val one = a.x.publish("Salam \uD83D\uDE00", 3)!!; val two = b.x.publish("", 12)!!; assertNull(a.x.publish("too fast")); assertNull(b.x.publish("  "))
+        val w = b.x.world(); assertEquals(listOf(two, one), w.map { it.id }.filter { it == one || it == two }); val p = w.first { it.id == one }; assertEquals("Salam \uD83D\uDE00", p.text); assertEquals(3, p.sticker); assertEquals("TN", p.land); assertEquals(a.id, p.who); assertTrue(p.at > 0)
+        assertEquals(listOf(one), b.x.land("TN").map { it.id }); assertEquals(listOf(two), a.x.of(b.id).map { it.id }); assertEquals(listOf(two, one), a.x.of(listOf(a.id, b.id)).map { it.id }); assertTrue(b.x.world(one).none { it.id >= one })
+        assertTrue(b.x.answer(one, "Labas!")); assertFalse(b.x.answer(one, "too fast")); assertEquals("Labas!", a.x.answers(one).single().text); assertTrue(b.x.heart(one, true)); assertTrue(b.x.heart(one, true)); assertEquals(1 to false, a.x.hearts(one)); assertEquals(1 to true, b.x.hearts(one)); assertTrue(b.x.heart(one, false)); assertEquals(0, a.x.hearts(one).first)
+        a.hidden += b.id; assertTrue(a.x.world().none { it.who == b.id }); assertTrue(a.x.answers(one).isEmpty()); a.hidden.clear()
+        // Somebody we blocked cannot answer us any more.
+        a.cloud.put("ties/${a.id}/${b.id}/b", t); Worker.sleep(3100); assertFalse(b.x.answer(one, "rude")); a.cloud.delete("ties/${a.id}/${b.id}/b"); assertTrue(b.x.answer(one, "sorry"))
+        assertTrue(b.x.report(p)); no("reading what was reported") { a.cloud.get("flags/$one") }
+        assertFalse(b.x.erase(one)); assertTrue(a.x.erase(one)); assertTrue(b.x.world().none { it.id == one }); assertTrue(b.x.answers(one).isEmpty()) }
+
+    @Test fun cheatsArePosted() = with { s -> val a = One(s, "Mina", "DZ"); val e = One(s, "Eve", "DZ"); val id = a.x.publish("mine")!!
+        fun post(who: String = e.id, k: String = "DZ", x: String = "\"hi\"", at: String = t, id: String = System.currentTimeMillis().toString() + "ABCD", more: String = "") { e.cloud.patch("", "{\"posts/$id\":{\"f\":\"$who\",\"t\":$at,\"k\":\"$k\",\"x\":$x$more},\"pace/${e.id}/p\":$t}") }
+        no("in the name of another") { post(who = a.id) }; no("another country") { post(k = "FR") }; no("a novel") { post(x = "\"${"a".repeat(281)}\"") }; no("a false hour") { post(at = "5") }; no("always on top") { post(id = "9999999999999ABCD") }; no("in the past") { post(id = "1000000000000ABCD") }; no("a sticker that is not one") { post(more = ",\"s\":1.5") }; no("a hidden part") { post(more = ",\"z\":1") }
+        no("changing a post") { post(id = id) }; no("without the clock") { e.cloud.put("posts/${System.currentTimeMillis()}ABCD", "{\"f\":\"${e.id}\",\"t\":$t,\"k\":\"DZ\",\"x\":\"hi\"}") }; no("every post at once") { e.cloud.get("posts") }; no("a thousand posts") { e.cloud.get("posts", "&orderBy=%22%24key%22&limitToLast=1000") }; no("a heart for another") { e.cloud.put("hearts/$id/${a.id}", "true") }; no("an answer to nothing") { e.cloud.patch("", "{\"answers/1000000000000ABCD/${System.currentTimeMillis()}ABCD\":{\"f\":\"${e.id}\",\"t\":$t,\"x\":\"hi\"},\"pace/${e.id}/a\":$t}") }
+        post(); no("two posts at once") { post(id = System.currentTimeMillis().toString() + "ABCE") }
+        val new = Social(Cloud(s)) { emptySet() }; assertNull(new.publish("no page yet")) }
+
+    @Test fun leavingTakesEverythingAway() = with { s -> val a = One(s, "Mina", "BE"); val b = One(s, "Sam", "CH"); val one = a.x.publish("bye")!!; val two = b.x.publish("stay")!!; assertTrue(a.x.answer(two, "me too")); assertTrue(a.x.heart(two, true)); assertTrue(a.x.picture("QUJD", "QUJD"))
+        assertTrue(a.x.forget()); assertNull(b.x.person(a.id)); assertNull(b.x.face(a.id)); assertTrue(b.x.of(a.id).isEmpty()); assertTrue(b.x.answers(two).isEmpty()); assertEquals(0, b.x.hearts(two).first); assertEquals(listOf(two), b.x.of(b.id).map { it.id }); assertNotEquals(one, two) }
+}

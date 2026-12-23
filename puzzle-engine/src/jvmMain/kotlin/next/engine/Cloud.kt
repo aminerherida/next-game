@@ -35,12 +35,14 @@ internal object Json {
 /** Speaks to the rooms in plain web requests. A phone gets a number without a name; [saved] keeps it between two games. */
 class Cloud(private val site: Site, saved: String? = null, private val keep: (String) -> Unit = {}) {
     private var refresh = saved; private var token = ""; private var until = 0L; var uid = ""; private set
+    /** The clock of the server, as well as we know it: a phone may be hours wrong. */
+    @Volatile private var skew = 0L; internal fun time() = System.currentTimeMillis() + skew
     private fun ask(url: String, how: String, body: String?, type: String = "application/json"): String {
         val c = URL(url).openConnection() as HttpURLConnection
         try {
             c.connectTimeout = 6000; c.readTimeout = 8000; c.requestMethod = if (how == "PATCH") "POST" else how; if (how == "PATCH") c.setRequestProperty("X-HTTP-Method-Override", "PATCH")
             if (body != null) { c.doOutput = true; c.setRequestProperty("Content-Type", type); c.outputStream.use { it.write(body.toByteArray()) } }
-            val n = c.responseCode; val t = (if (n < 400) c.inputStream else c.errorStream)?.use { it.readBytes().decodeToString() }.orEmpty()
+            val n = c.responseCode; c.date.let { if (it > 0 && it - time() !in -2000L..2000L) skew = it - System.currentTimeMillis() }; val t = (if (n < 400) c.inputStream else c.errorStream)?.use { it.readBytes().decodeToString() }.orEmpty()
             if (n == 400 || n == 401 || n == 403) throw Denied("$n $t"); if (n >= 400) throw IOException("$n"); return t
         } finally { if (c.getHeaderFieldInt("Content-Length", 0) < 0) c.disconnect() }
     }
@@ -56,7 +58,7 @@ class Cloud(private val site: Site, saved: String? = null, private val keep: (St
     }
     fun sign(): String { fresh(); return uid }
     internal fun at(path: String) = "${site.db}/$path.json?auth=${fresh()}" + (if (site.ns.isEmpty()) "" else "&ns=${site.ns}")
-    fun get(path: String): Any? = ask(at(path), "GET", null).let { if (it.isBlank()) null else Json.read(it) }
+    fun get(path: String, query: String = ""): Any? = ask(at(path) + query, "GET", null).let { if (it.isBlank()) null else Json.read(it) }
     fun put(path: String, json: String) { ask(at(path) + "&print=silent", "PUT", json) }
     fun patch(path: String, json: String) { ask(at(path) + "&print=silent", "PATCH", json) }
     fun delete(path: String) { ask(at(path) + "&print=silent", "DELETE", null) }

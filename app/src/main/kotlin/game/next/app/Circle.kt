@@ -44,7 +44,7 @@ private fun Card.title() = name.ifBlank { "NEXT?!" }
             Head(tr("My friends"), back)
             if (!r.open) Panel { Small(tr("Friends from far away need our online server, which is not open yet."), Ink, size = 17) }
             else if (!r.agreed) {
-                Panel { Big(tr("Before you start"), 22, Ink); for (t in listOf("Give your code only to people you know.", "Be kind. No insults, no threats, nothing that is not for children.", "Never write your full name, your address or a password.", "You can block or report anybody, at any time.", "Your friends see your nickname and your character. Messages go through our server and are erased when you stop being friends.", "Under 13, ask a parent first.")) Small("•  " + tr(t), Ink, size = 17) }
+                Panel { Big(tr("Before you start"), 22, Ink); for (t in listOf("Give your code only to people you know.", "Be kind. No insults, no threats, nothing that is not for children.", "Never write your full name, your address or a password.", "You can block or report anybody, at any time.", "Your friends see your nickname and your character. Messages go through our server and stay there until you both erase them.", "Under 13, ask a parent first.")) Small("•  " + tr(t), Ink, size = 17) }
                 KeyText(tr("I agree"), Huh, { r.agree() }, Modifier.fillMaxWidth(), 22)
             } else {
                 Panel { Small(tr("Your friend code"), Ink, Modifier.fillMaxWidth(), 16, true, TextAlign.Center); Big(all.code?.let(::four) ?: "...", 36, Huh.shade(.12f), Modifier.fillMaxWidth(), TextAlign.Center, 1)
@@ -54,6 +54,8 @@ private fun Card.title() = name.ifBlank { "NEXT?!" }
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) { KeyText(tr("Accept"), Mint, { r.friends.accept(w.id); feel.play("open") }, Modifier.weight(1f), 17); KeyText(tr("No thanks"), Paper, { r.friends.refuse(w.id) }, Modifier.weight(1f), 17) } }
                 for (p in all.pals) { val news = r.news(p); Toy(if (news) Sun else Paper, { go("talk/${p.id}") }, Modifier.fillMaxWidth(), 8.dp, 24.dp, label = p.card.title()) { Row(Modifier.fillMaxWidth().padding(16.dp, 10.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Face(p.card, Modifier.size(52.dp, 72.dp)); Column(Modifier.weight(1f)) { Big(p.card.title(), 20, Ink, lines = 1); Small(tr(if (news) "New message" else "Write or invite to play"), Ink, size = 15, bold = news) }; Canvas(Modifier.size(26.dp)) { glyph(Glyph.RIGHT, Ink) } } } }
                 if (all.ready && all.pals.isEmpty() && all.wishes.isEmpty()) Panel { Small(tr("No friends yet. Send your code, or type the code of a friend."), Ink, Modifier.fillMaxWidth(), 17, align = TextAlign.Center) }
+                if (all.past.isNotEmpty()) { Small(tr("Old conversations"), Ink, Modifier.fillMaxWidth(), 17, true, TextAlign.Center)
+                    for (p in all.past) { val k = p.card!!; Toy(Sand, { go("talk/${p.id}") }, Modifier.fillMaxWidth(), 4.dp, 20.dp, label = k.title()) { Row(Modifier.fillMaxWidth().padding(16.dp, 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Face(k, Modifier.size(36.dp, 50.dp)); Column(Modifier.weight(1f)) { Big(k.title(), 17, Ink, lines = 1); Small(tr(if (p.blocked > 0) "Blocked" else "You are no longer friends."), Ink, size = 14) }; Canvas(Modifier.size(22.dp)) { glyph(Glyph.RIGHT, Ink) } } } } }
                 Panel { Small(tr("Add a friend"), Ink, Modifier.fillMaxWidth(), 17, true, TextAlign.Center)
                     BasicTextField(code, { t -> code = t.uppercase().filter { it.isLetterOrDigit() }.take(8); said = null }, Modifier.fillMaxWidth().plate(Sand, 22.dp).padding(16.dp), singleLine = true, keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, false, KeyboardType.Password, ImeAction.Go), keyboardActions = KeyboardActions { add() },
                         textStyle = TextStyle(Ink, 27.sp, FontWeight(900), fontFamily = Display, textAlign = TextAlign.Center, letterSpacing = 3.sp), cursorBrush = SolidColor(Huh), decorationBox = { f -> Box(Modifier.fillMaxWidth(), Alignment.Center) { if (code.isEmpty()) Small(tr("Friend's code"), Ink.copy(.6f), size = 19, bold = true); f() } })
@@ -62,18 +64,18 @@ private fun Card.title() = name.ifBlank { "NEXT?!" }
             }
             Spacer(Modifier.height(20.dp))
         }
-        if (bye) { BackHandler { bye = false }; Sheet({ bye = false }) { Big(tr("Erase everything online?"), 22, Ink, align = TextAlign.Center); Small(tr("Your code, your friends and your messages leave the server for good. Your levels and stars stay on this phone."), Ink, size = 17, align = TextAlign.Center)
+        if (bye) { BackHandler { bye = false }; Sheet({ bye = false }) { Big(tr("Erase everything online?"), 22, Ink, align = TextAlign.Center); Small(tr("Your code and your friends leave the server for good. A message leaves it once your friend has erased it too. Your levels and stars stay on this phone."), Ink, size = 17, align = TextAlign.Center)
             KeyText(tr("Keep it"), Huh, { bye = false }, Modifier.fillMaxWidth(), 19); KeyText(tr("Erase"), Sand, { bye = false; scope.launch { if (!r.forget()) { said = "I cannot reach the server. Check your connection."; feel.play("no") } } }, Modifier.fillMaxWidth(), 16) } }
     }
 }
 
 /** Private messages between two friends. */
 @Composable fun TalkScreen(g: Game, id: String, go: (String) -> Unit, back: () -> Unit) {
-    val r = g.rooms; val scope = rememberCoroutineScope(); val feel = LocalFeel.current; val pal = r.circle.pals.firstOrNull { it.id == id }; val name = pal?.card?.title() ?: tr("Your friend")
+    val r = g.rooms; val scope = rememberCoroutineScope(); val feel = LocalFeel.current; val pal = r.circle.pals.firstOrNull { it.id == id }; val tie = r.circle.ties[id]; val face = pal?.card ?: tie?.card; val name = face?.title() ?: tr("Your friend"); val open = pal != null || face != null
     DisposableEffect(Unit) { r.visit(true); onDispose { r.visit(false) } }
     var notes by remember { mutableStateOf(emptyList<Note>()) }; var room by remember { mutableStateOf<Friends.Room?>(null) }; val text = rememberTextFieldState(); var busy by remember { mutableStateOf(false) }; var more by remember { mutableStateOf(false) }; var fault by remember { mutableStateOf<String?>(null) }
     // The conversation opens once the friend is known, and closes with the page.
-    DisposableEffect(pal != null) { val x = if (pal == null) null else { var me: Friends.Room? = null; me = r.friends.Room(id) { scope.launch { me?.let { notes = it.notes } } }; me }; room = x; onDispose { x?.close(); room = null } }
+    DisposableEffect(open) { val x = if (!open) null else { var me: Friends.Room? = null; me = r.friends.Room(id) { scope.launch { me?.let { notes = it.notes } } }; me }; room = x; onDispose { x?.close(); room = null } }
     LaunchedEffect(pal?.at) { pal?.let { r.seen(it) } }
     val roll = rememberScrollState(); LaunchedEffect(notes.size) { delay(80); roll.animateScrollTo(roll.maxValue) }
     LaunchedEffect(notes.lastOrNull()?.id) { if (BuildConfig.DEBUG) notes.lastOrNull()?.let { android.util.Log.i("NEXT", "NOTE ${if (it.mine) "mine" else "theirs"} ${it.text}") } }
@@ -83,25 +85,28 @@ private fun Card.title() = name.ifBlank { "NEXT?!" }
     SkyBars("land_1")
     Box(Modifier.fillMaxSize()) { Scene("land_1")
         Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(16.dp, 10.dp), Arrangement.spacedBy(10.dp)) {
-            Head(name, back) { if (pal != null) { Face(pal.card, Modifier.size(38.dp, 52.dp)); IconKey(Glyph.GEAR, Paper, tr("Friendship"), { more = true }, size = 50.dp) } }
+            Head(name, back) { if (face != null) { Face(face, Modifier.size(38.dp, 52.dp)); IconKey(Glyph.GEAR, Paper, tr("Friendship"), { more = true }, size = 50.dp) } }
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(roll), Arrangement.spacedBy(8.dp, Alignment.Bottom)) {
-                if (pal == null && r.circle.ready) Panel { Small(tr("You are no longer friends."), Ink, Modifier.fillMaxWidth(), 17, true, TextAlign.Center) }
-                else if (notes.isEmpty()) Panel { Small(tr("Nothing yet. Say hello!"), Ink, Modifier.fillMaxWidth(), 17, true, TextAlign.Center) }
+                if (pal != null && notes.isEmpty()) Panel { Small(tr("Nothing yet. Say hello!"), Ink, Modifier.fillMaxWidth(), 17, true, TextAlign.Center) }
                 for (n in notes) Column(Modifier.fillMaxWidth(), horizontalAlignment = if (n.mine) Alignment.End else Alignment.Start) { val k = n.room; val fresh = System.currentTimeMillis() - n.at < 3_600_000
                     Column(Modifier.widthIn(max = 290.dp).plate(if (n.mine) Sun else Color.White, 18.dp, 4.dp).padding(14.dp, 9.dp), Arrangement.spacedBy(6.dp)) {
                         Small(if (k == null) n.text else tr(if (n.mine) "You invited {0} to play." else "{0} invites you to play!", name), Ink, size = 17, bold = true)
-                        if (k != null && !n.mine) { if (fresh) KeyText(tr("Join"), Huh, { go("room/join/$k") }, Modifier.fillMaxWidth(), 18) else Small(tr("This invitation is over."), Ink, size = 15) }
+                        if (k != null && !n.mine && pal != null) { if (fresh) KeyText(tr("Join"), Huh, { go("room/join/$k") }, Modifier.fillMaxWidth(), 18) else Small(tr("This invitation is over."), Ink, size = 15) }
                         Small(hour(n.at), Ink.copy(.75f), size = 13) } }
             }
+            if (pal == null && r.circle.ready) Panel { Small(tr(if ((tie?.blocked ?: 0) > 0) "You blocked {0}. Your messages stay here for you." else "You are no longer friends.", name), Ink, Modifier.fillMaxWidth(), 17, true, TextAlign.Center) }
             fault?.let { Small(tr(it), Ink, Modifier.fillMaxWidth().plate(Sun, 16.dp, 3.dp).padding(12.dp), 16, true, TextAlign.Center) }
             if (pal != null) { KeyText(tr(if (busy) "One moment..." else "Invite to play"), Mint, ::play, Modifier.fillMaxWidth(), 19)
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                     Writing(text, ::send)
                     IconKey(Glyph.PLAY, Huh, tr("Send"), ::send, on = text.text.isNotBlank() && !busy, size = 54.dp) } }
         }
-        if (more && pal != null) Sheet({ more = false }) { var sure by remember { mutableStateOf("") }; var told by remember { mutableStateOf(false) }
-            Big(name, 22, Ink, align = TextAlign.Center); Small(tr(when (sure) { "report" -> "Send your last messages with {0} to the makers of the game?"; "block" -> "{0} will never be able to write to you again, and your messages are erased."; "drop" -> "You will no longer be friends, and your messages are erased on both phones."; else -> if (told) "Sent. Thank you for telling us." else "Is something wrong with {0}?" }, name), Ink, size = 17, align = TextAlign.Center)
-            if (sure.isEmpty()) { if (!told) KeyText(tr("Report"), Sun, { sure = "report" }, Modifier.fillMaxWidth(), 18); KeyText(tr("Block"), Ruby, { sure = "block" }, Modifier.fillMaxWidth(), 18); KeyText(tr("Remove from friends"), Sand, { sure = "drop" }, Modifier.fillMaxWidth(), 18) }
-            else { KeyText(tr("Yes"), Huh, { when (sure) { "report" -> { r.friends.report(id, notes); told = true; sure = "" }; "block" -> { r.friends.block(id); more = false; back() }; else -> { r.friends.drop(id); more = false; back() } } }, Modifier.fillMaxWidth(), 18); KeyText(tr("Back"), Sand, { sure = "" }, Modifier.fillMaxWidth(), 18) } }
+        if (more && face != null) Sheet({ more = false }) { var sure by remember { mutableStateOf("") }; var told by remember { mutableStateOf(false) }; val shut = (tie?.blocked ?: 0) > 0; val words = (tie?.noWords ?: 0) == 0L; val calls = (tie?.noCalls ?: 0) == 0L
+            Big(name, 22, Ink, align = TextAlign.Center); Small(tr(when (sure) { "report" -> "Send your last messages with {0} to the makers of the game?"; "block" -> "{0} will never be able to write to you or invite you again. Your messages stay here, in case you need them."; "drop" -> "You will no longer be friends. Your messages stay here until you erase them."; "clear" -> "These messages disappear for you only. {0} keeps a copy."; else -> if (told) "Sent. Thank you for telling us." else "What do you want to do with {0}?" }, name), Ink, size = 17, align = TextAlign.Center)
+            if (sure.isEmpty()) {
+                if (pal != null) { KeyText(tr(if (words) "Stop the messages" else "Allow the messages"), Paper, { r.friends.words(id, !words) }, Modifier.fillMaxWidth(), 17); KeyText(tr(if (calls) "Stop the invitations" else "Allow the invitations"), Paper, { r.friends.calls(id, !calls) }, Modifier.fillMaxWidth(), 17) }
+                if (notes.isNotEmpty()) KeyText(tr("Erase the messages"), Sand, { sure = "clear" }, Modifier.fillMaxWidth(), 17); if (!told && notes.isNotEmpty()) KeyText(tr("Report"), Sun, { sure = "report" }, Modifier.fillMaxWidth(), 17)
+                if (pal != null) KeyText(tr("Remove from friends"), Sand, { sure = "drop" }, Modifier.fillMaxWidth(), 17); if (shut) KeyText(tr("Unblock"), Mint, { r.friends.unblock(id); more = false }, Modifier.fillMaxWidth(), 17) else KeyText(tr("Block"), Ruby, { sure = "block" }, Modifier.fillMaxWidth(), 17) }
+            else { KeyText(tr("Yes"), Huh, { when (sure) { "report" -> { r.friends.report(id, notes); told = true; sure = "" }; "clear" -> { r.friends.clear(id); more = false; if (pal == null && !shut) back() }; "block" -> { r.friends.block(id); more = false }; else -> { r.friends.drop(id); more = false } } }, Modifier.fillMaxWidth(), 18); KeyText(tr("Back"), Sand, { sure = "" }, Modifier.fillMaxWidth(), 18) } }
     }
 }

@@ -33,9 +33,9 @@ object Talk {
 object Chat {
     const val LONGEST = 140
     /** Cleaned on both sides: one line, no invisible sign that turns the text around, never too long, never half a smiley. */
-    fun clean(t: String): String? {
-        val s = t.take(LONGEST * 4).map { if (it < ' ' || it == '\u007f' || it in '\u2028'..'\u2029') ' ' else it }.filter { it !in '\u202a'..'\u202e' && it !in '\u2066'..'\u2069' && it !in '\u200e'..'\u200f' }
-            .joinToString("").replace(Regex(" +"), " ").trim().take(LONGEST).let { if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1) else it }.trim()
+    fun clean(t: String, longest: Int = LONGEST): String? {
+        val s = t.take(longest * 4).map { if (it < ' ' || it == '\u007f' || it in '\u2028'..'\u2029') ' ' else it }.filter { it !in '\u202a'..'\u202e' && it !in '\u2066'..'\u2069' && it !in '\u200e'..'\u200f' }
+            .joinToString("").replace(Regex(" +"), " ").trim().take(longest).let { if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1) else it }.trim()
         return s.ifEmpty { null }
     }
     /** Lets a talkative friend through, not a flood: six messages in ten seconds. */

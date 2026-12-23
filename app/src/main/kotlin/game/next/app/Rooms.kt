@@ -39,13 +39,13 @@ class Rooms(private val g: Game, private val c: Context, private val scope: Coro
     var far by mutableStateOf(site.open); private set
 
     /** Friends who are far away. Nothing is asked from the server before the player has said yes to the rules of the place. */
-    class Circle(val code: String? = null, val pals: List<Pal> = emptyList(), val wishes: List<Wish> = emptyList(), val ready: Boolean = false, val offline: Boolean = false)
+    class Circle(val code: String? = null, val pals: List<Pal> = emptyList(), val wishes: List<Wish> = emptyList(), val ready: Boolean = false, val offline: Boolean = false, val past: List<Tie> = emptyList(), val ties: Map<String, Tie> = emptyMap())
     private val box get() = c.getSharedPreferences("rooms", Context.MODE_PRIVATE)
     var agreed by mutableStateOf(box.getBoolean("agreed", false)); private set
     var circle by mutableStateOf(Circle()); private set
     private var read by mutableStateOf(0)
     private var visitors = 0
-    val friends: Friends by lazy { var f: Friends? = null; Friends(cloud, ::card, box.getString("person", null), { box.edit().putString("person", it).apply() }) { scope.launch { f?.let { circle = Circle(it.code, it.pals, it.wishes, it.ready, it.offline) } } }.also { f = it } }
+    val friends: Friends by lazy { var f: Friends? = null; Friends(cloud, ::card, box.getString("person", null), { box.edit().putString("person", it).apply() }) { scope.launch { f?.let { circle = Circle(it.code, it.pals, it.wishes, it.ready, it.offline, it.past, it.ties) } } }.also { f = it } }
     fun agree() { agreed = true; box.edit().putBoolean("agreed", true).apply(); friends.open() }
     /** The line to the server is open only while a page of friends is on the screen. */
     fun visit(on: Boolean) { visitors += if (on) 1 else -1; if (on) { if (agreed && open) friends.open() } else scope.launch { delay(4000); if (visitors <= 0 && agreed && open) friends.close() } }
