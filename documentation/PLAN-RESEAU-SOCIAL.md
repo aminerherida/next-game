@@ -43,3 +43,17 @@ Décidé par Amine : ouvert aux ados. Protections ajoutées par Claude, à lui c
 4. Base de données : Europe ou États-Unis (définitif).
 5. Mettre à jour PRIVACY, DATA-SAFETY et SECURITY.
 6. COSTS : mesurer le fil sur la vraie base (10 Go gratuits par mois, 100 personnes connectées en même temps).
+
+## Âge selon le pays (articles de presse et résumés lus le 23/12/2026, pas les lois elles-mêmes ; à faire vérifier par un juriste)
+| Pays | Situation |
+|---|---|
+| Australie | Interdit aux moins de 16 ans depuis le 10/12/2025 |
+| Indonésie | Moins de 16 ans, depuis le 28/03/2026, plateformes « à haut risque » |
+| Malaisie | Moins de 16 ans, depuis juin 2026 (sources pas d'accord sur la date) |
+| Grèce | Moins de 15 ans, à partir du 01/01/2027 |
+| France | 1re loi censurée en août 2026. Nouveau projet : moins de 15 ans, visé au 01/04/2027 pour les nouveaux comptes, pas encore voté (https://www.touteleurope.eu/societe/interdiction-des-reseaux-sociaux-aux-moins-de-15-ans-le-gouvernement-francais-souhaite-que-son-projet-de-loi-s-applique-des-le-1er-avril-2027/) |
+| Royaume-Uni | Moins de 16 ans, annoncé pour mars 2027 |
+| Maroc, Algérie, Tunisie, autres | Pas cherché |
+
+Conséquence : l'âge minimum du réseau social doit être un réglage PAR PAYS, modifiable sans refaire l'application. Le jeu seul n'est pas dans ce cas (à confirmer).
+Outils des stores pour connaître la tranche d'âge : Apple Declared Age Range, Google Play Age Signals (encore en bêta en novembre 2026 selon un guide).
