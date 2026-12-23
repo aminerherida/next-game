@@ -23,6 +23,7 @@ def parts(i):
     return frozenset({k for k, v in tests.items() if any(a in v for a in g)} | ({'crate'} if kind(i) == 'team' and rows[i][7].count(',') > 1 else set()))
 # What is new, and how many levels later the next new thing comes: quickly at first, then after longer and longer stretches of blends.
 NEW = [('door', 3), ('crate', 10), ('arrow', 10), ('hole', 10), ('portal', 10), ('', 10), ('ice', 10), ('', 20), ('crack', 10), ('', 20), ('pass', 10), ('', 30), ('two', 10)]
+BLEND = ('e', 'm', 'h', 'm', 'v', 'e', 'm', 'h', 'm', 'v')  # rest, medium, hard, medium, summit
 EASY = 2.75  # below this one can breathe
 def check():
     bad = 0
@@ -37,24 +38,30 @@ def check():
         print(f'{new or "blend":7}', ' '.join(f'{hard[i]:.1f}' for i in part), '| too early', early, '| not simple', first); bad += len(early) + len(first) + (size == 10 and calm < 2)
     tens = [t[a:a + 10] for a in range(n, len(t) - 9, 10)]; calm = [sum(hard[i] < 3.5 for i in c) for c in tens]; same = sum(parts(a) == parts(b) for a, b in zip(t[n:], t[n + 1:])); print('after the lessons:', len(tens), 'tens, easy ones in each:', min(calm), 'to', max(calm), '; same blend twice in a row:', same, dict(Counter('+'.join(sorted(parts(i) - {'door', 'crate'})) for i in t[n:]).most_common(12))); bad += min(calm) < 2
     late = [i for i in t[200:] if hard[i] < 2.4]; top = [steps[i] for a in range(200, len(t)) for i in [t[a]] if hard[i] > 4.3]; print('too easy after 200:', len(late), '; summits after 200:', len(top), 'steps', min(top), 'to', max(top), 'mean', sum(top) // len(top)); bad += len(late)
+    kinds = {k: [i for a, i in enumerate(t[163:]) if BLEND[a % 10] == k] for k in 'emhv'}; print('in the blends:', '; '.join(f'{k} {sum(steps[i] for i in c) / len(c):.0f} steps {sum(trap[i] for i in c) / len(c):.0%} dead ends' for k, c in kinds.items()))
+    outdone = sum(max(steps[i] for a, i in enumerate(t[b:b + 10]) if BLEND[a] != 'v') >= max(steps[t[b + 4]], steps[t[b + 9]]) for b in range(163, len(t) - 9, 10)); print('rests without a trap', sum(trap[i] < .1 for i in kinds['e']), '; rests under 12 steps', sum(steps[i] < 12 for i in kinds['e']), '; tens whose summit is not the longest', outdone)
     sys.exit(bool(bad))
 if 'check' in sys.argv: check()
 # Adventure.
 left = {i for i in rows if kind(i) in HEROES and i in hard}; road = []; known = set()
 P = {i: parts(i) for i in left}; SPECIAL = {'arrow', 'hole', 'portal', 'ice', 'crack', 'pass', 'two'}
 def longest(n): return climb(n, [(1, 13), (4, 18), (14, 22), (44, 26), (100, 38), (200, 48)])
-def shape(i, n, calm, summit=False):
+def shape(i, n, calm, summit=False, mark=''):
     """What the judges asked for: traps that grow with the road (almost none in a level to breathe), no level too short for its place, and both heroes always busy."""
     if n < 4 or kind(i) != 'team': return 0
-    few = climb(n, [(60, 0), (150, .1)]) if calm else climb(n, [(12, 0), (16, .1), (26, .2), (41, .28), (61, .33)]); many = min(climb(n, [(8, .12), (15, .32), (25, .45), (40, .55), (60, .65)]), .3 if calm else 1); d = trap[i]
-    return (max(0, few - d) * (3 if P[i] & {'crate', 'crack'} else 1.2) + max(0, d - many) * 3 + max(0, (4 if n > 8 else 3) - turns[i]) * .6
+    few = climb(n, [(43, 0), (44, .15), (150, .18)]) if calm else climb(n, [(12, 0), (16, .1), (26, .2), (41, .28), (61, .33)]); many = min(climb(n, [(8, .12), (15, .32), (25, .45), (40, .55), (60, .65)]), .3 if calm else 1); d = trap[i]; soft = calm and n > 43
+    if mark == 'm': many = min(many, .48)  # a medium one never bites harder than the hard one of its ten
+    if mark == 'h': few = max(few, .42)
+    return (max(0, few - d) * (4 if soft else 3 if P[i] & {'crate', 'crack'} else 1.2) + max(0, d - many) * 3 + max(0, (4 if n > 8 else 3) - turns[i]) * .6
         + max(0, climb(n, [(4, 8), (9, 10), (16, 12), (26, 14), (41, 16), (61, 18)]) * (.65 if calm else 1) - steps[i]) * .12
-        # A summit is long: one thinks, tries again, and is proud.
-        + (max(0, climb(n, [(44, 20), (100, 26), (200, 32), (500, 36)]) - steps[i]) * .06 + max(0, 6 - turns[i]) * .3 if summit else 0))
-def take(want, ok, n, fresh=None, rich=False, calm=False, summit=False):
-    last = [P[r] & SPECIAL for r in road[-4:]]
+        + (max(0, climb(n, [(44, 10), (150, 14), (400, 16)]) - steps[i]) * .16 if soft else 0) + (max(0, hard[i] - 3.55) * 4 if n < 44 else 0)
+        # A summit is long: one thinks, tries again, and is proud. No other level of its ten is longer.
+        + (max(0, steps[i] - climb(n, [(44, 24), (100, 27), (200, 30), (500, 32)])) * .15 if n > 43 and not summit else 0)
+        + (max(0, climb(n, [(44, 26), (100, 30), (200, 33), (500, 36)]) - steps[i]) * .12 + max(0, 6 - turns[i]) * .3 if summit else 0))
+def take(want, ok, n, fresh=None, rich=False, calm=False, mark=''):
+    summit = mark == 'v'; last = [P[r] & SPECIAL for r in road[-4:]]
     def cost(i):
-        s = P[i] & SPECIAL; c = abs(hard[i] - want) * (1.8 if calm else 1) + max(0, steps[i] - longest(n)) * .12 + (.3 if kind(i) != 'team' and n > 3 else 0) + shape(i, n, calm or bool(fresh), summit)
+        s = P[i] & SPECIAL; c = abs(hard[i] - want) * (2.6 if calm else 1) + max(0, steps[i] - longest(n)) * .12 + (.3 if kind(i) != 'team' and n > 3 else 0) + shape(i, n, calm or bool(fresh), summit, mark)
         if rich and len(s) < 2: c += .7  # a blend is made of several things
         for k, q in enumerate(reversed(last)): c += (.6, .3, .15, .1)[k] * (len(s & q) / len(s | q) if s | q else 1) if not fresh else 0
         return c, i
@@ -69,7 +76,7 @@ CHAPTER = [(1.5, 0), (1.9, 0), (2.2, 0), (2.5, 0), (2.8, 1), (2.1, 1), (3.0, 1),
 # Further on people know how to play: one gentle look at the new thing, and it bites from the third level on.
 LATER = [(1.9, 0), (2.5, 0), (3.0, 0), (3.2, 1), (3.5, 1), (2.4, 1), (3.3, 1), (3.6, 1), (2.6, 1), (4.0, 2)]
 # Two summits in every ten, and after each one a level to breathe, that still asks for a little thought: the further on, the less it is given away.
-BLEND = ('e', 'm', 'h', 'm', 'v', 'e', 'm', 'h', 'm', 'v'); start = 0
+start = 0
 def level(k, n): b = climb(n, [(44, 3.2), (100, 3.5), (200, 3.9), (500, 4.6), (900, 5.0)]); return {'e': min(b - .9, climb(n, [(44, 2.3), (150, 2.7), (400, 3.0), (900, 3.15)])), 'm': b - .5, 'h': b, 'v': b + .7}[k]
 stage = 0
 for new, size in NEW:
@@ -81,11 +88,11 @@ for new, size in NEW:
         elif new:
             late = stage > 3; w, more = (LATER if late else CHAPTER)[a]; w = min(w, 3.0) if n <= 25 else w; alone = new in ('arrow', 'portal', 'crack', 'pass')
             i = take(w + (.12 * stage if a > 3 and a not in (5, 8) else 0), lambda p, k: k == 'team' and new in p and p <= known and ('crate' in p) == (not alone or a > 1) and len(p & SPECIAL) - 1 <= more and (a not in (6, 7) or len(p & SPECIAL) > 1 or len(known & SPECIAL) == 1), n, a < (2 if late else 4), calm=a in (5, 8))
-        else: i = take(level(BLEND[a % 10], n), lambda p, k: p <= known and (k != 'team' or p & SPECIAL), n, rich=BLEND[a % 10] != 'e', calm=BLEND[a % 10] == 'e', summit=BLEND[a % 10] == 'v')
+        else: i = take(level(BLEND[a % 10], n), lambda p, k: p <= known and (k != 'team' or p & SPECIAL), n, rich=BLEND[a % 10] != 'e', calm=BLEND[a % 10] == 'e', mark=BLEND[a % 10])
         put(i)
     stage += bool(new)
 while len(road) < 1013: # Everything is known now: blends for ever, never the same one twice in a row while there is a choice.
-    n = len(road) + 1; i = take(level(BLEND[(n - 1 - 163) % 10], n), lambda p, k: k != 'team' or p & SPECIAL, n, rich=BLEND[(n - 1 - 163) % 10] != 'e', calm=BLEND[(n - 1 - 163) % 10] == 'e', summit=BLEND[(n - 1 - 163) % 10] == 'v')
+    n = len(road) + 1; i = take(level(BLEND[(n - 1 - 163) % 10], n), lambda p, k: k != 'team' or p & SPECIAL, n, rich=BLEND[(n - 1 - 163) % 10] != 'e', calm=BLEND[(n - 1 - 163) % 10] == 'e', mark=BLEND[(n - 1 - 163) % 10])
     if not i: break
     put(i)
 road = road[:3 + (len(road) - 3) // 10 * 10]

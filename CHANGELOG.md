@@ -10,6 +10,8 @@
 - Chaque habit est ajusté au personnage bleu, qui a la tête plus étroite.
 - « Le fil » : toucher son propre corps arrête le fil au lieu de l'effacer. On recule avec le doigt, case par case.
 - Les niveaux où un objet ne servait à rien sont partis. Les pièges grandissent avec le chemin.
+- Le rythme : de longs défis dont on est fier, puis un niveau pour souffler où l'on réfléchit quand même. Plus loin, aucun niveau n'est trop facile.
+- La garde-robe s'ouvre tout de suite, et chaque surprise dit son nom (« Tout vert », « Yeux verts »).
 - Trois secondes après un coup qui bloque tout, le personnage montre le bouton bleu qui annule.
 - Le « ! » reste toujours bleu et le « ? » toujours orange, sauf couleur choisie.
 - Le jeu s'ouvre plus vite : les niveaux ne sont plus tous lus au démarrage.

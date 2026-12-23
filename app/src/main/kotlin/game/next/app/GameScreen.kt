@@ -149,9 +149,9 @@ const val EVERY = 90
     } }
     if (auto) LaunchedEffect(l.id) { delay(1200); for (m in l.solution) { act(m); delay(60) } }
     // A spoiled board is told for free, but only after some thinking, and only when it is certain.
-    // On the first levels it comes quickly, so that everybody learns the two free buttons; later one gets time to notice it alone.
+    // Three seconds, everywhere: on a long level nobody should search for minutes on a board that is already lost.
     var blocked by remember(l.id) { mutableStateOf(false) }
-    if (l.kind in Traps) LaunchedEffect(s) { blocked = false; if (moves > 0 && !won && !demo) { delay(if (stop in 1..60) 3_000 else if (l.kind == Kind.TEAM) 10_000 else 5_000); val here = s
+    if (l.kind in Traps) LaunchedEffect(s) { blocked = false; if (moves > 0 && !won && !demo) { delay(if (l.kind == Kind.TEAM) 3_000 else 5_000); val here = s
         if (withContext(Dispatchers.Default) { Solver.stuck(l, here) } && !won) { blocked = true; say = tr(if (l.kind == Kind.TEAM && undo.isNotEmpty()) "Hey, it looks like you're stuck! The blue arrow takes back your last push. It's free!" else "Hey, it looks like you're stuck! The green button starts over. It's free!"); talking = true } } }
     val beat = if (blocked && !won) rememberInfiniteTransition(label = "help").animateFloat(1f, 1.14f, infiniteRepeatable(tween(420), RepeatMode.Reverse), label = "help").value else 1f
     BackHandler { if (ask) ask = false else back() }
