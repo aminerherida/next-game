@@ -9,7 +9,9 @@ timeout 300 adb -s $B wait-for-device; for i in $(seq 1 90); do [ "$(adb -s $B s
 for d in $A $B; do adb -s $d install -r debug.apk >/dev/null || bad "install $d"; adb -s $d shell settings put global hide_error_dialogs 1; adb -s $d logcat -G 8M; adb -s $d logcat -c; done
 shot() { adb -s $1 exec-out screencap -p > $O/$2.png; }
 start() { local d=$1; shift; adb -s $d shell am force-stop $P; adb -s $d shell "am start -W -n $P/.MainActivity $*" >/dev/null; }
-look() { for t in 1 2 3 4 5; do adb -s $1 shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" >/dev/null 2>&1; adb -s $1 exec-out cat /sdcard/ui.xml > ui-$1.xml 2>/dev/null; grep -q "<node" ui-$1.xml && return; sleep 1; done; }
+look() { mkdir -p out/ui; for t in 1 2 3 4 5 6; do adb -s $1 shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" > ui-said.txt 2>&1; adb -s $1 exec-out cat /sdcard/ui.xml > ui-$1.xml 2>/dev/null; grep -q "<node" ui-$1.xml && grep -q "$P" ui-$1.xml && break; echo "$1 page not read: $(tr -d '\r\n' < ui-said.txt | cut -c1-200)" >> out/ui.log; sleep 1; done; N=$((${N0:-0}+1)); N0=$N; cp ui-$1.xml out/ui/$N-$1.xml; }
+# Waits until a page shows these words.
+page() { for t in $(seq 1 12); do look $1; grep -q "$2" ui-$1.xml && return; sleep 2; done; bad "$1 never showed: $2"; }
 tapon() { look $1; local at=$(python3 - "$1" "$2" <<'PY'
 import re,sys
 t=open(f'ui-{sys.argv[1]}.xml',encoding='utf8',errors='ignore').read()
@@ -21,11 +23,11 @@ PY
 # What a phone believes now: round, level, on or off, hints, board.
 room() { adb -s $1 logcat -d -s NEXT:I | grep -o "ROOM .*" | tail -1 | tr -d '\r' | cut -d' ' -f3-; }
 wait_for() { for i in $(seq 1 $1); do sleep 1; eval "$2" && return 0; done; return 1; }
-start $A "--es lang fr --es theme clay --es name Mina --es route room/host/-"; sleep 6; shot $A 85-two-invite
+start $A "--es lang fr --es theme clay --es name Mina --es route room/host/-"; page $A "Ton code"; shot $A 85-two-invite
 adb -s $A forward tcp:47620 tcp:47620
-start $B "--es lang fr --es theme candy --es name Sam --es route room/join/-"; sleep 6; shot $B 85-two-join
-start $B "--es lang fr --es theme candy --es name Sam --es route room/join/10.0.2.2:47620"; sleep 7; shot $B 86-two-in; shot $A 86-two-friend-here
-tapon $A "On joue"; sleep 5; shot $A 87-two-host-level; shot $B 87-two-guest-level
+start $B "--es lang fr --es theme candy --es name Sam --es route room/join/-"; page $B "Tape le code"; shot $B 85-two-join
+start $B "--es lang fr --es theme candy --es name Sam --es route room/join/10.0.2.2:47620"; page $B "tu y es"; page $A "est là"; shot $B 86-two-in; shot $A 86-two-friend-here
+tapon $A "On joue"; wait_for 30 '[ -n "$(room $A)" ] && [ "$(room $A)" = "$(room $B)" ]'; sleep 3; shot $A 87-two-host-level; shot $B 87-two-guest-level
 [ "$(room $A)" = "$(room $B)" ] && [ -n "$(room $A)" ] && say "SAME BOARD at the start: $(room $A)" || bad "start $(room $A) / $(room $B)"
 cat > steps.py <<'PY'
 import re,sys

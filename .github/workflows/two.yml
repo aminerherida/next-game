@@ -1,0 +1,24 @@
+# Only the game between two emulators, on its own branch: the quick way to work on it.
+name: two
+on: { push: { branches: [two] } }
+concurrency: { group: two, cancel-in-progress: true }
+jobs:
+  two:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 9.6.0 }
+      - run: gradle --console=plain :app:assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk debug.apk
+      - name: Open the emulator's door
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 35, arch: x86_64, target: google_apis, profile: pixel_6, disable-animations: false, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none", script: bash scripts/two.sh }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: out-two, path: out }
