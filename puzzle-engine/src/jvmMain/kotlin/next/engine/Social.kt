@@ -4,6 +4,8 @@ import java.io.IOException
 
 /** The public page of a player. [land] is a country of two letters, chosen by the player. [thumb] is a very small picture, or nothing. */
 class Person(val id: String, val name: String, val about: String, val land: String, val card: Card, val thumb: String?)
+/** Our own picture: there is none, nobody has looked at it yet, everybody may see it, or it was refused and is gone. */
+enum class Look { NONE, WAITING, SEEN, REFUSED }
 /** Something published for everybody: words, a sticker, or both. */
 class Post(val id: String, val who: String, val text: String, val sticker: Int?, val land: String, val at: Long)
 class Answer(val id: String, val who: String, val text: String, val at: Long)
@@ -29,10 +31,19 @@ class Social(private val cloud: Cloud, private val hidden: () -> Set<String>) {
             if (adult && cloud.get("people/$my/g") == "j") sweep(my, "j")
             fun at(k: String) = q("people/$my/$k")
             cloud.patch("", "{${at("n")}:${q(n)},${at("b")}:${q(Chat.clean(about, 160).orEmpty())},${at("k")}:${q(land)},${at("c")}:${q(card.encode())},${at("g")}:\"${if (adult) "a" else "j"}\"${if (adult) ",${q("grown/$my")}:true" else ""}${if (old) "" else ",${at("t")}:$now"}}"); world = if (adult) "a" else "j" } }
-    /** The picture in two sizes, both in base 64: a small one beside the posts, a bigger one for whoever taps on it. Nothing removes it. Seen only in our own world, and by our friends. */
-    fun picture(small: String?, big: String?) = tried { val my = cloud.sign(); cloud.patch("", "{${q("people/$my/i")}:${small?.let(::q)},${q("faces/$my")}:${big?.let(::q)}}") }
-    fun person(id: String): Person? = (cloud.get("people/${ok(id)}") as? Map<*, *>)?.let { m -> Person(id, Chat.clean(m["n"] as? String ?: "", 20).orEmpty(), Chat.clean(m["b"] as? String ?: "", 160).orEmpty(), m["k"] as? String ?: "", Card.decode(m["c"] as? String ?: ""), m["i"] as? String) }
-    fun face(id: String): String? = cloud.get("faces/${ok(id)}") as? String
+    /**
+     * The picture in two sizes, both JPEG in base 64: a small one beside the posts, a bigger one for whoever taps on it. Nothing removes it.
+     * Nobody else sees it before scripts/look.py has looked at both and said yes; then only our own world and our friends do. One picture a minute.
+     */
+    fun picture(small: String?, big: String?) = tried { val my = cloud.sign()
+        if (small == null || big == null) cloud.patch("", "{${q("faces/$my")}:null,${q("wait/$my")}:null,${q("looked/$my")}:null}")
+        else cloud.patch("", "{${q("faces/$my")}:{\"s\":${q(small)},\"b\":${q(big)},\"t\":$now},${q("wait/$my")}:$now,${q("pace/$my/f")}:$now}") }
+    /** What became of our own picture. */
+    fun look(): Look { val my = cloud.sign(); val l = cloud.get("looked/$my") as? Map<*, *>; val t = cloud.get("faces/$my/t")
+        return when { t == null -> if (l?.get("ok") == false) Look.REFUSED else Look.NONE; l?.get("t") != t -> Look.WAITING; l?.get("ok") == true -> Look.SEEN; else -> Look.REFUSED } }
+    private fun part(id: String, size: String) = try { cloud.get("faces/${ok(id)}/$size") as? String } catch (e: Denied) { null }
+    fun person(id: String): Person? = (cloud.get("people/${ok(id)}") as? Map<*, *>)?.let { m -> Person(id, Chat.clean(m["n"] as? String ?: "", 20).orEmpty(), Chat.clean(m["b"] as? String ?: "", 160).orEmpty(), m["k"] as? String ?: "", Card.decode(m["c"] as? String ?: ""), part(id, "s")) }
+    fun face(id: String): String? = part(id, "b")
 
     /** The number of the new post, or nothing when it did not leave. One post in fifteen seconds. */
     fun publish(text: String, sticker: Int? = null): String? { val x = Chat.clean(text, LONGEST); if (x == null && sticker == null) return null
@@ -65,8 +76,11 @@ class Social(private val cloud: Cloud, private val hidden: () -> Set<String>) {
         while (true) { val l = (cloud.get("posts/$g", "&orderBy=%22f%22&equalTo=%22$my%22&limitToLast=50") as? Map<*, *>)?.keys.orEmpty(); if (l.isEmpty()) break; for (k in l) cloud.patch("", "{${q("posts/$g/$k")}:null,${q("answers/$g/$k")}:null,${q("hearts/$g/$k")}:null}") }
         for ((k, v) in (cloud.get("wrote/$my") as? Map<*, *>).orEmpty()) { k as String; try { cloud.delete(if (k.startsWith("h")) "hearts/$g/$v/$my" else "answers/$g/$v/$k") } catch (e: Denied) {} }
         cloud.delete("wrote/$my") }
+    /** Tells the makers of the game about a page and its picture. */
+    fun report(p: Person) = tried { cloud.put("flags/${ok(p.id)}/${cloud.sign()}", "{\"t\":$now,\"f\":${q(p.id)},\"x\":${q("page: ${p.name} / ${p.about}")}}") }
+
     /** Our page, our posts, our answers and our hearts leave the server. Only the mark of an adult stays, beside a number without a name. */
-    fun forget() = tried { val my = cloud.sign(); if (cloud.get("people/$my/g") != null) sweep(my, g()); cloud.patch("", "{${q("people/$my")}:null,${q("faces/$my")}:null}"); world = null }
+    fun forget() = tried { val my = cloud.sign(); if (cloud.get("people/$my/g") != null) sweep(my, g()); cloud.patch("", "{${q("people/$my")}:null,${q("faces/$my")}:null,${q("wait/$my")}:null,${q("looked/$my")}:null}"); world = null }
 
     companion object { const val LONGEST = 280; private val LAND = Regex("[A-Z]{2}")
         /** Nothing but a plain name may become a part of an address. */

@@ -33,3 +33,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 9.6.0 }
       - run: gradle --console=plain :app:compileDebugKotlin
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "25\n21" }
+      - run: pip install --quiet pillow
+      - name: Pictures wait, are accepted or refused, and cannot be exchanged
+        run: bash scripts/cloud.sh python3 scripts/look_test.py

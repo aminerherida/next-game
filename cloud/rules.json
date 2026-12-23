@@ -164,6 +164,9 @@
         "a": {
           ".validate": "newData.val() === now && (!data.exists() || data.val() <= now - 3000)"
         },
+        "f": {
+          ".validate": "newData.val() === now && (!data.exists() || data.val() <= now - 60000)"
+        },
         "$other": {
           ".validate": false
         }
@@ -186,9 +189,6 @@
         "c": {
           ".validate": "newData.isString() && newData.val().length <= 90"
         },
-        "i": {
-          ".validate": "newData.isString() && newData.val().length <= 6000 && newData.val().matches(/^[A-Za-z0-9+\\/=]+$/)"
-        },
         "t": {
           ".validate": "newData.val() === now || newData.val() === data.val()"
         },
@@ -202,9 +202,21 @@
     },
     "faces": {
       "$me": {
-        ".read": "auth != null && (auth.uid === $me || !data.exists() || root.child('people').child(auth.uid).child('g').val() === root.child('people').child($me).child('g').val() || root.child('friends').child($me).child(auth.uid).exists())",
-        ".write": "auth != null && auth.uid === $me",
-        ".validate": "newData.isString() && newData.val().length <= 40000 && newData.val().matches(/^[A-Za-z0-9+\\/=]+$/) && root.child('people').child($me).exists()"
+        ".read": "auth != null && (auth.uid === $me || !data.exists() || (root.child('looked').child($me).child('ok').val() === true && root.child('looked').child($me).child('t').val() === data.child('t').val() && (root.child('people').child(auth.uid).child('g').val() === root.child('people').child($me).child('g').val() || root.child('friends').child($me).child(auth.uid).exists())))",
+        ".write": "auth != null && auth.uid === $me && (!newData.exists() || (root.child('people').child($me).exists() && newData.child('t').val() === now && newData.parent().parent().child('wait').child($me).val() === now && newData.parent().parent().child('pace').child($me).child('f').val() === now))",
+        ".validate": "newData.hasChildren(['s', 'b', 't'])",
+        "s": {
+          ".validate": "newData.isString() && newData.val().length <= 6000 && newData.val().matches(/^[A-Za-z0-9+\\/=]+$/)"
+        },
+        "b": {
+          ".validate": "newData.isString() && newData.val().length <= 40000 && newData.val().matches(/^[A-Za-z0-9+\\/=]+$/)"
+        },
+        "t": {
+          ".validate": "newData.val() === now"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "posts": {
@@ -311,6 +323,17 @@
       "$me": {
         ".write": "auth != null && auth.uid === $me && newData.exists()",
         ".validate": "newData.val() === true"
+      }
+    },
+    "wait": {
+      "$me": {
+        ".write": "auth != null && auth.uid === $me && (!newData.exists() || newData.val() === newData.parent().parent().child('faces').child($me).child('t').val())"
+      }
+    },
+    "looked": {
+      "$me": {
+        ".read": "auth != null && auth.uid === $me",
+        ".write": "auth != null && auth.uid === $me && !newData.exists()"
       }
     }
   }

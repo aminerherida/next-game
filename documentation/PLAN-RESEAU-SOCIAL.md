@@ -31,6 +31,15 @@ Décidé par Amine : ouvert aux ados. Protections :
 - Vocal, vidéo et envoi de photos entre inconnus : fermés aux ados (proposé par Claude, pas encore confirmé par Amine ; rien de cela n'existe encore).
 - **Limite** : l'âge est déclaré, pas vérifié. Un adulte peut mentir, ou réinstaller le jeu. À traiter avant l'ouverture : signaux d'âge des stores, modération humaine, lois selon les pays (à faire vérifier).
 
+## Contrôle des photos (demandé par Amine le 23/12/2026)
+- Une photo reste cachée à tous tant que `scripts/look.py` ne l'a pas acceptée. Les règles du serveur l'imposent : contrôle en panne = aucune nouvelle photo visible. Changer la photo annule l'accord.
+- Les deux tailles sont contrôlées, sinon un tricheur mettrait une photo sexuelle dans la petite.
+- Photo refusée : effacée du serveur. La page garde le personnage. On peut signaler une page.
+- Détecteur retenu : Marqo/nsfw-image-detection-384 (Apache 2.0, 22 Mo). 98,56 % annoncés par son auteur, sur ses propres images : PAS vérifié par nous. Pas encore installé.
+- Reste : installer et mesurer le détecteur, choisir le seuil, le faire tourner tout seul (demande la vraie base et sa clé secrète, jamais dans le dépôt public).
+- Aucun détecteur ne voit tout : les signalements doivent être lus par quelqu'un.
+- Google Play exige des applis sociales : règles publiques de protection des enfants, contact désigné, signalement des images d'abus sur mineurs aux autorités (https://support.google.com/googleplay/android-developer/answer/14747720). À préparer avec un juriste.
+
 ## Choix techniques
 - **Preuve** : chacun n'efface que SA copie. Un message quitte le serveur quand les deux l'ont effacé. L'autre ne sait pas ce qu'on a décidé sur lui.
 - **Photo de profil** : pas besoin de serveur payant. Réduite sur le téléphone (environ 4 Ko à côté des messages, 30 Ko au plus en grand).
@@ -39,7 +48,7 @@ Décidé par Amine : ouvert aux ados. Protections :
 ## À décider ou à faire avant l'ouverture au public
 1. Âge : DÉCIDÉ par Amine le 23/12/2026, « ados aussi ». Voir « Ados et adultes ».
 2. Qui lit les signalements, et en combien de temps.
-3. Photos de profil : contrôle automatique contre les photos sexuelles AVANT l'ouverture, obligatoire puisque les ados en ont aussi. Pas encore choisi.
+3. Photos de profil : voir « Contrôle des photos ».
 4. Base de données : Europe ou États-Unis (définitif).
 5. Mettre à jour PRIVACY, DATA-SAFETY et SECURITY.
 6. COSTS : mesurer le fil sur la vraie base (10 Go gratuits par mois, 100 personnes connectées en même temps).
