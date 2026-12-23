@@ -1,5 +1,5 @@
 # Shared tools: build in Blender (z up), shade the hollows, write compact files the game reads (y up).
-import bpy,bmesh,os,sys,json,math,random;import numpy as np;from mathutils import Vector,Matrix,Euler
+import bpy,bmesh,os,sys,json,math,random,re;import numpy as np;from mathutils import Vector,Matrix,Euler
 sys.path.insert(0,'art');os.makedirs('out',exist_ok=True)
 MATS={}   # name -> (rgb linear, roughness, class)
 def lin(h): return tuple(((int(h[i:i+2],16)/255+.055)/1.055)**2.4 if int(h[i:i+2],16)>10 else int(h[i:i+2],16)/255/12.92 for i in(1,3,5))
@@ -68,7 +68,7 @@ STORE={'items':{}};BLOB=bytearray()
 def put(arr):
     while len(BLOB)%4:BLOB.append(0)
     o=len(BLOB);BLOB.extend(arr.tobytes());return o
-def dump(o,name,shift=(0,0,0),floor=.0,vary=.0,tone=None):
+def dump(o,name,shift=(0,0,0),floor=.0,more=None,bones=None):
     me=o.data;me.calc_loop_triangles();n=len(me.loops);P=np.empty(len(me.vertices)*3,'f4');me.vertices.foreach_get('co',P);P=P.reshape(-1,3);li=np.empty(n,'i4');me.loops.foreach_get('vertex_index',li);P=P[li]+np.array(shift,'f4')
     N=np.empty(n*3,'f4');me.corner_normals.foreach_get('vector',N);N=N.reshape(-1,3);A=np.ones(n*4,'f4');c=me.color_attributes.get('AO')
     if c:c.data.foreach_get('color',A)
@@ -80,18 +80,22 @@ def dump(o,name,shift=(0,0,0),floor=.0,vary=.0,tone=None):
         rgb,r,k=MATS[m.name];q=lm==i;C[q]=(*rgb,r);cls.append(k)
     if c is not None and me.color_attributes.get('TINT'):
         t=np.empty(n*4,'f4');me.color_attributes['TINT'].data.foreach_get('color',t);C[:,:3]*=t.reshape(-1,4)[:,:3]
-    ao=np.clip(A,0,1);ao=floor+(1-floor)*ao;C[:,:3]*=ao[:,None]
+    fl=np.full(n,floor,'f4')
+    for i,k in enumerate(cls):
+        if k=='paint':fl[lm==i]=.72
+    ao=np.clip(A,0,1);ao=fl+(1-fl)*ao;C[:,:3]*=ao[:,None]
     G=np.stack([P[:,0],P[:,2],-P[:,1]],1);GN=np.stack([N[:,0],N[:,2],-N[:,1]],1);sc=float(np.abs(G).max())/32000
-    p=np.zeros((n,4),'i2');p[:,:3]=np.round(G/sc);nn=np.zeros((n,4),'i1');nn[:,:3]=np.round(np.clip(GN,-1,1)*127);cc=np.round(np.sqrt(np.clip(C,0,1))*255).astype('u1');cc[:,3]=np.round(np.clip(C[:,3],0,1)*255);us=max(1e-6,float(np.abs(U).max()))/32000;uu=np.round(U/us).astype('i2')
+    p=np.zeros((n,4),'i2');p[:,:3]=np.round(G/sc);nn=np.zeros((n,4),'i1');nn[:,:3]=np.round(np.clip(GN,-1,1)*127);cc=np.round(np.sqrt(np.clip(C,0,1))*255).astype('u1');cc[:,3]=np.round(np.clip(C[:,3],0,1)*255);us=max(1e-6,float(np.abs(U).max()))/32000;uu=np.round(U/us).astype('i2');BW=np.zeros((n,8),'u1') if bones is None else bones[li]
     it={'scale':sc,'uv':us,'tris':len(T),'groups':[]}
     for k in sorted(set(cls)):
         t=T[np.isin(MI,[i for i,x in enumerate(cls) if x==k])]
         if not len(t):continue
-        f=t.ravel();rows=np.concatenate([p[f].astype('i4'),nn[f].astype('i4'),cc[f].astype('i4'),uu[f].astype('i4')],1);u,inv=np.unique(rows,axis=0,return_inverse=True);inv=inv.ravel()
-        big=len(u)>65535;it['groups'].append({'k':k,'n':len(u),'i':len(inv),'big':big,'p':put(u[:,:4].astype('i2')),'nr':put(u[:,4:8].astype('i1')),'c':put(u[:,8:12].astype('u1')),'t':put(u[:,12:14].astype('i2')),'x':put(inv.astype('u4' if big else 'u2'))})
-    STORE['items'][name]=it;print('INFO',name,it['tris'],'tris',[(g['k'],g['i']//3) for g in it['groups']],flush=True)
+        f=t.ravel();rows=np.concatenate([p[f].astype('i4'),nn[f].astype('i4'),cc[f].astype('i4'),uu[f].astype('i4'),BW[f].astype('i4')],1);u,inv=np.unique(rows,axis=0,return_inverse=True);inv=inv.ravel()
+        big=len(u)>65535;it['groups'].append({'k':k,'n':len(u),'i':len(inv),'big':big,'p':put(u[:,:4].astype('i2')),'nr':put(u[:,4:8].astype('i1')),'c':put(u[:,8:12].astype('u1')),'t':put(u[:,12:14].astype('i2')),**({} if bones is None else {'b':put(u[:,14:18].astype('u1')),'w':put(u[:,18:22].astype('u1'))}),'x':put(inv.astype('u4' if big else 'u2'))})
+    it.update(more or {});STORE['items'][name]=it;print('INFO',name,it['tris'],'tris',[(g['k'],g['i']//3) for g in it['groups']],flush=True)
 def write(f):
-    open(f'out/{f}.bin','wb').write(BLOB);STORE['bytes']=len(BLOB);json.dump(STORE,open(f'out/{f}.json','w'),separators=(',',':'));print('INFO file',f,round(len(BLOB)/1e6,2),'MB',flush=True)
+    global BLOB,STORE
+    open(f'out/{f}.bin','wb').write(BLOB);STORE['bytes']=len(BLOB);json.dump(STORE,open(f'out/{f}.json','w'),separators=(',',':'));print('INFO file',f,round(len(BLOB)/1e6,2),'MB',flush=True);BLOB=bytearray();STORE={'items':{}}
 def photo(objs,path,cam,look,lens=45,res=(760,500),sky=None,samples=28):
     s=bpy.context.scene;s.render.engine='CYCLES';s.cycles.samples=samples;s.cycles.use_denoising=True;s.render.resolution_x,s.render.resolution_y=res;s.view_settings.view_transform='AgX';w=s.world;w.use_nodes=True;nt=w.node_tree
     if not nt.nodes.get('sky'):
@@ -111,3 +115,65 @@ def tint(o,f):
     me=o.data;a=me.color_attributes.new('TINT','FLOAT_COLOR','CORNER')
     for lp in me.loops:
         v=f(me.vertices[lp.vertex_index].co,lp.index);a.data[lp.index].color=(*(v if hasattr(v,'__len__') else (v,v,v)),1)
+
+def pixels(im,cap=256):
+    w,h=im.size;a=np.array(im.pixels[:],'f4').reshape(h,w,4)[:,:,:3]
+    if im.colorspace_settings.name!='Non-Color':a=np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4)
+    return a
+def surfaces(recolor=False,wood=False):
+    """Turns the materials of an imported model into the game's own kinds of surface."""
+    PIX={};cnt={}
+    for o in bpy.data.objects:
+        if o.type=='MESH':
+            mi=np.empty(len(o.data.polygons),'i4');o.data.polygons.foreach_get('material_index',mi)
+            for i,m in enumerate(o.data.materials):
+                if m:cnt[m.name]=cnt.get(m.name,0)+int((mi==i).sum())
+    body=None
+    if recolor:
+        c={k:v for k,v in cnt.items() if k.startswith('Paint')} or cnt;body=max(c,key=c.get)
+    for m in bpy.data.materials:
+        b=m.node_tree and next((x for x in m.node_tree.nodes if x.type=='BSDF_PRINCIPLED'),None)
+        if not b:MATS.setdefault(m.name,((.5,.5,.5),.8,'matte'));continue
+        n=m.name;low=n.lower();c=list(b.inputs['Base Color'].default_value)[:3];r=b.inputs['Roughness'].default_value;me=b.inputs['Metallic'].default_value;k='metal' if me>=.5 else 'matte'
+        if b.inputs['Base Color'].is_linked:
+            st=[b.inputs['Base Color'].links[0].from_node];im=None;seen=set()
+            while st:
+                x=st.pop()
+                if x.name in seen:continue
+                seen.add(x.name)
+                if x.type=='TEX_IMAGE' and x.image:im=x.image;break
+                st+=[l.from_node for i in x.inputs for l in i.links]
+            if im:
+                px=pixels(im);c=list(px.reshape(-1,3).mean(0));
+                if px.reshape(-1,3).std(0).max()>.05:PIX[n]=px
+        if b.inputs['Roughness'].is_linked:r=.7
+        if 'glass' in low or 'window' in low:k='glass' if recolor else 'matte';r=.05;c=c if not recolor else (.01,.012,.012)
+        elif n in('Lens_Red','LED_Red'):k='red';c=(.5,.012,.012)
+        elif n in('Lens','Lens_Dim','LED','Projector'):k='lens'
+        elif n==body:k='paint';c=(1,1,1);r=.34;PIX.pop(n,None)
+        elif wood and re.search('wood|plank|deck|board|timber|thatch|bamboo',low):k='wood';PIX.pop(n,None);c=[x*1.1 for x in c]
+        elif wood and re.search('canvas|fabric|cloth|umbrella|parasol|flag|awning|cushion',low):k='cloth'
+        if k!='paint':c=[max(x,.012) for x in c]
+        MATS[n]=(tuple(c),r,k)
+    print('INFO surfaces',body,[(k,v,MATS[k][2],[round(x,2) for x in MATS[k][0]]) for k,v in sorted(cnt.items(),key=lambda q:-q[1])][:14],flush=True);return PIX
+def paintpix(o,PIX,cut=.0):
+    """Writes the pictures' colours onto the corners, after cutting patterned faces small enough to keep the pattern."""
+    me=o.data;ids=[i for i,m in enumerate(me.materials) if m and m.name in PIX]
+    if not ids:return
+    if cut:
+        bm=bmesh.new();bm.from_mesh(me)
+        for _ in range(6):
+            e=[x for x in bm.edges if x.calc_length()>cut and any(f.material_index in ids for f in x.link_faces)]
+            if not e or len(bm.faces)>26000:break
+            bmesh.ops.subdivide_edges(bm,edges=e,cuts=1,use_grid_fill=True);bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>3])
+        bm.to_mesh(me);bm.free()
+    a=me.color_attributes.get('TINT') or me.color_attributes.new('TINT','FLOAT_COLOR','CORNER');uv=me.uv_layers[0].data;nl=len(me.loops);U=np.empty(nl*2,'f4');uv.foreach_get('uv',U);U=U.reshape(-1,2);col=np.ones((nl,4),'f4')
+    for p in me.polygons:
+        if p.material_index in ids:
+            n=me.materials[p.material_index].name;px=PIX[n];h,w=px.shape[:2];L=list(p.loop_indices);mid=U[L].mean(0);mean=np.array(MATS[n][0])
+            for l in L:
+                u=U[l]*.8+mid*.2;col[l,:3]=px[int(u[1]*h)%h,int(u[0]*w)%w]/mean
+    a.data.foreach_set('color',col.ravel())
+def bring(url):
+    M='https://models.vinish.dev/' if url[0]=='*' else 'https://vinish-models.pages.dev/';import fetch
+    bpy.ops.import_scene.gltf(filepath=fetch.save(M+url.lstrip('*')+'.glb','src/'+url.split('/')[-1]+'.glb'));return [o for o in bpy.data.objects if o.type=='MESH' and not o.name.startswith('Icosphere')]
