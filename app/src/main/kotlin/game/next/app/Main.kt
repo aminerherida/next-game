@@ -35,7 +35,7 @@ class Track(val reached: Int = 0, val won: Map<String, Int> = emptyMap()) { val 
 data class Save(
     val ready: Boolean = false, val stars: Map<String, Int> = emptyMap(), val best: Map<String, Int> = emptyMap(), val xp: Int = 0, val streak: Int = 0, val lastDaily: Long = -1,
     val duoWins: Int = 0, val outfit: Outfit = Outfit(), val name: String = "", val met: Boolean = false, val sound: Boolean = true, val touch: Boolean = true, val calm: Boolean = false, val voice: Boolean = true, val music: Boolean = true, val lang: String = "", val bulbs: Int = 5,
-    val theme: String = "", val team: Track = Track(), val mix: Track = Track(), val thread: Track = Track(), val open: Boolean = false, val skips: Int = 3, val seen: Set<String> = emptySet(),
+    val theme: String = "", val team: Track = Track(), val mix: Track = Track(), val thread: Track = Track(), val open: Boolean = false, val skips: Int = 3, val seen: Set<String> = emptySet(), val days: Map<Long, Int> = emptyMap(),
 ) {
     val total get() = stars.values.sum() + team.won.values.sum() + mix.won.values.sum() + thread.won.values.sum()
     fun on(road: String) = when (road) { "mix" -> mix; "thread" -> thread; else -> team }
@@ -64,14 +64,14 @@ class Game(app: Application) : AndroidViewModel(app) {
     private fun kept(road: String) = when (road) { "mix" -> sMix; "thread" -> sThread; else -> sRoad }
     private fun map(s: String?) = s.orEmpty().split(";").filter { it.contains("=") }.associate { it.substringBefore("=") to it.substringAfter("=").toInt() }
     private fun text(m: Map<String, Int>) = m.entries.joinToString(";") { "${it.key}=${it.value}" }
-    private val sStars = stringPreferencesKey("stars"); private val sBest = stringPreferencesKey("best"); private val sLook = stringPreferencesKey("look"); private val sName = stringPreferencesKey("name"); private val sLang = stringPreferencesKey("lang"); private val sTheme = stringPreferencesKey("theme"); private val sSeen = stringPreferencesKey("seen")
+    private val sStars = stringPreferencesKey("stars"); private val sBest = stringPreferencesKey("best"); private val sLook = stringPreferencesKey("look"); private val sName = stringPreferencesKey("name"); private val sLang = stringPreferencesKey("lang"); private val sTheme = stringPreferencesKey("theme"); private val sSeen = stringPreferencesKey("seen"); private val sDays = stringPreferencesKey("days")
     private val iXp = intPreferencesKey("xp"); private val iStreak = intPreferencesKey("streak"); private val iTrip = intPreferencesKey("trip"); private val bOpen = booleanPreferencesKey("open"); private val sRoad = stringPreferencesKey("road"); private val iMix = intPreferencesKey("mixtrip"); private val sMix = stringPreferencesKey("mixroad"); private val iThread = intPreferencesKey("threadtrip"); private val sThread = stringPreferencesKey("threadroad"); private val iSkips = intPreferencesKey("skips"); private val iPack = intPreferencesKey("pack"); private val iBulbs = intPreferencesKey("bulbs"); private val lBulbs = longPreferencesKey("bulbday"); private val iDuo = intPreferencesKey("duo"); private val lDaily = longPreferencesKey("daily")
     private val bMet = booleanPreferencesKey("met"); private val bQuiet = booleanPreferencesKey("quiet"); private val bNumb = booleanPreferencesKey("numb"); private val bCalm = booleanPreferencesKey("calm"); private val bMute = booleanPreferencesKey("novoice"); private val bNoMusic = booleanPreferencesKey("nomusic")
 
     val save: StateFlow<Save> = app.store.data.map { p ->
         val o = p[sLook].orEmpty().split(",").mapNotNull { it.toIntOrNull() }
         Save(true, map(p[sStars]), map(p[sBest]), p[iXp] ?: 0, p[iStreak] ?: 0, p[lDaily] ?: -1, p[iDuo] ?: 0, Outfit.of(o),
-            p[sName].orEmpty(), p[bMet] ?: false, !(p[bQuiet] ?: false), !(p[bNumb] ?: false), p[bCalm] ?: false, !(p[bMute] ?: false), !(p[bNoMusic] ?: false), p[sLang].orEmpty(), bulbs(p), p[sTheme].orEmpty(), Track(p[iTrip] ?: 0, map(p[sRoad])), Track(p[iMix] ?: 0, map(p[sMix])), Track(p[iThread] ?: 0, map(p[sThread])), p[bOpen] ?: false, p[iSkips] ?: 3, p[sSeen].orEmpty().split(",").toSet()).also { feel.sound = it.sound; feel.touch = it.touch; feel.voice.on = it.voice; feel.music.on = it.music; Lang.code = it.lang.ifEmpty { Lang.phone }; Art.wear(it.theme.ifEmpty { "clay" }) }
+            p[sName].orEmpty(), p[bMet] ?: false, !(p[bQuiet] ?: false), !(p[bNumb] ?: false), p[bCalm] ?: false, !(p[bMute] ?: false), !(p[bNoMusic] ?: false), p[sLang].orEmpty(), bulbs(p), p[sTheme].orEmpty(), Track(p[iTrip] ?: 0, map(p[sRoad])), Track(p[iMix] ?: 0, map(p[sMix])), Track(p[iThread] ?: 0, map(p[sThread])), p[bOpen] ?: false, p[iSkips] ?: 3, p[sSeen].orEmpty().split(",").toSet(), map(p[sDays]).mapKeys { it.key.toLong() }).also { feel.sound = it.sound; feel.touch = it.touch; feel.voice.on = it.voice; feel.music.on = it.music; Lang.code = it.lang.ifEmpty { Lang.phone }; Art.wear(it.theme.ifEmpty { "clay" }) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, Save())
 
     // New levels carry the names of old ones: their stars would be wrong. Points, bulbs and the character stay.
@@ -95,7 +95,7 @@ class Game(app: Application) : AndroidViewModel(app) {
     fun dress(o: Outfit) = edit { it[sLook] = o.list.joinToString(",") }
     fun meet(name: String) = edit { it[bMet] = true; it[sName] = name.trim().take(14) }
     fun options(sound: Boolean, touch: Boolean, calm: Boolean, voice: Boolean, music: Boolean) = edit { it[bQuiet] = !sound; it[bNumb] = !touch; it[bCalm] = calm; it[bMute] = !voice; it[bNoMusic] = !music }
-    fun speak(code: String) { Lang.code = code; edit { it[sLang] = code } }
+    fun speak(code: String) { Lang.code = code; if (Reminder.on(getApplication())) Reminder.set(getApplication(), true); edit { it[sLang] = code } }
     /** Remembers that something was taught, so it is explained only once. */
     fun learned(id: String) = edit { it[sSeen] = (it[sSeen].orEmpty().split(",").toSet() + id).joinToString(",") }
     var teach = true
@@ -122,7 +122,10 @@ class Game(app: Application) : AndroidViewModel(app) {
             if (more > 0) { p[iBulbs] = bulbs(p) + more; p[lBulbs] = today }
             if (duo) p[iDuo] = s.duoWins + 1
             if (first) { p[iStreak] = if (s.lastDaily == today - 1) s.streak + 1 else 1; p[lDaily] = today }
+            // The calendar of the daily challenge keeps the best stars of the last weeks.
+            if (daily) { val d = map(p[sDays]).filterKeys { it.toLong() > today - 60 }; p[sDays] = text(d + ("$today" to maxOf(d["$today"] ?: 0, stars))) }
         }
+        if (daily) Reminder.done(getApplication(), today)
         return Prize(gain, more, opened(s.total, s.total + maxOf(0, stars - old)))
     }
     private val lately = ArrayDeque<String>(); private var deals = 0
@@ -154,11 +157,12 @@ class MainActivity : ComponentActivity() {
         val theme = if (BuildConfig.DEBUG) intent.getStringExtra("theme") else null
         val teach = test == null || intent.getBooleanExtra("teach", false)
         val name = if (BuildConfig.DEBUG) intent.getStringExtra("name") else null
-        setContent { App(test, auto, lang, theme, teach, name) }
+        val daily = savedInstanceState == null && intent.action == Reminder.DAILY
+        setContent { App(test, auto, lang, theme, teach, name, daily) }
     }
 }
 
-@Composable fun App(test: String?, auto: Boolean, lang: String?, theme: String?, teach: Boolean, name: String?) {
+@Composable fun App(test: String?, auto: Boolean, lang: String?, theme: String?, teach: Boolean, name: String?, daily: Boolean) {
     val g: Game = viewModel(); g.teach = teach; val save by g.save.collectAsState(); val context = LocalContext.current
     g.feel.haptic = LocalHapticFeedback.current
     // The music stops the moment one leaves the game or locks the phone.
@@ -174,7 +178,7 @@ class MainActivity : ComponentActivity() {
         val nav = rememberNavController(); val start = remember { test ?: if (save.lang.isEmpty()) "language" else if (save.theme.isEmpty()) "style" else if (save.met) "home" else "hello" }
         val go: (String) -> Unit = { nav.navigate(it) { launchSingleTop = true } }
         val back: () -> Unit = { if (!nav.popBackStack()) nav.navigate("home") { popUpTo(0) } }
-        NavHost(nav, if (start in listOf("language", "style", "home", "hello", "me", "duo", "settings", "journey", "threads")) start else "home",
+        NavHost(nav, if (start in listOf("language", "style", "home", "hello", "me", "duo", "settings", "journey", "threads", "daily")) start else "home",
             enterTransition = { scaleIn(spring(.75f, 380f), .86f) + fadeIn(tween(160)) }, exitTransition = { fadeOut(tween(140)) + scaleOut(tween(200), 1.08f) },
             popEnterTransition = { scaleIn(spring(.8f, 380f), 1.08f) + fadeIn(tween(160)) }, popExitTransition = { scaleOut(tween(200), .86f) + fadeOut(tween(140)) }) {
             composable("language") { LanguageScreen { g.speak(it); nav.navigate("style") { popUpTo("language") { inclusive = true } } } }
@@ -185,6 +189,7 @@ class MainActivity : ComponentActivity() {
             composable("me") { MeScreen(g, save, back) }
             composable("duo") { DuoScreen(g, save, go, back) }
             composable("room/{mode}/{to}") { RoomScreen(g, save, it.arguments!!.getString("mode") == "host", it.arguments!!.getString("to")!!, back) }
+            composable("daily") { DailyScreen(g, save, go, back) }
             composable("settings") { SettingsScreen(g, save, back) }
             composable("journey") { JourneyScreen(g, save, go, back) }
             composable("threads") { JourneyScreen(g, save, go, back, "thread") }
@@ -208,6 +213,6 @@ class MainActivity : ComponentActivity() {
                 key(l.id, mode) { GameScreen(g, save, l, mode == "duo", mode == "daily", auto, back, "", 0) { n -> nav.navigate("play/${n.id}/${if (mode == "daily") "solo" else mode}") { popUpTo("home") } } }
             }
         }
-        LaunchedEffect(Unit) { if (test != null && "/" in test) nav.navigate(test) }
+        LaunchedEffect(Unit) { if (test != null && "/" in test) nav.navigate(test) else if (daily && start == "home") nav.navigate("daily") }
     }
 }

@@ -669,3 +669,13 @@ Nobody answered. Check that both phones are on the same Wi-Fi and that your frie
 Two friends are already playing there.|Deux amis jouent déjà là-bas.|Ya hay dos amigos jugando ahí.
 Your two games are not the same version. Update both, then try again.|Vos deux jeux n'ont pas la même version. Mettez-les à jour, puis réessayez.|Vuestros juegos no tienen la misma versión. Actualizad los dos y probad otra vez.
 Your friend left the game.|Ton ami a quitté la partie.|Tu amigo ha salido de la partida.
+The daily puzzle is waiting|Le défi du jour t'attend|El reto del día te espera
+Huh and Aha saved you a seat. Two minutes?|Huh et Aha t'ont gardé une place. Deux minutes ?|Huh y Aha te han guardado un sitio. ¿Dos minutos?
+Remind me every evening|Me le rappeler chaque soir|Recordármelo cada noche
+Your phone blocks the messages of NEXT?!. You can allow them in the settings of the phone.|Ton téléphone bloque les messages de NEXT?!. Tu peux les autoriser dans les réglages du téléphone.|Tu móvil bloquea los mensajes de NEXT?!. Puedes permitirlos en los ajustes del móvil.
+Done! The next one comes in {0}.|Réussi ! Le prochain arrive dans {0}.|¡Hecho! El próximo llega en {0}.
+Still open for {0}. Everybody gets the same one.|Encore ouvert pendant {0}. Tout le monde a le même.|Abierto todavía {0}. Todos tienen el mismo.
+1 day in a row|1 jour de suite|1 día seguido
+{0} days in a row|{0} jours de suite|{0} días seguidos
+The last five weeks|Les cinq dernières semaines|Las últimas cinco semanas
+Play today to keep it going.|Joue aujourd'hui pour continuer la série.|Juega hoy para no romper la racha.

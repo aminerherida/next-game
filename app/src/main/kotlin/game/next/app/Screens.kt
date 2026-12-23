@@ -155,7 +155,7 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
         }
         Column(Modifier.fillMaxWidth().offset(y = (-34).dp).clip(RoundedCornerShape(36.dp, 36.dp)).background(Brush.verticalGradient(listOf(Paper, Sand))).padding(20.dp, 24.dp).widthIn(max = 620.dp).navigationBarsPadding(), Arrangement.spacedBy(16.dp)) {
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
-        Toy(if (doneToday) Mint else Rose, { go("play/${daily.id}/daily") }, Modifier.weight(1f).height(128.dp), 9.dp, 28.dp, label = tr("Daily challenge")) {
+        Toy(if (doneToday) Mint else Rose, { go("daily") }, Modifier.weight(1f).height(128.dp), 9.dp, 28.dp, label = tr("Daily challenge")) {
             Column(Modifier.fillMaxSize().padding(17.dp, 14.dp), Arrangement.SpaceBetween) {
                 Big(if (doneToday) tr("Done!") else tr("Daily"), 21, Ink); Small(if (doneToday) tr("See you tomorrow") else tr(daily.kind.title), Ink, size = 15, bold = true)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { val live = if (save.lastDaily >= g.today - 1) save.streak else 0
@@ -182,7 +182,7 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
 @Composable fun Stars1(n: Int) = Purse("star", n)
 
 /** Shows the real board of the first level, not a picture of it. */
-@Composable private fun Mini(l: Level, m: Modifier) = CompositionLocalProvider(LocalCalm provides true) {
+@Composable internal fun Mini(l: Level, m: Modifier) = CompositionLocalProvider(LocalCalm provides true) {
     val s = remember(l.id) { l.kind.rules.initial(l).let { when (l.kind) {
         Kind.BALANCE -> IntArray(it.size) { i -> Balance.answers(l)[0][i] }
         Kind.THREAD, Kind.FIT -> l.solution.take(l.solution.size * 3 / 5).fold(it) { s, m -> l.kind.rules.apply(l, s, m) ?: s }
@@ -336,13 +336,14 @@ private class Badge(val name: String, val how: String, val now: Int, val goal: I
     Loud(tr("Comfort"), 19)
     Switch(tr("Vibration"), save.touch) { set(touch = it) }
     Switch(tr("Less motion"), save.calm) { set(calm = it) }
+    ReminderSwitch()
     Switch(tr("Test: open every level"), save.open) { g.openAll(it) }
     Toy(if (sure) Ruby else Paper, { if (sure) { g.wipe(); back() } else sure = true }, Modifier.fillMaxWidth()) { Small(if (sure) tr("Tap again to erase stars, name and outfit") else tr("Erase my progress"), if (sure) Color.White else Ink, Modifier.padding(18.dp), 17, true) }
     if (sure) KeyText(tr("Keep it"), Paper, { sure = false }, size = 15)
     Panel { Small(tr("Everything stays on this phone. A game on two phones only uses your own Wi-Fi. No account, no ads, no tracking in this test version {0}.", BuildConfig.VERSION_NAME), Ink, size = 15) }
 }
 
-@Composable private fun Switch(t: String, on: Boolean, set: (Boolean) -> Unit) = Toy(Paper, { set(!on) }, Modifier.fillMaxWidth(), label = "$t ${tr(if (on) "on" else "off")}") {
+@Composable internal fun Switch(t: String, on: Boolean, set: (Boolean) -> Unit) = Toy(Paper, { set(!on) }, Modifier.fillMaxWidth(), label = "$t ${tr(if (on) "on" else "off")}") {
     val x by animateFloatAsState(if (on) 1f else 0f, Bouncy, label = "switch")
     Row(Modifier.fillMaxWidth().padding(18.dp, 15.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Big(t, 17, Ink, Modifier.weight(1f), lines = 2)
         Canvas(Modifier.size(66.dp, 36.dp)) { drawRoundRect(lerp(Ink.copy(.3f), Huh, x.coerceIn(0f, 1f)), cornerRadius = CornerRadius(size.height)); drawCircle(Color.White, size.height * .39f, Offset(size.height * .5f + (size.width - size.height) * x, size.height / 2)) } }
