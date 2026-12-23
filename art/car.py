@@ -72,11 +72,7 @@ B=join([B]+extra,'body')
 G=join(glass,'glass') if glass else None
 G.hide_render=True
 for o in wheel:o.hide_render=True
-# finer triangles on wide flat panels so the soft shading has somewhere to live
-bm=bmesh.new();bm.from_mesh(B.data)
-if not B.data.has_custom_normals:
-    e=[x for x in bm.edges if x.calc_length()>.35];bmesh.ops.subdivide_edges(bm,edges=e,cuts=1,use_grid_fill=True);bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>4]);bm.to_mesh(B.data)
-bm.free();shade(B,0,.9,96)
+shade(B,0,.9,96)
 W=join(wheel,'wheel');W.hide_render=False;c=O['Wheel_FL'].matrix_world.translation if 'Wheel_FL' in bpy.data.objects else Vector((.79,-1.44,.44))
 xs=[v.co for v in W.data.vertices];lo=[min(v[i] for v in xs) for i in range(3)];hi=[max(v[i] for v in xs) for i in range(3)];mid=[(a+b)/2 for a,b in zip(lo,hi)];print('INFO wheel box',[round(v,3) for v in lo+hi],flush=True)
 B.hide_render=True;shade(W,None,.35,96);B.hide_render=False

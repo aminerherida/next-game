@@ -46,7 +46,7 @@ for i in range(95):
     for s in np.linspace(0,1,14):pts.append((x0+lean*h*(s*.55+s*s*.55),1015-h*s*(1-.16*abs(lean)*s)))
     for s in range(13):
         u=s/13;q=tone*(.62+.42*u);ww=w*(1-u)**.7+.8;col=(int(min(255,(232+warm)*q)),int(min(255,(202+warm*.6)*q)),int(min(255,142*q)),255);dr.line([pts[s],pts[s+1]],fill=col,width=int(max(1,ww)))
-c=np.asarray(big.resize((H,H),Image.BOX),'f4')/255;al=c[:,:,3:];Image.fromarray(np.uint8(np.dstack([c[:,:,:3],al])*255)).save('out/grass.webp',quality=90,method=6,exact=True);print('INFO grass.webp',os.path.getsize('out/grass.webp')//1024,'KB cover',round(float((al>.5).mean()),2))
+A8=np.asarray(big,'f4')/255;al=A8[:,:,3:];blur=lambda a,s:np.dstack([G(a[:,:,i],s) for i in range(a.shape[2])]);w=blur(al,14)+1e-4;fill=(blur(A8[:,:,:3]*al,14)+np.array([214,184,128])/255*1e-4)/w;rgb=A8[:,:,:3]*al+fill*(1-al);half=lambda a:a.reshape(H,2,H,2,-1).mean((1,3));c=np.dstack([half(rgb),half(al)]);al=c[:,:,3:];Image.fromarray(np.uint8(np.dstack([c[:,:,:3],al])*255)).save('out/grass.webp',quality=90,method=6,exact=True);print('INFO grass.webp',os.path.getsize('out/grass.webp')//1024,'KB cover',round(float((al>.5).mean()),2))
 # real sky (upper half), kept with its brightness; tells where its sun is
 import imageio.v3 as iio
 os.environ['OPENCV_IO_ENABLE_OPENEXR']='1';import cv2
