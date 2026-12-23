@@ -856,6 +856,6 @@ Grey|Gris|Gris
 Color of ?|Couleur du ?|Color del ?
 Color of !|Couleur du !|Color del !
 Take it off|Je l'enlève|Me lo quito
-Now bring Aha home, to the ring marked !|Maintenant, amène Aha chez lui, sur l'anneau marqué !|Ahora lleva a Aha a casa, al anillo marcado con !
-Only Huh may walk on the squares marked ?|Seul Huh peut marcher sur les cases marquées ?|Solo Huh puede pisar las casillas marcadas con ?
-And only Aha may walk on the ones marked ! Crates can't go on either.|Et seul Aha peut marcher sur celles marquées ! Les caisses n'y vont pas non plus.|Y solo Aha puede pisar las marcadas con ! Las cajas tampoco pueden.
+Now bring Aha home, to the ring marked !|Maintenant, amène Aha chez lui, sur l'anneau marqué !|Ahora lleva a Aha a casa, al anillo marcado con !
+Only Huh may walk on the squares marked ?|Seul Huh peut marcher sur les cases marquées ?|Solo Huh puede pisar las casillas marcadas con ?
+And only Aha may walk on the ones marked ! Crates can't go on either.|Et seul Aha peut marcher sur celles marquées ! Les caisses n'y vont pas non plus.|Y solo Aha puede pisar las marcadas con ! Las cajas tampoco pueden.

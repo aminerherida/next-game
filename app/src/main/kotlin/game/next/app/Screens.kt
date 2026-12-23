@@ -29,7 +29,8 @@ import kotlin.math.*
 /** A page seen in one look: when it is taller than the phone, everything on it gets smaller together until it fits. Below [least] it would be too small to read, and it scrolls. */
 @Composable internal fun Whole(m: Modifier, edge: Dp, gaps: Arrangement.Vertical, least: Float = .62f, side: Alignment.Horizontal = Alignment.CenterHorizontally, content: @Composable ColumnScope.() -> Unit) {
     val d = LocalDensity.current; val roll = rememberScrollState(); var k by remember { mutableFloatStateOf(1f) }
-    LaunchedEffect(roll) { snapshotFlow { Triple(roll.maxValue, roll.viewportSize, k) }.collect { (over, seen, now) -> if (over in 1 until Int.MAX_VALUE && seen > 0 && now > least) k = max(least, now * min(.99f, seen / (seen + over).toFloat())) } }
+    LaunchedEffect(roll) { // One measure, one step: the next one waits until the page has been laid out again.
+        snapshotFlow { roll.maxValue to roll.viewportSize }.collect { (over, seen) -> if (over in 1 until Int.MAX_VALUE && seen > 0 && k > least) k = max(least, k * min(.99f, seen / (seen + over).toFloat())) } }
     CompositionLocalProvider(LocalDensity provides Density(d.density * k, d.fontScale)) { Column(m.verticalScroll(roll).padding(edge), gaps, side, content) }
 }
 

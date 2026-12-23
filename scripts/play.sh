@@ -176,7 +176,7 @@ for n in 1 2 9 70 140; do open "$L --es route trip/team/$n" 5; shot 64-fr-color-
 open "$L --es route play/team-2-17/duo" 5; shot 64-fr-color-duo-board; open "$L --es route play/team-2-17/duo --ez auto true" 9; shot 64-fr-color-won
 # A prize is put on, taken off, put on again, and worn on the very next board.
 adb shell pm clear $P >/dev/null; for n in 1 2 3; do open "$F --es route trip/team/$n --ez auto true" 9; shot 65-fr-prize-$n; look; grep -q "Je le mets" out/ui.xml && break; done
-tapon "Je le mets"; sleep 2; shot 65-fr-prize-on; tapon "Je l'enlève"; sleep 2; shot 65-fr-prize-off; tapon "Je le mets"; sleep 2; tapon "Suivant ?!"; sleep 5; shot 65-fr-prize-next
+tapon "Je le mets"; sleep 2; shot 65-fr-prize-on; tapon "Je l'enlève"; sleep 2; shot 65-fr-prize-off; tapon "Je le mets"; sleep 2; tapon "Suivant ?!"; sleep 5; shot 65-fr-prize-next
 ;;
 4)
 # The ball rolls: pictures taken one after the other while it travels.

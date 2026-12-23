@@ -240,7 +240,7 @@ private val Pairs = setOf(Kind.TEAM, Kind.TWINS, Kind.MAZE)
         if (!open) Column(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClickLabel = tr("Next?!")) { open = true }.systemBarsPadding().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val grow = remember { Animatable(0f) }; LaunchedEffect(Unit) { delay(1650); grow.animateTo(1f, spring(.45f, 260f)) }
             Spacer(Modifier.weight(1.25f))
-            Loud(tr(Praise[words]), 40, Modifier.graphicsLayer { scaleX = grow.value; scaleY = grow.value; alpha = min(1f, grow.value * 2) }, color = Sun, align = TextAlign.Center)
+            Loud(tr(Praise[words]), 37, Modifier.graphicsLayer { scaleX = grow.value; scaleY = grow.value; alpha = min(1f, grow.value * 2) }, color = Sun, align = TextAlign.Center)
             Spacer(Modifier.weight(.35f))
             Row(verticalAlignment = Alignment.Bottom) { Hero(o.hero, Skins[o.color], Modifier.size(120.dp, 160.dp), Offset(.3f, -1f), Mood.HAPPY, o); if (duo || l.kind in Pairs) Hero(pal.hero, Skins[pal.color], Modifier.size(120.dp, 160.dp), Offset(-.3f, -1f), Mood.HAPPY, pal) }
         }
