@@ -13,7 +13,7 @@ jobs:
   vues:
     runs-on: ubuntu-latest
     timeout-minutes: 12
-    strategy: {fail-fast: false, matrix: {part: ["depart telephone debout derriere","derapage voiture arriere","dessus haut drone capot","parasols barque cabane","eau dunes plage",doigts]}}
+    strategy: {fail-fast: false, matrix: {part: ["depart telephone debout derriere","derapage voiture arriere porte","dessus haut drone capot","parasols barque cabane","eau dunes plage",doigts]}}
     steps:
       - uses: actions/checkout@v4
       - run: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i --no-save --no-audit --no-fund playwright@1.49.1

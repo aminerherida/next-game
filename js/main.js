@@ -4,7 +4,7 @@ const art=await load(k=>{$('bar').style.width=k*55+'%'}).catch(e=>{$('err').hidd
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
 renderer.toneMapping=THREE.NeutralToneMapping;renderer.toneMappingExposure=.92;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(58,1,.25,1900),view=new View(renderer,scene);
-const sun=new THREE.DirectionalLight('#ffe7c4',3.5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(sun,sun.target,new THREE.HemisphereLight('#bfe0f5','#c98f55',.6));
+const sun=new THREE.DirectionalLight('#ffe7c4',3.5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0007;sun.shadow.normalBias=.06;scene.add(sun,sun.target,new THREE.HemisphereLight('#bfe0f5','#c98f55',.6));
 const car=new Car(),things=new Things(),model=carModel(art.car),bits=new Bits(scene,900),sound=new Sound();scene.add(model.root);
 // every kind of object is drawn in one go
 const mat=skin(),pool={},S=art.props,M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),ONE=new THREE.Vector3(1,1,1),E=new THREE.Euler();
