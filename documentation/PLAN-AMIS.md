@@ -29,3 +29,21 @@
 
 ## Ordre
 Ouvrir la base (jeu à distance, amis et messages d'un coup), essayer sur deux vrais téléphones, puis notifications, puis vocal.
+
+## Réseau social dans NEXT?! (demande d'Amine, 23/12/2026)
+**Demandé par Amine**
+- NEXT?! devient aussi un lieu pour se rencontrer et combattre la solitude : un seul compte, une seule liste d'amis, pour jouer ET pour s'écrire.
+- Pouvoir couper les messages d'une personne, OU couper ses invitations à jouer : deux réglages séparés.
+- Appel, vidéo et photos : débloqués seulement après un minimum d'échanges.
+
+**Proposé, pas encore validé par Amine**
+- Rencontrer un inconnu en jouant : partie à deux avec quelqu'un de sa langue, sans chat libre. Le chat s'ouvre si les DEUX disent oui.
+- Trois réglages par ami : couper les messages, couper les invitations, bloquer (existe déjà : coupe tout et efface la conversation). L'autre n'est pas prévenu.
+- Une seule invitation en attente par personne, et une pause après plusieurs refus.
+- Déblocage (vocal, puis vidéo, puis photos) : messages écrits par les deux, parties jouées ensemble, et accord des deux.
+- 18 ans et plus pour rencontrer des inconnus ; le jeu et les amis par code gardent leur propre âge.
+
+**Ce que ça change**
+- Règle actuelle « un inconnu ne peut jamais écrire » : reste vraie, sauf accord des deux après une partie.
+- Pas de chat aléatoire : règle 1.2 d'Apple (« random or anonymous chat », lue le 22/12/2026). Google Play exige le blocage pour les messages privés, le signalement et une vraie modération.
+- À faire avant l'ouverture : limite de vitesse des messages côté serveur, choix de la personne qui lit les signalements, mise à jour de PRIVACY et DATA-SAFETY.

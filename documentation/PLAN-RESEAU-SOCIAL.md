@@ -1,0 +1,36 @@
+# Plan : le réseau social de NEXT?!
+
+Demandé par Amine le 23/12/2026. Travail sur la branche `social`, à fusionner quand la version en cours est publiée.
+
+## Ce qu'Amine a demandé
+- Un vrai réseau social, un peu comme Twitter : publier du texte, des emojis et des stickers. Photos et vidéos plus tard (serveur payant).
+- Voir la page des autres. Photo de profil, qui s'agrandit quand on la touche.
+- Bloquer sans effacer les messages (garder une preuve). Effacer les messages est un choix à part.
+- Couper les messages OU les invitations d'une personne, séparément.
+- Un chat du jeu, à part du réseau social : jouer avec des gens de son pays ou de sa région. Localisation si la personne veut, sinon elle choisit son pays.
+- Le réseau social ne doit PAS ressembler au jeu. Design à faire après.
+
+## État
+| Morceau | Serveur (règles + code) | Écran |
+|---|---|---|
+| Bloquer en gardant les messages, débloquer, effacer sa copie, anciennes conversations | écrit | écrit |
+| Couper les messages, couper les invitations | écrit | écrit |
+| Limites : 3 messages par seconde, 1 invitation toutes les 20 s par ami, 1 publication toutes les 15 s, 1 réponse toutes les 3 s | écrit | - |
+| Page : nom, présentation, pays, photo en deux tailles | écrit | à faire |
+| Fil du monde, de son pays, de ses amis ; publier, répondre, cœur, effacer, signaler | écrit | à faire |
+| Tout effacer en partant | écrit | à relier au bouton |
+| Joueurs de son pays, chat du jeu | à faire | à faire |
+| Dessin des stickers | - | à faire |
+
+## Choix techniques
+- **Preuve** : chacun n'efface que SA copie. Un message quitte le serveur quand les deux l'ont effacé. L'autre ne sait pas ce qu'on a décidé sur lui.
+- **Photo de profil** : pas besoin de serveur payant. Réduite sur le téléphone (environ 4 Ko à côté des messages, 30 Ko au plus en grand).
+- **Pays** : proposé d'après le réseau du téléphone, sans GPS ni autorisation ; la personne peut le changer. Région : choisie dans une liste, facultative.
+
+## À décider ou à faire avant l'ouverture au public
+1. Âge minimum (18 ans et plus conseillé pour parler à des inconnus).
+2. Qui lit les signalements, et en combien de temps.
+3. Photos de profil visibles par des inconnus : contrôle automatique contre les photos sexuelles. Pas encore choisi.
+4. Base de données : Europe ou États-Unis (définitif).
+5. Mettre à jour PRIVACY, DATA-SAFETY et SECURITY.
+6. COSTS : mesurer le fil sur la vraie base (10 Go gratuits par mois, 100 personnes connectées en même temps).
