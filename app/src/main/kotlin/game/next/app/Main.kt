@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.*
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.*
+import androidx.lifecycle.compose.*
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.*
 import kotlinx.coroutines.flow.*
@@ -67,7 +68,7 @@ class Game(app: Application) : AndroidViewModel(app) {
 
     val save: StateFlow<Save> = app.store.data.map { p ->
         val o = p[sLook].orEmpty().split(",").mapNotNull { it.toIntOrNull() }
-        Save(true, map(p[sStars]), map(p[sBest]), p[iXp] ?: 0, p[iStreak] ?: 0, p[lDaily] ?: -1, p[iDuo] ?: 0, if (o.size == 4) Outfit(o[0], o[1], o[2], o[3]) else Outfit(),
+        Save(true, map(p[sStars]), map(p[sBest]), p[iXp] ?: 0, p[iStreak] ?: 0, p[lDaily] ?: -1, p[iDuo] ?: 0, Outfit.of(o),
             p[sName].orEmpty(), p[bMet] ?: false, !(p[bQuiet] ?: false), !(p[bNumb] ?: false), p[bCalm] ?: false, !(p[bMute] ?: false), !(p[bNoMusic] ?: false), p[sLang].orEmpty(), bulbs(p), p[sTheme].orEmpty(), Track(p[iTrip] ?: 0, map(p[sRoad])), Track(p[iMix] ?: 0, map(p[sMix])), Track(p[iThread] ?: 0, map(p[sThread])), p[bOpen] ?: false, p[iSkips] ?: 3, p[sSeen].orEmpty().split(",").toSet()).also { feel.sound = it.sound; feel.touch = it.touch; feel.voice.on = it.voice; feel.music.on = it.music; Lang.code = it.lang.ifEmpty { Lang.phone }; Art.wear(it.theme.ifEmpty { "clay" }) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, Save())
 
@@ -89,7 +90,7 @@ class Game(app: Application) : AndroidViewModel(app) {
     private fun bulbs(p: Preferences) = (p[iBulbs] ?: 5).let { if (p[lBulbs] == today) it else maxOf(it, 3) }
     fun useBulb() = edit { val n = bulbs(it); it[iBulbs] = (n - 1).coerceAtLeast(0); it[lBulbs] = today }
     fun openAll(on: Boolean) = edit { it[bOpen] = on }
-    fun dress(o: Outfit) = edit { it[sLook] = "${o.hero},${o.color},${o.hat},${o.eyes}" }
+    fun dress(o: Outfit) = edit { it[sLook] = o.list.joinToString(",") }
     fun meet(name: String) = edit { it[bMet] = true; it[sName] = name.trim().take(14) }
     fun options(sound: Boolean, touch: Boolean, calm: Boolean, voice: Boolean, music: Boolean) = edit { it[bQuiet] = !sound; it[bNumb] = !touch; it[bCalm] = calm; it[bMute] = !voice; it[bNoMusic] = !music }
     fun speak(code: String) { Lang.code = code; edit { it[sLang] = code } }
@@ -97,7 +98,7 @@ class Game(app: Application) : AndroidViewModel(app) {
     fun learned(id: String) = edit { it[sSeen] = (it[sSeen].orEmpty().split(",").toSet() + id).joinToString(",") }
     var teach = true
     fun wear(theme: String) { Art.wear(theme); edit { it[sTheme] = theme }; viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { Art.warm(theme) } }
-    fun wipe() = edit { val l = it[sLang]; val t = it[sTheme]; val kept = listOf(bQuiet, bNumb, bCalm, bMute, bNoMusic).map { k -> k to (it[k] ?: false) }; it.clear(); it[iPack] = PACK; for ((k, v) in kept) it[k] = v; if (l != null) it[sLang] = l; if (t != null) it[sTheme] = t }
+    fun wipe() = edit { val l = it[sLang]; val t = it[sTheme]; val kept = listOf(bQuiet, bNumb, bCalm, bMute, bNoMusic).map { k -> Pair(k, it[k] ?: false) }; it.clear(); it[iPack] = PACK; kept.forEach { (k, v) -> it.set(k, v) }; if (l != null) it[sLang] = l; if (t != null) it[sTheme] = t }
     /** Walks past the level one is stuck on. It can be won later, for the normal reward. */
     fun skip(road: String, stop: Int) = edit { val k = far(road); val n = it[iSkips] ?: 3; if (n > 0 && stop == (it[k] ?: 0) + 1) { it[iSkips] = n - 1; it[k] = stop } }
 
@@ -105,7 +106,7 @@ class Game(app: Application) : AndroidViewModel(app) {
     val today: Long get() = LocalDate.now(ZoneOffset.UTC).toEpochDay()
     fun daily(day: Long = today) = levels.filter { it.difficulty in 2..4 }.let { l -> l[Rng(day * 7919 + 17).int(l.size)] }
 
-    class Prize(val xp: Int, val bulbs: Int)
+    class Prize(val xp: Int, val bulbs: Int, val opens: List<Pair<Int, Int>> = emptyList())
     /** Saves a win and returns what it brought. A level pays once; after that one can only win its missing stars. A duo pays five times more. */
     fun win(l: Level, stars: Int, seconds: Int, duo: Boolean, daily: Boolean, road: String, stop: Int): Prize {
         val s = save.value; val t = s.on(road); val old = (if (stop > 0) t.road[stop] else s.stars[l.id]) ?: 0; val had = s.best[l.id]; val first = daily && s.lastDaily != today
@@ -120,7 +121,7 @@ class Game(app: Application) : AndroidViewModel(app) {
             if (duo) p[iDuo] = s.duoWins + 1
             if (first) { p[iStreak] = if (s.lastDaily == today - 1) s.streak + 1 else 1; p[lDaily] = today }
         }
-        return Prize(gain, more)
+        return Prize(gain, more, opened(s.total, s.total + maxOf(0, stars - old)))
     }
     private val lately = ArrayDeque<String>(); private var deals = 0
     /** A teamwork level at random: first the ones never solved. The very first ones are the gentlest, but never simple. */

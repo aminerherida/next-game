@@ -550,3 +550,72 @@ Voices|Voix|Voces
 Music|Musique|Música
 Game sounds|Bruits du jeu|Sonidos del juego
 Comfort|Confort|Comodidad
+Boots|Bottes|Botas
+Bow tie|Nœud pap'|Pajarita
+Bun|Chignon|Moño
+Bunny|Lapin|Conejo
+Cape|Cape|Capa
+Chef|Chef|Chef
+Clothes|Habits|Ropa
+Clown|Clown|Payaso
+Collect 500 stars|Gagne 500 étoiles|Consigue 500 estrellas
+Cowboy|Cow-boy|Vaquero
+Curls|Boucles|Rizos
+Days in a row|Jours de suite|Días seguidos
+Dream team|Équipe de rêve|Equipo de ensueño
+Faithful|Fidèle|Fiel
+Flippers|Palmes|Aletas
+Flowers|Fleurs|Flores
+Games won as a duo|Parties gagnées à deux|Partidas ganadas a dúo
+Garland|Collier de fleurs|Collar de flores
+Get 3 stars on 150 levels|Obtiens 3 étoiles sur 150 niveaux|Consigue 3 estrellas en 150 niveles
+Globetrotter|Globe-trotteur|Trotamundos
+Good mixer|Touche-à-tout|Todoterreno
+Graduate|Diplôme|Birrete
+Hair|Coiffure|Pelo
+Headphones|Casque audio|Cascos
+Hearts|Cœurs|Corazones
+Ice cold|Sang-froid|Sangre fría
+Levels solved|Niveaux réussis|Niveles superados
+Levels with 3 stars|Niveaux à 3 étoiles|Niveles con 3 estrellas
+Living legend|Légende vivante|Leyenda viva
+Long hair|Cheveux longs|Melena
+Medal|Médaille|Medalla
+Mohawk|Crête|Cresta
+Moustache|Moustache|Bigote
+My numbers|Mes chiffres|Mis números
+Never lose the thread|Jamais perdre le fil|Sin perder el hilo
+New for you!|Nouveau pour toi !|¡Nuevo para ti!
+Next surprise in {0} stars: {1}|Prochaine surprise dans {0} étoiles : {1}|Próxima sorpresa en {0} estrellas: {1}
+Perfectionist|Perfectionniste|Perfeccionista
+Pigtails|Couettes|Coletas
+Play the daily 30 days in a row|Joue le défi du jour 30 jours de suite|Juega el reto diario 30 días seguidos
+Portal hopper|Voyage express|Viaje exprés
+Put it on|Je le mets|Me lo pongo
+Quiff|Banane|Tupé
+Rank|Rang|Rango
+Reach level 10 of the Adventure|Atteins le niveau 10 de l'Aventure|Llega al nivel 10 de la Aventura
+Reach level 100 of Thread|Atteins le niveau 100 du Fil|Llega al nivel 100 del Hilo
+Reach level 1000 of the Adventure|Atteins le niveau 1000 de l'Aventure|Llega al nivel 1000 de la Aventura
+Reach level 200 of the Adventure|Atteins le niveau 200 de l'Aventure|Llega al nivel 200 de la Aventura
+Reach level 40 of the Adventure|Atteins le niveau 40 de l'Aventure|Llega al nivel 40 de la Aventura
+Reach level 50 of the Mix|Atteins le niveau 50 du Mélange|Llega al nivel 50 de la Mezcla
+Reach level 60 of the Adventure|Atteins le niveau 60 de l'Aventure|Llega al nivel 60 de la Aventura
+Reach rank 20|Atteins le rang 20|Llega al rango 20
+Rockets|Fusées|Cohetes
+Scarf|Écharpe|Bufanda
+Seasoned|Vieux loup|Veterano
+Shoes|Chaussures|Zapatos
+Skates|Rollers|Patines
+Slippers|Chaussons|Pantuflas
+Sneakers|Baskets|Deportivas
+Spikes|En pics|De punta
+Star catcher|Pluie d'étoiles|Lluvia de estrellas
+Surprise me|Au hasard|Al azar
+Swim ring|Bouée|Flotador
+Tutu|Tutu|Tutú
+Viking|Viking|Vikingo
+Warmed up|Bien chaud|En forma
+Win 50 games as a duo|Gagne 50 parties à deux|Gana 50 partidas a dúo
+Wizard|Magicien|Mago
+Worn!|Porté !|¡Puesto!

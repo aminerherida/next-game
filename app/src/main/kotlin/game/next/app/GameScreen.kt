@@ -72,6 +72,7 @@ const val EVERY = 90
     var hints by rememberSaveable(l.id) { mutableIntStateOf(morph?.hints ?: 0) }; var strikes by rememberSaveable(l.id) { mutableIntStateOf(0) }
     var seconds by rememberSaveable(l.id) { mutableIntStateOf(0) }; var moves by rememberSaveable(l.id) { mutableIntStateOf(0) }
     var stars by rememberSaveable(l.id) { mutableIntStateOf(0) }; var gain by rememberSaveable(l.id) { mutableIntStateOf(0) }; var lamps by rememberSaveable(l.id) { mutableIntStateOf(0) }
+    var fresh by remember(l.id) { mutableStateOf(emptyList<Pair<Int, Int>>()) }
     var hint by remember(l.id) { mutableStateOf<Move?>(null) }; var trail by remember(l.id) { mutableStateOf(emptyList<Move>()) }; var say by remember(l.id) { mutableStateOf(tr(ruleOf(l, duo))) }; var talking by remember(l.id) { mutableStateOf(true) }
     var demo by remember(l.id) { mutableStateOf(false) }; var replay by remember(l.id) { mutableIntStateOf(0) }; var oops by remember(l.id) { mutableIntStateOf(0) }
     val name = if (stop > 0) tr("Level {0}", stop) else tr(l.title)
@@ -116,7 +117,7 @@ const val EVERY = 90
         else if (round) feel.play("open")
         else when (l.kind) { Kind.ECHO -> {}; Kind.TILT, Kind.POUR -> feel.play("roll"); Kind.FIT -> feel.play("move", 1.1f); Kind.THREAD -> feel.play("tap", .8f + .02f * n.size.coerceAtMost(45)); Kind.TWINS, Kind.MAZE, Kind.TEAM, Kind.SLIDE -> feel.play("move", .9f + .08f * (moves % 4)); else -> feel.play("tap", .92f + .05f * (moves % 5)) }
         if (r.solved(l, n)) {
-            val q = Score.stars(hints, strikes); g.win(l, q, seconds, duo, daily, road, stop).let { gain = it.xp; lamps = it.bulbs }; talking = false; feel.play("win"); stars = q
+            val q = Score.stars(hints, strikes); g.win(l, q, seconds, duo, daily, road, stop).let { gain = it.xp; lamps = it.bulbs; fresh = it.opens }; talking = false; feel.play("win"); stars = q
         } else almost(l, n)?.let { say = it; talking = true; feel.play("no") }
         return true
     }
@@ -175,7 +176,7 @@ const val EVERY = 90
             Row(Modifier.fillMaxWidth().height(108.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.Bottom) {
                 // For two, the one who invites is always the question mark and the friend is always the exclamation mark.
                 val o = if (l.kind == Kind.TEAM && duo) Outfit() else save.outfit; val mood = if (oops > 0) Mood.OOPS else if (won && !demo) Mood.HAPPY else Mood.CALM
-                Hero(o.hero, Skins[o.color], Modifier.size(82.dp, 108.dp), if (talking) Offset(.8f, -.3f) else Offset(.2f, -1f), mood, o.hat, o.eyes, tappable = true, onTap = ::tell)
+                Hero(o.hero, Skins[o.color], Modifier.size(82.dp, 108.dp), if (talking) Offset(.8f, -.3f) else Offset(.2f, -1f), mood, o, tappable = true, onTap = ::tell)
                 Box(Modifier.weight(1f).padding(bottom = 22.dp)) {
                     if (!talking && !won) Toy(Paper, ::tell, depth = 4.dp, radius = 16.dp) { Small(tr("Tip"), Ink, Modifier.padding(16.dp, 9.dp), 15, true) }
                     androidx.compose.animation.AnimatedVisibility(talking && !won, enter = scaleIn(spring(.6f, 500f), .6f, TransformOrigin(0f, 1f)) + fadeIn(), exit = fadeOut()) {
@@ -204,7 +205,7 @@ const val EVERY = 90
             KeyText(tr("Keep trying"), Sand, { ask = false }, Modifier.fillMaxWidth(), 15)
         }
         AnimatedVisibility(party && won && !demo, enter = slideInVertically(spring(.72f, 260f)) { it } + fadeIn(), exit = slideOutVertically { it }) {
-            Result(l, save, stars, gain, lamps, seconds, hints, duo, daily, words, shown, { shown = true }, onAgain = { shown = false; stars = 0; seconds = 0; hints = 0; strikes = 0; moves = 0; restart() }, onSolution = ::solution, onNext = { next(g.after(l)) }, onShare = {
+            Result(l, save, fresh, { g.dress(it) }, stars, gain, lamps, seconds, hints, duo, daily, words, shown, { shown = true }, onAgain = { shown = false; stars = 0; seconds = 0; hints = 0; strikes = 0; moves = 0; restart() }, onSolution = ::solution, onNext = { next(g.after(l)) }, onShare = {
                 val t = "NEXT?! ${if (daily) tr("Daily") else tr(l.kind.title)} \"$name\"\n${"★".repeat(stars)}${"☆".repeat(3 - stars)}  ${clock(seconds)}${if (duo) "  " + tr("as a duo") else ""}\n${if (hints == 0) tr("No hints. Can you do better?") else tr("Your turn!")}"
                 context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null))
             })
@@ -217,7 +218,7 @@ val Levels = listOf("Easy", "Normal", "Hard", "Expert", "Master")
 private val Pairs = setOf(Kind.TEAM, Kind.TWINS, Kind.MAZE)
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun Result(l: Level, save: Save, stars: Int, gain: Int, lamps: Int, seconds: Int, hints: Int, duo: Boolean, daily: Boolean, words: Int, shown: Boolean, onShown: () -> Unit, onAgain: () -> Unit, onSolution: () -> Unit, onNext: () -> Unit, onShare: () -> Unit) {
+@Composable private fun Result(l: Level, save: Save, fresh: List<Pair<Int, Int>>, wear: (Outfit) -> Unit, stars: Int, gain: Int, lamps: Int, seconds: Int, hints: Int, duo: Boolean, daily: Boolean, words: Int, shown: Boolean, onShown: () -> Unit, onAgain: () -> Unit, onSolution: () -> Unit, onNext: () -> Unit, onShare: () -> Unit) {
     val feel = LocalFeel.current; val calm = LocalCalm.current; val turn = remember { Animatable(0f) }; val pops = List(3) { remember { Animatable(0f) } }; val count = remember { Animatable(0f) }
     val first = remember { !shown }; var open by remember { mutableStateOf(shown || calm) }
     LaunchedEffect(Unit) { if (!calm) launch { turn.animateTo(1f, tween(9000, easing = LinearEasing)) }; if (calm && first) feel.voice.say(words); if (!open) { delay(SHOW); open = true } }
@@ -238,11 +239,11 @@ private val Pairs = setOf(Kind.TEAM, Kind.TWINS, Kind.MAZE)
             Spacer(Modifier.weight(1.25f))
             Loud(tr(Praise[words]), 40, Modifier.graphicsLayer { scaleX = grow.value; scaleY = grow.value; alpha = min(1f, grow.value * 2) }, color = Sun, align = TextAlign.Center)
             Spacer(Modifier.weight(.35f))
-            Row(verticalAlignment = Alignment.Bottom) { Hero(o.hero, Skins[o.color], Modifier.size(120.dp, 160.dp), Offset(.3f, -1f), Mood.HAPPY, o.hat, o.eyes); if (duo || l.kind in Pairs) Hero(1 - o.hero, if (o.color == 1 - o.hero) Skins[o.hero] else Skins[1 - o.hero], Modifier.size(120.dp, 160.dp), Offset(-.3f, -1f), Mood.HAPPY) }
+            Row(verticalAlignment = Alignment.Bottom) { Hero(o.hero, Skins[o.color], Modifier.size(120.dp, 160.dp), Offset(.3f, -1f), Mood.HAPPY, o); if (duo || l.kind in Pairs) Hero(1 - o.hero, if (o.color == 1 - o.hero) Skins[o.hero] else Skins[1 - o.hero], Modifier.size(120.dp, 160.dp), Offset(-.3f, -1f), Mood.HAPPY) }
         }
         AnimatedVisibility(open, enter = slideInVertically(spring(.75f, 260f)) { it / 3 } + fadeIn(tween(220)), exit = fadeOut()) { Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(22.dp), Arrangement.spacedBy(12.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.Bottom) {
-                Hero(o.hero, Skins[o.color], if (duo) Modifier.size(150.dp, 200.dp) else Modifier.size(190.dp, 250.dp), mood = Mood.HAPPY, hat = o.hat, eyes = o.eyes, tappable = true)
+                Hero(o.hero, Skins[o.color], if (duo) Modifier.size(150.dp, 200.dp) else Modifier.size(190.dp, 250.dp), mood = Mood.HAPPY, dress = o, tappable = true)
                 if (duo) Hero(1 - o.hero, if (o.color == 1 - o.hero) Skins[o.hero] else Skins[1 - o.hero], Modifier.size(150.dp, 200.dp), mood = Mood.HAPPY, tappable = true)
             }
             Loud(tr(Praise[words]), 32, color = Sun, align = TextAlign.Center)
@@ -251,6 +252,7 @@ private val Pairs = setOf(Kind.TEAM, Kind.TWINS, Kind.MAZE)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("+${count.value.roundToInt()} XP"); if (duo && gain > 0) Chip("x$DUO_XP", Aha); if (lamps > 0) Chip(tr(if (lamps > 1) "+{0} bulbs" else "+{0} bulb", lamps), Ruby); Chip(clock(seconds), Paper); if (hints > 0) Chip(if (hints > 1) tr("{0} hints", hints) else tr("{0} hint", hints)); if (daily) Chip(tr("Day {0}", max(1, save.streak)))
             }
+            for (f in fresh.take(2)) key(f) { Surprise(f, save.outfit, wear) }
             Spacer(Modifier.height(4.dp))
             KeyText(tr("Next?!"), Huh, onNext, Modifier.fillMaxWidth(), 24)
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {

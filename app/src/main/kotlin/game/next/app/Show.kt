@@ -107,7 +107,8 @@ private fun DrawScope.fire(r: Rocket, t: Float) {
     if (a < .7f) { val f = 1 - a / .7f; val g = w * .95f * r.size; drawCircle(Brush.radialGradient(listOf(lerp(r.a, Color.White, .5f * f).copy(.5f * f * f), r.a.copy(.13f * f), Color.Transparent), o, g), g, o, blendMode = BlendMode.Plus) }
     if (a < .16f) { val f = 1 - a / .16f; drawCircle(Brush.radialGradient(listOf(Color.White.copy(f), Color.White.copy(.35f * f), Color.Transparent), o, w * .2f), w * .2f, o, blendMode = BlendMode.Plus) }
     val drag = if (r.kind == Rocket.WILLOW) 2f else 3.1f; val far = w * .43f * r.size; val g = w * if (r.kind == Rocket.WILLOW) .34f else .3f; val tail = if (r.kind == Rocket.WILLOW) .34f else .11f
-    fun reach(x: Float) = 1 - exp(-drag * x); fun fall(x: Float) = g * (x / drag * 2 - 2 * (1 - exp(-drag * x)) / (drag * drag))
+    fun reach(x: Float) = 1 - exp(-drag * x)
+    fun fall(x: Float) = g * (x / drag * 2 - 2 * (1 - exp(-drag * x)) / (drag * drag))
     val back = max(0f, a - tail * min(1f, .35f + a)); val mid = (a + back) / 2; val ra = reach(a); val rm = reach(mid); val rb = reach(back); val fa = fall(a); val fm = fall(mid); val fb = fall(back)
     for (i in 0 until r.n) {
         val left = 1 - a / (r.life * r.last[i]); if (left <= 0) continue

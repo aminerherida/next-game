@@ -80,7 +80,7 @@ private fun side(n: Int) = .5f + .28f * sin(n * .8f)
         }
         // What waits there is told beside the stop, on the side with more room.
         Row(Modifier.align(if (x < .5f) Alignment.CenterEnd else Alignment.CenterStart).padding(horizontal = 14.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-            if (now) Hero(save.outfit.hero, Skins[save.outfit.color], Modifier.size(70.dp, 104.dp), Offset(if (x < .5f) -1f else 1f, 0f), hat = save.outfit.hat, eyes = save.outfit.eyes, tappable = true)
+            if (now) Hero(save.outfit.hero, Skins[save.outfit.color], Modifier.size(70.dp, 104.dp), Offset(if (x < .5f) -1f else 1f, 0f), dress = save.outfit, tappable = true)
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 if (now) Chip(tr(s.level.kind.title), Paper)
                 if (s.chest && !done) Row(verticalAlignment = Alignment.CenterVertically) { Icon3("chest", 54.dp); if (now) Chip(tr("+{0} bulb", CHEST), Ruby) }

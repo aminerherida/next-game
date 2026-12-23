@@ -100,7 +100,7 @@ val Bouncy = spring<Float>(dampingRatio = .45f, stiffness = 500f)
 @Composable fun KeyText(t: String, color: Color, onClick: () -> Unit, m: Modifier = Modifier, size: Int = 18) =
     Toy(color, onClick, m) { Big(t, size, color.ink, Modifier.padding(horizontal = 22.dp, vertical = 17.dp), TextAlign.Center, 1) }
 
-enum class Glyph { BACK, HINT, UNDO, RESET, PLAY, GEAR, SHARE, PLUS, MINUS, EYE, UP, DOWN, LEFT, RIGHT, CHECK, SKIP, HELP }
+enum class Glyph { BACK, HINT, UNDO, RESET, PLAY, GEAR, SHARE, PLUS, MINUS, EYE, UP, DOWN, LEFT, RIGHT, CHECK, SKIP, HELP, DICE }
 @Composable fun IconKey(g: Glyph, color: Color, label: String, onClick: () -> Unit, m: Modifier = Modifier, size: Dp = 50.dp, on: Boolean = true, badge: String? = null) =
     Toy(color, onClick, m.size(size, size + 6.dp), 6.dp, size * .34f, on, label) {
         androidx.compose.foundation.Canvas(Modifier.size(size * .5f)) { glyph(g, color.ink) }
@@ -124,6 +124,7 @@ fun DrawScope.glyph(g: Glyph, c: Color) {
         Glyph.SKIP -> { line(.1f, .16f, .44f, .5f, .1f, .84f); line(.5f, .16f, .84f, .5f, .5f, .84f) }
         Glyph.RESET -> { drawArc(c, -30f, 285f, false, Offset(w * .1f, w * .1f), Size(w * .8f, w * .8f), style = st); line(.62f, .32f, .88f, .3f, .9f, .04f) }
         Glyph.HINT -> { drawCircle(c, w * .33f, Offset(w * .5f, w * .36f)); line(.4f, .72f, .6f, .72f); line(.45f, .94f, .55f, .94f) }
+        Glyph.DICE -> { drawRoundRect(c, Offset(w * .1f, w * .1f), Size(w * .8f, w * .8f), CornerRadius(w * .2f), style = st); for ((x, y) in listOf(.33f to .33f, .67f to .33f, .5f to .5f, .33f to .67f, .67f to .67f)) drawCircle(c, w * .07f, Offset(w * x, w * y)) }
         Glyph.SHARE -> { line(.5f, .62f, .5f, .08f); line(.26f, .3f, .5f, .08f, .74f, .3f); line(.12f, .56f, .12f, .92f, .88f, .92f, .88f, .56f) }
         Glyph.EYE -> { drawOval(c, Offset(0f, w * .2f), Size(w, w * .6f), style = st); drawCircle(c, w * .15f, center) }
         Glyph.GEAR -> { drawCircle(c, w * .28f, center, style = st); for (i in 0..7) rotate(i * 45f) { drawLine(c, Offset(w * .5f, w * .02f), Offset(w * .5f, w * .12f), w * .17f, StrokeCap.Round) } }
@@ -157,15 +158,24 @@ fun DrawScope.shape(k: Int, c: Color, o: Offset, r: Float, style: DrawStyle = Fi
     for (i in 0..2) shape(3, if (i < n) Sun else off, Offset(r + i * r * 2.2f, r * 1.05f), r)
 }
 
-data class Outfit(val hero: Int = 0, val color: Int = 0, val hat: Int = 0, val eyes: Int = 0)
+/** What a player looks like. Hats 16 and up are hair: a head wears one or the other. */
+data class Outfit(val hero: Int = 0, val color: Int = 0, val hat: Int = 0, val eyes: Int = 0, val wear: Int = 0, val shoes: Int = 0) {
+    val list get() = listOf(hero, color, hat, eyes, wear, shoes)
+    companion object { val Bare = Outfit()
+        /** Older versions kept four numbers. */
+        fun of(o: List<Int>) = if (o.size < 4) Bare else Outfit(o[0], o[1], o[2], o[3], o.getOrElse(4) { 0 }, o.getOrElse(5) { 0 }) }
+}
 val Skins get() = listOf(Huh, Aha, Mint, Rose, Violet, Ruby, Teal, Ink.tint(.2f))
-val Hats = listOf("None", "Beanie", "Crown", "Party", "Cap", "Halo", "Antenna", "Top hat")
-val Eyes = listOf("Bare", "Round", "Shades", "Patch", "Star", "Sleepy")
+val Hats = listOf("None", "Beanie", "Crown", "Party", "Cap", "Halo", "Antenna", "Top hat", "Cowboy", "Chef", "Wizard", "Bunny", "Headphones", "Flowers", "Viking", "Graduate")
+val Hairs = listOf("None", "Mohawk", "Curls", "Pigtails", "Bun", "Spikes", "Long hair", "Quiff")
+val Clothes = listOf("None", "Scarf", "Bow tie", "Cape", "Tutu", "Medal", "Swim ring", "Garland")
+val Shoes = listOf("None", "Sneakers", "Boots", "Slippers", "Flippers", "Skates", "Clown", "Rockets")
+val Eyes = listOf("Bare", "Round", "Shades", "Patch", "Star", "Sleepy", "Hearts", "Moustache")
 enum class Mood { CALM, HAPPY, OOPS }
 
 /** Draws Huh (0, a question mark) or Aha (1, an exclamation mark): a 3D body with a face that is drawn live, so it can blink, look and laugh. [u] is the width of the body. */
-fun DrawScope.hero(who: Int, c: Color, o: Offset, u: Float, look: Offset = Offset.Zero, blink: Float = 0f, mood: Mood = Mood.CALM, hat: Int = 0, eyes: Int = 0, hop: Float = 0f, turn: Float = 0f, hands: Float = 0f, wag: Float = 0f, world: String = Art.theme) {
-    val k = u * .95f; val floor = o.y + u * .72f; val y0 = floor - hop * u * .35f; val skin = Skins.indexOf(c).coerceAtLeast(0); val dark = c.shade(.3f)
+fun DrawScope.hero(who: Int, c: Color, o: Offset, u: Float, look: Offset = Offset.Zero, blink: Float = 0f, mood: Mood = Mood.CALM, dress: Outfit = Outfit.Bare, hop: Float = 0f, turn: Float = 0f, hands: Float = 0f, wag: Float = 0f, world: String = Art.theme) {
+    val hat = dress.hat; val eyes = dress.eyes; val k = u * .95f; val floor = o.y + u * .72f; val y0 = floor - hop * u * .35f; val skin = Skins.indexOf(c).coerceAtLeast(0); val dark = c.shade(.3f)
     // x to the right and z up, in the same units as the 3D model.
     fun p(x: Float, z: Float) = Offset(o.x + x * k, y0 - z * k)
     drawOval(Brush.radialGradient(listOf(Color.Black.copy(.34f), Color.Transparent), Offset(o.x, floor - k * .02f), k * .42f), Offset(o.x - k * .42f, floor - k * .15f), Size(k * .84f, k * .26f))
@@ -173,16 +183,20 @@ fun DrawScope.hero(who: Int, c: Color, o: Offset, u: Float, look: Offset = Offse
         val from = p(side * .22f, .92f); val to = p(side * (.24f + .42f * hands), .92f + .42f * hands + side * wag * .1f)
         drawLine(dark, from, to, k * .13f, StrokeCap.Round); drawLine(c, from - Offset(k * .01f, k * .015f), to - Offset(k * .01f, k * .015f), k * .1f, StrokeCap.Round); bead(to, k * .125f * hands.coerceAtMost(1.15f), c)
     }
-    val box = p(-.65f, 2.15f); Art.of(world, "body_${who}_$skin")?.let { picture(it, box.x, box.y, k * 1.3f, k * 2.2f) }
-    if (hat > 0) Art.of(world, "hat_$hat")?.let { picture(it, box.x + turn * k * .02f, box.y, k * 1.3f, k * 2.2f) }
+    val box = p(-.65f, 2.15f); fun put(n: String, dx: Float = 0f) { Art.of(world, n)?.let { picture(it, box.x + dx, box.y, k * 1.3f, k * 2.2f) } }
+    // The cape hangs behind, only its collar shows in front.
+    if (dress.wear == 3) put("wear_3"); if (hat == 21) put("hat_21", turn * k * .02f)
+    put("body_${who}_$skin")
+    if (dress.shoes > 0) put("shoe_${dress.shoes}"); if (dress.wear > 0) put(if (dress.wear == 3) "wear_13" else "wear_${dress.wear}")
+    if (hat > 0 && hat != 21) put("hat_$hat", turn * k * .02f)
     val fx = turn * .07f; val er = k * .15f; val dx = .155f; val ez = 1.3f; val open = if (eyes == 5) .45f else 1f - blink
     for (side in listOf(-1, 1)) {
         val e = p(fx + side * dx * (1f - .14f * abs(turn)), ez)
-        if (eyes != 2) drawCircle(Color.Black.copy(.16f), er * 1.05f, e + Offset(0f, er * .16f))
+        if (eyes != 2 && eyes != 6) drawCircle(Color.Black.copy(.16f), er * 1.05f, e + Offset(0f, er * .16f))
         fun white() = drawCircle(Brush.radialGradient(listOf(Color.White, Color.White, Color(0xFFDCD8EA)), e - Offset(er * .2f, er * .3f), er * 1.5f), er, e)
         when {
             eyes == 4 -> { shape(3, Color.White, e, er * 1.35f); drawCircle(Night, er * .4f, e + look * er * .3f) }
-            eyes == 2 -> {}
+            eyes == 2 || eyes == 6 -> {}
             eyes == 3 && side == 1 -> { drawLine(Night, p(-.4f, ez + .16f), p(.42f, ez + .06f), k * .04f); drawCircle(Night, er * 1.02f, e) }
             // Joy: big white eyes squeezed into two arches.
             mood == Mood.HAPPY -> { white(); drawArc(Night, 200f, 140f, false, e - Offset(er * .62f, er * .42f), Size(er * 1.24f, er * 1.3f), style = Stroke(k * .055f, cap = StrokeCap.Round)) }
@@ -197,6 +211,10 @@ fun DrawScope.hero(who: Int, c: Color, o: Offset, u: Float, look: Offset = Offse
         if (eyes == 1) drawCircle(Night, er * 1.18f, e, style = Stroke(k * .045f))
     }
     if (eyes == 1) drawLine(Night, p(fx - .04f, ez), p(fx + .04f, ez), k * .045f)
+    if (eyes == 6) { for (side in listOf(-1, 1)) { val e = p(fx + side * .17f, ez); val h = er * 1.3f; val heart = Path().apply { moveTo(e.x, e.y + h); cubicTo(e.x - h * 1.9f, e.y - h * .15f, e.x - h * .85f, e.y - h * 1.45f, e.x, e.y - h * .45f); cubicTo(e.x + h * .85f, e.y - h * 1.45f, e.x + h * 1.9f, e.y - h * .15f, e.x, e.y + h); close() }
+        drawPath(heart, Brush.radialGradient(listOf(Color(0xFFFF7A9C), Color(0xFFE0214F)), e - Offset(h * .3f, h * .4f), h * 1.6f)); drawPath(heart, Color(0xFF9E1038), style = Stroke(k * .025f)); drawCircle(Color.White.copy(.75f), h * .17f, e - Offset(h * .42f, h * .42f)) }
+        drawLine(Color(0xFF9E1038), p(fx - .03f, ez), p(fx + .03f, ez), k * .035f) }
+    if (eyes == 7) { val m = p(fx, if (who == 1) 1.13f else 1.12f); for (side in listOf(-1, 1)) drawPath(Path().apply { moveTo(m.x, m.y - k * .03f); cubicTo(m.x + side * k * .1f, m.y - k * .09f, m.x + side * k * .19f, m.y + k * .02f, m.x + side * k * .27f, m.y - k * .06f); cubicTo(m.x + side * k * .24f, m.y + k * .08f, m.x + side * k * .08f, m.y + k * .1f, m.x, m.y + k * .035f); close() }, Color(0xFF4A2A1C)) }
     if (eyes == 2) { drawRoundRect(Night, p(fx - .33f, ez + .11f), Size(k * .66f, k * .21f), CornerRadius(k * .09f)); drawLine(Color.White.copy(.65f), p(fx - .22f, ez + .05f), p(fx - .12f, ez + .05f), k * .035f, StrokeCap.Round) }
     if (who == 1) {
         val m = p(fx, 1.02f)
@@ -239,7 +257,7 @@ class Life { val blink = Animatable(0f); val turn = Animatable(0f); val hands = 
 }
 
 /** Living hero: it breathes, blinks, looks around, and jumps when poked. */
-@Composable fun Hero(who: Int, color: Color, m: Modifier = Modifier, look: Offset? = null, mood: Mood = Mood.CALM, hat: Int = 0, eyes: Int = 0, poke: Int = 0, tappable: Boolean = false, onTap: () -> Unit = {}) {
+@Composable fun Hero(who: Int, color: Color, m: Modifier = Modifier, look: Offset? = null, mood: Mood = Mood.CALM, dress: Outfit = Outfit.Bare, poke: Int = 0, tappable: Boolean = false, onTap: () -> Unit = {}) {
     val calm = LocalCalm.current; val feel = LocalFeel.current; var held by remember { mutableStateOf(false) }; val v = life(who, held)
     val hop = remember { Animatable(0f) }; var taps by remember { mutableIntStateOf(0) }
     LaunchedEffect(poke, taps, mood) { if (poke + taps > 0 || mood == Mood.HAPPY) try { held = true; hop.animateTo(1f, tween(170, easing = FastOutSlowInEasing)); hop.animateTo(0f, spring(.35f, 420f)); if (mood == Mood.HAPPY && !calm) repeat(5) { delay(420L + who * 130); hop.animateTo(.7f, tween(150, easing = FastOutSlowInEasing)); hop.animateTo(0f, spring(.4f, 420f)) } } finally { held = false } }
@@ -251,7 +269,7 @@ class Life { val blink = Animatable(0f); val turn = Animatable(0f); val hands = 
         // Read here, while drawing, so a breath never rebuilds the screen.
         val b = breathe?.value ?: 0f
         withTransform({ scale(1f + .015f * b, 1f - .02f * b + .05f * hop.value, Offset(size.width / 2, size.height * .9f)) }) {
-            hero(who, color, Offset(size.width / 2, size.height * .56f), u, l.value, v.blink.value, mood, hat, eyes, hop.value, turn = v.turn.value, hands = v.hands.value, wag = v.wag.value)
+            hero(who, color, Offset(size.width / 2, size.height * .56f), u, l.value, v.blink.value, mood, dress, hop.value, turn = v.turn.value, hands = v.hands.value, wag = v.wag.value)
         }
     }
 }

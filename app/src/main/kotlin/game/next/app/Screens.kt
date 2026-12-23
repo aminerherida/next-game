@@ -37,7 +37,7 @@ import kotlin.math.*
 /** The player's hero and the friend, never in the same colour. */
 @Composable fun Pair(save: Save, size: Dp, mood: Mood = Mood.CALM, poke: Int = 0) = Row {
     val o = save.outfit; val other = 1 - o.hero
-    Hero(o.hero, Skins[o.color], Modifier.size(size, size * 1.35f), mood = mood, hat = o.hat, eyes = o.eyes, poke = poke, tappable = true)
+    Hero(o.hero, Skins[o.color], Modifier.size(size, size * 1.35f), mood = mood, dress = o, poke = poke, tappable = true)
     Hero(other, if (o.color == other) Skins[o.hero] else Skins[other], Modifier.size(size, size * 1.35f), mood = mood, poke = poke, tappable = true)
 }
 
@@ -130,8 +130,8 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
             // The heroes are the question mark and the exclamation mark of the name. The podium of the picture is a little below the middle.
             val o = save.outfit; val hw = wide * .36f; val hh = hw * 1.55f; val k = maxOf(full / 720f, (tall - 34.dp) / 1600f); val floor = (tall - 34.dp) / 2 + k * 104f
             Row(Modifier.align(Alignment.TopCenter).offset(y = floor - hh * .93f)) {
-                Hero(0, if (o.hero == 0) Skins[o.color] else if (o.color == 0) Aha else Huh, Modifier.size(hw, hh), hat = if (o.hero == 0) o.hat else 0, eyes = if (o.hero == 0) o.eyes else 0, poke = poke, tappable = true)
-                Hero(1, if (o.hero == 1) Skins[o.color] else if (o.color == 1) Huh else Aha, Modifier.offset(x = -hw * .14f).size(hw, hh), hat = if (o.hero == 1) o.hat else 0, eyes = if (o.hero == 1) o.eyes else 0, poke = poke, tappable = true)
+                Hero(0, if (o.hero == 0) Skins[o.color] else if (o.color == 0) Aha else Huh, Modifier.size(hw, hh), dress = if (o.hero == 0) o else Outfit.Bare, poke = poke, tappable = true)
+                Hero(1, if (o.hero == 1) Skins[o.color] else if (o.color == 1) Huh else Aha, Modifier.offset(x = -hw * .14f).size(hw, hh), dress = if (o.hero == 1) o else Outfit.Bare, poke = poke, tappable = true)
             }
             Column(Modifier.align(Alignment.BottomCenter).widthIn(max = 620.dp).padding(24.dp, 0.dp, 24.dp, 58.dp), Arrangement.spacedBy(12.dp)) {
                 val b by beat(1100)
@@ -165,7 +165,7 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
     }
     Toy(Sky, { go("me") }, Modifier.fillMaxWidth().height(96.dp), 8.dp, 28.dp, label = tr("My character")) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            Hero(save.outfit.hero, Skins[save.outfit.color], Modifier.size(56.dp, 76.dp), hat = save.outfit.hat, eyes = save.outfit.eyes)
+            Hero(save.outfit.hero, Skins[save.outfit.color], Modifier.size(56.dp, 76.dp), dress = save.outfit)
             Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) { Big(tr("Rank {0}", save.rank), 17, Ink)
                 Box(Modifier.fillMaxWidth().height(13.dp).clip(RoundedCornerShape(50)).background(Ink.copy(.14f))) { Box(Modifier.fillMaxHeight().fillMaxWidth((save.into / Score.need(save.rank).toFloat()).coerceAtLeast(.04f)).clip(RoundedCornerShape(50)).background(Mint)) }
                 Small(tr("{0} XP to go", Score.need(save.rank) - save.into), Ink, size = 14, bold = true) }
@@ -238,24 +238,52 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
     Spacer(Modifier.height(20.dp))
 }
 
-private val SkinAt = listOf(0, 0, 4, 10, 18, 28, 40, 55); private val HatAt = listOf(0, 3, 30, 8, 15, 45, 22, 60); private val EyesAt = listOf(0, 5, 12, 20, 35, 50)
+/** One part of the character: its name, what one can choose, and the stars that open each choice. */
+private class Part(val name: String, val names: List<String>, val need: List<Int>, val at: (Outfit) -> Int, val set: (Outfit, Int) -> Outfit)
+private val Parts = listOf(
+    Part("Who", listOf("Huh", "Aha"), listOf(0, 0), { it.hero }) { o, i -> o.copy(hero = i) },
+    Part("Color", List(8) { "" }, listOf(0, 0, 4, 10, 18, 28, 40, 55), { it.color }) { o, i -> o.copy(color = i) },
+    Part("Hair", Hairs, listOf(0, 6, 14, 26, 50, 75, 105, 140), { if (it.hat > 15) it.hat - 15 else 0 }) { o, i -> o.copy(hat = if (i == 0) (if (o.hat > 15) 0 else o.hat) else i + 15) },
+    Part("Hat", Hats, listOf(0, 3, 30, 8, 15, 45, 22, 60, 80, 100, 125, 150, 180, 210, 250, 300), { if (it.hat > 15) 0 else it.hat }) { o, i -> o.copy(hat = if (i == 0 && o.hat > 15) o.hat else i) },
+    Part("Eyes", Eyes, listOf(0, 5, 12, 20, 35, 50, 90, 160), { it.eyes }) { o, i -> o.copy(eyes = i) },
+    Part("Clothes", Clothes, listOf(0, 7, 16, 32, 55, 85, 130, 190), { it.wear }) { o, i -> o.copy(wear = i) },
+    Part("Shoes", Shoes, listOf(0, 9, 24, 42, 70, 110, 170, 240), { it.shoes }) { o, i -> o.copy(shoes = i) })
 
+/** What opens when the stars go from [a] to [b]: the part and the choice. */
+fun opened(a: Int, b: Int) = Parts.flatMapIndexed { p, x -> x.need.indices.filter { x.need[it] in a + 1..b }.map { p to it } }
+/** Something new to wear, right after the win that opened it. */
+@Composable fun Surprise(what: Pair<Int, Int>, o: Outfit, wear: (Outfit) -> Unit) { val (p, i) = what; val part = Parts[p]; val x = part.set(o, i); var on by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().plate(Paper, 24.dp).padding(14.dp, 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Canvas(Modifier.size(62.dp, 76.dp)) { hero(x.hero, Skins[x.color], Offset(size.width / 2, size.height * .56f), size.width * .66f, dress = x, mood = Mood.HAPPY) }
+        Column(Modifier.weight(1f)) { Small(tr("New for you!"), Ink, size = 14, bold = true); Big(if (part.name == "Color") tr("Color {0}", i + 1) else tr(part.names[i]), 18, Ink, lines = 2) }
+        KeyText(tr(if (on) "Worn!" else "Put it on"), if (on) Mint else Sun, { on = true; wear(x) }, size = 14)
+    }
+}
+private class Badge(val name: String, val how: String, val now: Int, val goal: Int)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable fun MeScreen(g: Game, save: Save, back: () -> Unit) = Page("land_0") {
     val o = save.outfit; var tab by rememberSaveable { mutableIntStateOf(0) }; var poke by remember { mutableIntStateOf(0) }; var locked by remember { mutableStateOf<String?>(null) }; val feel = LocalFeel.current
     Head(save.name.ifBlank { tr("Me") }, back) { Stars1(save.total) }
     Box(Modifier.fillMaxWidth().height(270.dp), Alignment.BottomCenter) {
         Canvas(Modifier.size(230.dp, 62.dp)) { drawOval(Ink.copy(.25f), Offset(0f, 10.dp.toPx()), Size(size.width, size.height - 10.dp.toPx())); drawOval(Paper, Offset(0f, 0f), Size(size.width, size.height - 12.dp.toPx())) }
-        Hero(o.hero, Skins[o.color], Modifier.size(200.dp, 280.dp).offset(y = (-6).dp), hat = o.hat, eyes = o.eyes, poke = poke, tappable = true)
+        Hero(o.hero, Skins[o.color], Modifier.size(200.dp, 280.dp).offset(y = (-6).dp), dress = o, poke = poke, tappable = true)
+        IconKey(Glyph.DICE, Violet, tr("Surprise me"), {
+            // A new look made only of what is already open.
+            var x = o; for (p in Parts.drop(1)) x = p.set(x, p.need.indices.filter { save.total >= p.need[it] }.random()); g.dress(x); poke++; locked = null
+        }, Modifier.align(Alignment.BottomEnd), size = 58.dp)
     }
-    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) { listOf("Who", "Color", "Hat", "Eyes").forEachIndexed { i, t -> KeyText(tr(t), if (tab == i) Ink else Paper, { tab = i; locked = null }, size = 13) } }
-    val need = listOf(listOf(0, 0), SkinAt, HatAt, EyesAt)[tab]
-    need.indices.chunked(4).forEach { row -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+    // The next thing to win is always in sight.
+    val coming = Parts.flatMap { p -> p.need.mapIndexed { i, n -> Triple(p, i, n) } }.filter { it.third > save.total }.minByOrNull { it.third }
+    coming?.let { (p, i, n) -> Panel { Small(tr("Next surprise in {0} stars: {1}", n - save.total, if (p.name == "Color") tr("Color {0}", i + 1) else tr(p.names[i])), Ink, size = 16, bold = true) } }
+    FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(8.dp)) { Parts.forEachIndexed { i, p -> KeyText(tr(p.name), if (tab == i) Ink else Paper, { tab = i; locked = null }, size = 13) } }
+    val part = Parts[tab]; val need = part.need
+    need.indices.sortedBy { need[it] }.chunked(4).forEach { row -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
         row.forEach { i ->
-            val x = when (tab) { 0 -> o.copy(hero = i); 1 -> o.copy(color = i); 2 -> o.copy(hat = i); else -> o.copy(eyes = i) }; val open = save.total >= need[i]
-            val label = when (tab) { 0 -> listOf("Huh", "Aha")[i]; 1 -> tr("Color {0}", i + 1); 2 -> tr(Hats[i]); else -> tr(Eyes[i]) }
-            Toy(if (x == o) Sun else if (open) Paper else Sand.shade(.12f), { if (open) { g.dress(x); poke++; locked = null } else { feel.play("no"); locked = tr("{0} opens at {1} stars. You have {2}.", label, need[i], save.total) } }, Modifier.weight(1f).height(112.dp), 7.dp, label = label) {
+            val x = part.set(o, i); val open = save.total >= need[i]; val label = when (part.name) { "Who" -> part.names[i]; "Color" -> tr("Color {0}", i + 1); else -> tr(part.names[i]) }
+            Toy(if (part.at(o) == i) Sun else if (open) Paper else Sand.shade(.12f), { if (open) { g.dress(x); poke++; locked = null } else { feel.play("no"); locked = tr("{0} opens at {1} stars. You have {2}.", label, need[i], save.total) } }, Modifier.weight(1f).height(112.dp), 7.dp, label = label) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Canvas(Modifier.size(62.dp, 72.dp).alpha(if (open) 1f else .35f)) { hero(x.hero, Skins[x.color], Offset(size.width / 2, size.height * .56f), size.width * .64f, hat = x.hat, eyes = x.eyes) }
+                    Canvas(Modifier.size(62.dp, 72.dp).alpha(if (open) 1f else .35f)) { hero(x.hero, Skins[x.color], Offset(size.width / 2, size.height * .56f), size.width * .64f, dress = x) }
                     Small(if (open) label else tr("{0} stars", need[i]), Ink, size = 13, bold = true)
                 }
             }
@@ -263,14 +291,27 @@ private val SkinAt = listOf(0, 0, 4, 10, 18, 28, 40, 55); private val HatAt = li
         repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
     } }
     locked?.let { Panel { Small(it, Ink, size = 16, bold = true) } }
-    Loud(tr("Badges"), 22, Modifier.padding(top = 8.dp))
     val kinds = (save.stars.keys.filter { !it.startsWith("multi-") }.map { it.substringBefore("-") } + listOf("team", "mix", "thread").flatMap { w -> save.on(w).road.keys.mapNotNull { n -> g.roads.getValue(w).getOrNull(n - 1)?.level?.kind?.name?.lowercase() } }).toSet().size
-    listOf(
-        Triple("First Aha", "Solve your first puzzle", save.total > 0), Triple("Curious", "Try every kind of puzzle", kinds >= Worlds.size), Triple("Better Together", "Win 5 games as a duo", save.duoWins >= 5),
-        Triple("Regular", "Play the daily 3 days in a row", save.streak >= 3), Triple("Spotless", "Get 3 stars on 15 levels", save.stars.values.count { it == 3 } >= 15), Triple("Big Brain", "Solve a Master level", save.stars.keys.any { "-5-" in it }),
-    ).forEachIndexed { i, (t, d, on) -> Row(Modifier.fillMaxWidth().plate(if (on) Paper else Sand.shade(.1f), 22.dp).padding(14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-        Canvas(Modifier.size(46.dp)) { drawCircle(if (on) Ink else Ink.copy(.2f)); shape(i, if (on) ShapeColors[i] else Color.White.copy(.5f), center, size.width * .28f) }
-        Column { Big(tr(t), 15, Ink); Small(tr(d), Ink, size = 15) } } }
+    val perfect = save.stars.values.count { it == 3 } + listOf(save.team, save.mix, save.thread).sumOf { t -> t.won.values.count { it == 3 } }; val solved = save.stars.size + save.team.won.size + save.mix.won.size + save.thread.won.size
+    val badges = listOf(
+        Badge("First Aha", "Solve your first puzzle", solved, 1), Badge("Warmed up", "Reach level 10 of the Adventure", save.team.reached, 10), Badge("Portal hopper", "Reach level 40 of the Adventure", save.team.reached, 40),
+        Badge("Ice cold", "Reach level 60 of the Adventure", save.team.reached, 60), Badge("Globetrotter", "Reach level 200 of the Adventure", save.team.reached, 200), Badge("Living legend", "Reach level 1000 of the Adventure", save.team.reached, 1000),
+        Badge("Curious", "Try every kind of puzzle", kinds, Worlds.size), Badge("Good mixer", "Reach level 50 of the Mix", save.mix.reached, 50), Badge("Never lose the thread", "Reach level 100 of Thread", save.thread.reached, 100),
+        Badge("Better Together", "Win 5 games as a duo", save.duoWins, 5), Badge("Dream team", "Win 50 games as a duo", save.duoWins, 50),
+        Badge("Regular", "Play the daily 3 days in a row", save.streak, 3), Badge("Faithful", "Play the daily 30 days in a row", save.streak, 30),
+        Badge("Spotless", "Get 3 stars on 15 levels", perfect, 15), Badge("Perfectionist", "Get 3 stars on 150 levels", perfect, 150), Badge("Star catcher", "Collect 500 stars", save.total, 500),
+        Badge("Big Brain", "Solve a Master level", save.stars.keys.count { "-5-" in it } + listOf("team", "mix", "thread").sumOf { w -> save.on(w).road.keys.count { n -> g.roads.getValue(w).getOrNull(n - 1)?.level?.difficulty == 5 } }, 1), Badge("Seasoned", "Reach rank 20", save.rank, 20))
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Loud(tr("Badges"), 22); Loud("${badges.count { it.now >= it.goal }}/${badges.size}", 20) }
+    // What is won comes first, then what is nearest.
+    badges.withIndex().sortedByDescending { min(1f, it.value.now / it.value.goal.toFloat()) }.forEach { (i, b) -> val on = b.now >= b.goal
+        Row(Modifier.fillMaxWidth().plate(if (on) Paper else Sand.shade(.1f), 22.dp).padding(14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Canvas(Modifier.size(50.dp)) { if (on) bead(center, size.width * .5f, ShapeColors[i % ShapeColors.size]) else drawCircle(Ink.copy(.18f)); shape(i % 6, Color.White.copy(if (on) 1f else .5f), center, size.width * .27f) }
+            Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) { Big(tr(b.name), 15, Ink); Small(tr(b.how), Ink, size = 15)
+                if (!on) Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(50)).background(Ink.copy(.16f))) { Box(Modifier.fillMaxHeight().fillMaxWidth((b.now / b.goal.toFloat()).coerceIn(.03f, 1f)).clip(RoundedCornerShape(50)).background(Mint)) }; Small("  ${b.now}/${b.goal}", Ink, size = 13, bold = true) } }
+        } }
+    Loud(tr("My numbers"), 22, Modifier.padding(top = 8.dp))
+    Panel { listOf(tr("Rank") to "${save.rank}", tr("Levels solved") to "$solved", tr("Levels with 3 stars") to "$perfect", tr("Games won as a duo") to "${save.duoWins}", tr("Days in a row") to "${if (save.lastDaily >= g.today - 1) save.streak else 0}").forEach { (n, v) ->
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Small(n, Ink, Modifier.weight(1f), 17); Big(v, 17, Ink) } } }
     Spacer(Modifier.height(24.dp))
 }
 
