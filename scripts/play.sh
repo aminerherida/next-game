@@ -1,5 +1,5 @@
 #!/bin/bash
-# Opens every screen on an emulator, plays every kind of level, takes pictures and looks for crashes.
+# Opens every screen on an emulator, plays every kind of level, takes pictures and looks for crashes. The visit is cut in six parts that run on six emulators: play.sh 1 ... play.sh 6.
 P=game.next.app; O=out/shots; mkdir -p $O
 # Two levels of the adventure with one-way squares, and the first levels of the road, wherever they are today.
 ARROWS=$(python3 -c "
@@ -44,6 +44,41 @@ PY
   if [ -n "$at" ]; then adb shell input tap $at; else echo "NOT FOUND $1" | tee -a out/taps.log; fi
 }
 adb logcat -G 16M; adb logcat -c
+cat > /tmp/cells.py <<'PY'
+import re
+t=open('out/ui.xml',encoding='utf8',errors='ignore').read()
+for n in re.findall(r'<node [^>]*>',t):
+    if 'Board. Drag' in n: print(*re.findall(r'\d+',re.search(r'bounds="([^"]*)"',n)[1])); break
+PY
+# Whole levels won by real fingers: every tap or drag is computed from the answer, and the stars must appear.
+cat > /tmp/win.py <<'PY'
+import re,sys
+A='app/src/main/assets/'; t=open('out/ui.xml',encoding='utf8',errors='ignore').read(); want=sys.argv[1]
+l=[l.rstrip('\n').split('|') for f in ('levels.txt','thread.txt','multi.txt') for l in open(A+f,encoding='utf8') if l.startswith(want+'|')][0]; w=int(l[4]); m=[int(a.split(':')[0]) for a in l[8].split(',')]
+box=lambda n:list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]*)"',n)[1]))); nodes=re.findall(r'<node [^>]*>',t)
+if l[1]=='FLOW':
+    p=sorted((box(n) for n in nodes if 'content-desc="Pipe"' in n),key=lambda b:(b[1]//20,b[0]))
+    for i in m: print('tap',(p[i][0]+p[i][2])//2,(p[i][1]+p[i][3])//2)
+elif l[1]=='SLIDE':
+    # Blocks: x, y, length, standing. Every step is one square along the block.
+    b=box([n for n in nodes if 'Drag the blocks' in n][0]); c=(b[2]-b[0])/6; x=list(map(int,l[7].split(','))); at=[x[i*4+(1 if x[i*4+3] else 0)] for i in range(len(x)//4)]
+    for q in l[8].split(','):
+        i,d=map(int,q.split(':')); up=x[i*4+3]; X=(x[i*4]+.5)*c if up else (at[i]+.5)*c; Y=(at[i]+.5)*c if up else (x[i*4+1]+.5)*c; at[i]+=d; print('swipe',int(b[0]+X),int(b[1]+Y),int(b[0]+X+(0 if up else d*c)),int(b[1]+Y+(d*c if up else 0)),300)
+elif l[1] in ('TEAM','TWINS','MAZE'):
+    # One drag for every step, starting on the hero who has to move.
+    b=box([n for n in nodes if 'Drag Huh or Aha' in n][0]); c=(b[2]-b[0])/w; at=[int(a) for a in l[7].split(',')][:2]; G=[int(a) for a in l[6].split(',')]; P=lambda i:(int(b[0]+(i%w+.5)*c),int(b[1]+(i//w+.5)*c))
+    for q in l[8].split(','):
+        who,d=map(int,q.split(':')); n=at[who]+(-w,1,w,-1)[d]; print('swipe',*P(at[who]),*P(n),300); at[who]=next((c for c in range(len(G)) if G[c]==9 and c!=n),n) if G[n]==9 else n
+else:
+    b=box([n for n in nodes if 'Drag from number 1' in n][0]); c=(b[2]-b[0])/w; at=lambda i:(int(b[0]+(i%w+.5)*c),int(b[1]+(i//w+.5)*c)); p=[int(l[7].split(',')[0])]+m; a=0
+    for i in range(1,len(p)):
+        if i==len(p)-1 or p[i+1]-p[i]!=p[i]-p[i-1]: print('swipe',*at(p[a]),*at(p[i]),150); a=i
+PY
+# Every part but the first starts with a player who has already chosen a language and a world.
+[ $1 = 1 ] || { adb shell pm clear $P >/dev/null; open "--es lang en --es theme clay --es route home" 6; }
+F="--es lang fr --es theme clay"
+case $1 in
+1)
 # The emulator speaks English: the first name in the list is the language of the phone.
 open "" 6; shot 00-language; tapon English; sleep 4; shot 00-style; tapon Candy; sleep 3; shot 00-style-candy; tapon Clay; sleep 2; tapon "This one!"; sleep 3; shot 00-hello
 tapon "Say hello"; sleep 3; shot 01-learn
@@ -72,12 +107,6 @@ for r in home me journey duo play/team-2-1/duo play/maze-2-1/duo play/tilt-2-1/s
 open "--es theme candy --es route play/team-1-1/duo --ez auto true" 9; shot 24-candy-won; open "--es theme clay --es route home" 4
 # Real fingers: solve the crate lesson by dragging, exactly as the hand shows it. The board is 5 x 3 squares.
 adb shell pm clear $P; open "--es lang en --es theme clay --es route trip/team/4 --ez teach true" 6; tapon Skip; sleep 3; shot 39-crate-lesson
-cat > /tmp/cells.py <<'PY'
-import re
-t=open('out/ui.xml',encoding='utf8',errors='ignore').read()
-for n in re.findall(r'<node [^>]*>',t):
-    if 'Board. Drag' in n: print(*re.findall(r'\d+',re.search(r'bounds="([^"]*)"',n)[1])); break
-PY
 look; read x0 y0 x1 y1 <<< "$(python3 /tmp/cells.py)"
 if [ -n "$y1" ]; then c=$(( (x1 - x0) / 5 )); X() { echo $(( x0 + c * $1 + c / 2 )); }; Y() { echo $(( y0 + c * $1 + c / 2 )); }
   drag() { adb shell input swipe $(X $1) $(Y $2) $(X $3) $(Y $4) 700; sleep 1; }
@@ -87,30 +116,8 @@ else echo "NO BOARD" >> out/taps.log; fi
 open "--es route play/thread-1-1/solo" 6; adb shell input swipe 648 850 648 1490 700; sleep 1; shot 43-touch-thread
 open "--es route play/fit-1-1/solo" 6; adb shell input swipe 180 1700 400 900 700; sleep 1; shot 45-touch-fit
 open "--es route play/pour-1-1/solo" 6; adb shell input tap 200 1000; sleep 1; shot 46-touch-pour
-# Whole levels won by real fingers: every tap or drag is computed from the answer, and the stars must appear.
-cat > /tmp/win.py <<'PY'
-import re,sys
-A='app/src/main/assets/'; t=open('out/ui.xml',encoding='utf8',errors='ignore').read(); want=sys.argv[1]
-l=[l.rstrip('\n').split('|') for f in ('levels.txt','thread.txt','multi.txt') for l in open(A+f,encoding='utf8') if l.startswith(want+'|')][0]; w=int(l[4]); m=[int(a.split(':')[0]) for a in l[8].split(',')]
-box=lambda n:list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]*)"',n)[1]))); nodes=re.findall(r'<node [^>]*>',t)
-if l[1]=='FLOW':
-    p=sorted((box(n) for n in nodes if 'content-desc="Pipe"' in n),key=lambda b:(b[1]//20,b[0]))
-    for i in m: print('tap',(p[i][0]+p[i][2])//2,(p[i][1]+p[i][3])//2)
-elif l[1]=='SLIDE':
-    # Blocks: x, y, length, standing. Every step is one square along the block.
-    b=box([n for n in nodes if 'Drag the blocks' in n][0]); c=(b[2]-b[0])/6; x=list(map(int,l[7].split(','))); at=[x[i*4+(1 if x[i*4+3] else 0)] for i in range(len(x)//4)]
-    for q in l[8].split(','):
-        i,d=map(int,q.split(':')); up=x[i*4+3]; X=(x[i*4]+.5)*c if up else (at[i]+.5)*c; Y=(at[i]+.5)*c if up else (x[i*4+1]+.5)*c; at[i]+=d; print('swipe',int(b[0]+X),int(b[1]+Y),int(b[0]+X+(0 if up else d*c)),int(b[1]+Y+(d*c if up else 0)),300)
-elif l[1] in ('TEAM','TWINS','MAZE'):
-    # One drag for every step, starting on the hero who has to move.
-    b=box([n for n in nodes if 'Drag Huh or Aha' in n][0]); c=(b[2]-b[0])/w; at=[int(a) for a in l[7].split(',')][:2]; G=[int(a) for a in l[6].split(',')]; P=lambda i:(int(b[0]+(i%w+.5)*c),int(b[1]+(i//w+.5)*c))
-    for q in l[8].split(','):
-        who,d=map(int,q.split(':')); n=at[who]+(-w,1,w,-1)[d]; print('swipe',*P(at[who]),*P(n),300); at[who]=next((c for c in range(len(G)) if G[c]==9 and c!=n),n) if G[n]==9 else n
-else:
-    b=box([n for n in nodes if 'Drag from number 1' in n][0]); c=(b[2]-b[0])/w; at=lambda i:(int(b[0]+(i%w+.5)*c),int(b[1]+(i//w+.5)*c)); p=[int(l[7].split(',')[0])]+m; a=0
-    for i in range(1,len(p)):
-        if i==len(p)-1 or p[i+1]-p[i]!=p[i]-p[i-1]: print('swipe',*at(p[a]),*at(p[i]),150); a=i
-PY
+;;
+2)
 for id in flow-2-1 flow-3-1 thread-2-1 fil-1-1 fil-2-90 fil-5-400 slide-2-1 $ROAD $ARROW1 $ARROW2 $ARROW3 multi-3-5; do id=$(real $id); open "--es lang en --es theme clay --es route play/$id/solo" 5; look
   python3 /tmp/win.py $id > /tmp/do.txt; while read -r line; do adb shell input $line </dev/null; sleep .4; done < /tmp/do.txt; sleep 7; shot 47-fingers-$id
   look; if grep -q "Next?!" out/ui.xml; then echo "WON BY FINGERS $id" >> out/fingers.log; else echo "NOT WON $id" >> out/fingers.log; fi; done
@@ -133,8 +140,9 @@ tapon "Use a pass (3 left)"; sleep 3; shot 83-after-pass; open "--es route home"
 open "--es lang fr --es route trip/team/2" 5; tapon "Passer ce niveau"; sleep 2; shot 85-fr-pass
 adb shell monkey -p $P --pct-syskeys 0 --throttle 50 -s 23 1500 > out/monkey4.log 2>&1; tail -2 out/monkey4.log
 open "--es route home" 5; adb shell input swipe 540 2000 540 400 300; adb shell input swipe 540 2000 540 900 600; sleep 3; shot 47-home-middle
+;;
+3)
 # The whole game in French, the language of its owner, with longer words; then the menus in Spanish.
-F="--es lang fr --es theme clay"
 for r in language style hello home duo me settings journey; do open "$F --es route $r" 5; shot 50-fr-$r; done
 open "$F --es route home" 4; for i in 1 2 3 4 5; do adb shell input swipe 540 2000 540 500 500; sleep 2; shot 51-fr-home-$i; done
 open "$F --es route settings" 4; adb shell input swipe 540 2000 540 500 500; sleep 2; shot 51-fr-settings-2
@@ -144,6 +152,8 @@ for k in twins tilt slide flow prism echo vault balance spot pour fit clock thre
 done
 for n in 1 2 3 4 7 10 24 340; do open "$F --es route trip/team/$n --ez teach true" 5; shot 55-fr-teach-$n; done
 open "$F --es route play/team-1-1/duo --ez auto true" 9; shot 56-fr-won
+;;
+4)
 # The ball rolls: pictures taken one after the other while it travels.
 open "$F --es route play/tilt-1-1/solo" 4; adb shell "input swipe 540 1500 540 900 120; for i in 1 2 3 4; do screencap /sdcard/r\$i.png; done"; for i in 1 2 3 4; do adb pull /sdcard/r$i.png $O/58-roll-$i.png >/dev/null; done
 adb shell pm clear $P >/dev/null; open "$F --es route trip/mix/1 --ez teach true" 0; for i in 1 2 3 4 5; do shot 59-new-game-$i; done
@@ -156,6 +166,8 @@ open "$F --es route multi/multi-4-9/1" 1; shot 93-fr-change-hello; sleep 6; shot
 open "$F --es route duo" 4; tapon "Jouer à deux"; sleep 5; shot 96-fr-drawn
 open "$F --es route play/tilt-2-1/solo" 16; tapon Astuce; sleep 2; shot 56-fr-tip
 open "$F --es route play/team-2-17/duo" 16; tapon Astuce; sleep 2; shot 56-fr-tip-team
+;;
+5)
 # A bulb is only offered when none is left: spend them all first.
 for i in 1 2 3 4 5 6 7 8 9; do open "$F --es route play/tilt-2-$(( i % 3 + 1 ))/solo" 4; tapon Indice; sleep 1; done
 open "$F --es route play/team-2-17/duo" 6; tapon Indice; sleep 2; shot 56-fr-no-bulb; sleep 122; shot 56-fr-gift; tapon Indice; sleep 3; shot 56-fr-gift-used
@@ -167,7 +179,8 @@ for n in 1 4 14 24 34 35 37 43 54 55 57 63 84 118 170 600; do open "$F --es rout
 adb shell pm clear $P >/dev/null; for w in "34 Les téléporteurs portal" "54 La glace ice"; do n=${w%% *}; id=${w##* }; t=${w#* }; t=${t% *}; open "$F --es route trip/team/$n --ez teach true" 6; for i in 1 2 3 4 5 6 7 8; do look; grep -q "$t" out/ui.xml && break; tapon Passer; sleep 2; done; shot 63-fr-lesson-$id; done
 open "--es theme candy --es route trip/team/57" 5; shot 63-candy-ice; open "--es theme candy --es route trip/team/37" 5; shot 63-candy-portal
 for r in language style hello home duo me settings journey; do open "--es lang es --es theme candy --es route $r" 5; shot 57-es-$r; done
-adb logcat -d | grep -o "CUT .*" | sort -u > out/cut.log
+;;
+6)
 # Change the language by hand in the settings, then restart: it must be remembered.
 open "--es lang en --es route settings" 5; tapon Français; sleep 6; shot 53-settings-tapped
 open "--es route settings" 5; shot 54-settings-restarted
@@ -185,5 +198,8 @@ adb shell monkey -p $P --pct-syskeys 0 --throttle 60 -s 11 2500 > out/monkey2.lo
 adb shell dumpsys gfxinfo $P | grep -E "Total frames|Janky frames:|50th percentile" >> out/frames.log
 shot 32-release-after
 for i in 1 2 3; do adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity | grep TotalTime; sleep 3; done >> out/start.log
+;;
+esac
+adb logcat -d | grep -o "CUT .*" | sort -u > out/cut.log
 adb logcat -d -b crash > out/crash.log; adb logcat -d | grep -E "FATAL|ANR in $P" >> out/crash.log
-if cat out/crash0.log out/crash.log | grep -qE "FATAL|ANR in"; then echo CRASH; exit 1; fi
+if cat out/crash0.log out/crash.log 2>/dev/null | grep -qE "FATAL|ANR in"; then echo CRASH; exit 1; fi

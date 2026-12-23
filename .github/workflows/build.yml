@@ -3,9 +3,9 @@ on: { push: { branches: [main] }, workflow_dispatch: {} }
 concurrency: { group: build, cancel-in-progress: true }
 permissions: { contents: write }
 jobs:
-  all:
+  make:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -35,15 +35,45 @@ jobs:
           rm "$TEST_KEY_FILE"
           cp app/build/outputs/apk/debug/app-debug.apk debug.apk
           cp app/build/outputs/apk/release/app-release.apk next-test.apk; ls -l *.apk | tee -a out/app.log
-      - name: Play on an emulator
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: out-0, path: out }
+      - uses: actions/upload-artifact@v4
+        with: { name: apks, path: "*.apk" }
+  play:
+    needs: make
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: { fail-fast: false, matrix: { part: [1, 2, 3, 4, 5, 6] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apks }
+      - name: Open the emulator's door
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: 35, arch: x86_64, target: google_apis, profile: pixel_6, disable-animations: false, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none", script: bash scripts/play.sh }
+        with: { api-level: 35, arch: x86_64, target: google_apis, profile: pixel_6, disable-animations: false, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none", script: "bash scripts/play.sh ${{ matrix.part }}" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "out-${{ matrix.part }}", path: out }
+  publish:
+    needs: [make, play]
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: got }
+      # The logs of the six parts are put one after the other; the pictures have names of their own.
+      - run: |
+          mkdir -p out/shots; for d in got/out-*; do cp $d/shots/* out/shots/ 2>/dev/null || true; for f in $d/*; do [ -f $f ] && cat $f >> out/$(basename $f); done; done; ls out | head -40; ls out/shots | wc -l
       - name: Publish the test app
+        if: needs.make.result == 'success' && needs.play.result == 'success'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
+          cp got/apks/next-test.apk .
           gh release view test >/dev/null 2>&1 || gh release create test --prerelease --title "NEXT?! test build" --notes "Development build. Not for the store."
           gh release upload test next-test.apk --clobber
       - name: Publish output
