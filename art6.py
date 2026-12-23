@@ -595,8 +595,17 @@ def one(i):
     for o in list(col.objects):
         if o != e and not o.parent: o.parent = e
     e.scale = (.74, .84, .8); e.rotation_euler = (0, 0, math.radians(56)); ball((0, 0, .19 + Lift[i]), .191, M('000000')).is_holdout = True
+def loose(i):
+    """One of two small shoes that float under the dot; the app mirrors it for the other side and makes them walk."""
+    rim = {3: .225, 11: .14, 12: .21, 15: .07, 14: .3}.get(i, .28 if i in (2, 5, 7, 9, 10, 13) else .228); foot(i)
+    if i != 15: ball((0, 0, rim + .004), .175, M('1B1730', rough=.9), s=(1, 1, .12))
+    e = bpy.data.objects.new('foot', None); col.objects.link(e)
+    for o in list(col.objects):
+        if o != e and not o.parent: o.parent = e
+    e.scale = (.62, .6, .62); e.rotation_euler = (0, 0, math.radians(34))
 W4 = (1.3, 2.2, 2.15, 200); A4 = (.5, .6, .14, 200)
 for i in range(1, 16): J(front, f'shoe_{i}', (lambda i=i: one(i)), *W4)
+for i in range(1, 16): J(front, f'foot_{i}', (lambda i=i: loose(i)), .6, .44, .36, 300)
 for i in range(12, 18):
     for w in (0, 1): J(front, f'top_{w}_{i}', cut(mine(w, lambda i=i: top6(i))), *W4)
     J(front, f'armt_{i}', (lambda i=i: armtop(i)), *A4)
