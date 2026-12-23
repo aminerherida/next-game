@@ -28,11 +28,11 @@ class CloudTest {
 
     @Test fun theFriendComesBackOnTheSameBoard() = with { s -> val l = multi[300]; val a = CloudDoor(Cloud(s), 700); val h = Host(Card("Mina", listOf(0)), "17", l, { multi[7] }, a) {}
         // The dial is kept, so the wire can be cut from outside, like a phone in a tunnel.
-        var wire: Wire? = null; @Volatile var tunnel = false; val real = CloudDial(Cloud(s), a.code, 700)
-        val dial = object : Dial { override val far = true; override fun call(heard: (Wire, List<String>) -> Unit, lost: (Wire) -> Unit): Wire { if (tunnel) throw IOException("tunnel"); return real.call(heard, lost).also { wire = it } } }
+        var wire: Wire? = null; val tunnel = java.util.concurrent.atomic.AtomicBoolean(false); val real = CloudDial(Cloud(s), a.code, 700)
+        val dial = object : Dial { override val far = true; override fun call(heard: (Wire, List<String>) -> Unit, lost: (Wire) -> Unit): Wire { if (tunnel.get()) throw IOException("tunnel"); return real.call(heard, lost).also { wire = it } } }
         val g = Guest(Card("Sam", listOf(1)), "17", { id -> multi.first { it.id == id } }, dial, 200) {}; until("linked") { h.view.linked && g.view.linked }; h.begin(); until("board") { g.view.level != null }
         val half = l.solution.size / 2; for (m in l.solution.take(half)) { assertTrue((if (m.a == 0) h else g).play(m)); until("seen") { h.view.state.contentEquals(g.view.state) } }
-        tunnel = true; wire!!.end(); until("both notice") { !h.view.linked && !g.view.linked }; tunnel = false; until("back") { h.view.linked && g.view.linked && h.view.state.contentEquals(g.view.state) }
+        tunnel.set(true); wire!!.end(); until("both notice") { !h.view.linked && !g.view.linked }; tunnel.set(false); until("back") { h.view.linked && g.view.linked && h.view.state.contentEquals(g.view.state) }
         for (m in l.solution.drop(half)) { assertTrue((if (m.a == 0) h else g).play(m)); until("seen") { h.view.state.contentEquals(g.view.state) } }; assertTrue(g.view.solved); h.close(); until("the friend is told") { g.view.problem == Problem.LEFT }; g.close() }
 
     @Test fun strangersFindEveryDoorShut() = with { s -> val mina = Cloud(s); val a = CloudDoor(mina, 1500); val h = Host(Card("Mina", listOf(0)), "17", multi[0], { multi[7] }, a) {}; val room = "rooms/${a.code}"
