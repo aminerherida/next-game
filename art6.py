@@ -536,8 +536,8 @@ def behind(i):
     if i == 9: shell([(1.6, .24, .1), (1.4, .38, .13), (1.1, .4, .13), (.86, .42, .12), (.76, .36, .1)], [H('DDAA3E')], wave=.05, waves=16)
     if i == 14: shell([(1.6, .24, .1), (1.4, .37, .13), (1.1, .4, .13), (.78, .41, .12)], [M('1D1930', rough=.7, coat=0.)])
     if i == 8: shell([(1.6, .24, .1), (1.4, .36, .13), (1.1, .37, .12), (1.0, .3, .1)], [H('55301C')])
-# One shoe for one dot. The dot, lifted a little, really stands inside: whatever is behind it is cut away.
-Foot = (0, 0, .28)
+# One shoe under one dot. The dot is the trousers: it stands on the opening of the shoe and touches it, nothing more. How high each shoe lifts it (the app has the same list):
+Lift = {1: .125, 2: .18, 3: .14, 4: .125, 5: .18, 6: .125, 7: .18, 8: .125, 9: .18, 10: .18, 11: .056, 12: .115, 13: .18, 14: .195, 15: .095}
 def spline(rows, v):
     for k in range(len(rows) - 1):
         if v <= rows[k + 1][0] or k == len(rows) - 2:
@@ -567,34 +567,34 @@ Big = [(-.245, .03, .1), (-.235, .11, .17), (-.17, .175, .215), (-.05, .205, .23
 def foot(i):
     W = C(Snow)
     if i == 1: last(Low, C('E8384F')); last(Low, W, 0, .018, .075, .75); last(Low, W, .04, .006, a=.33); laces(Low, W); tube([flank(Low, v, z) for v, z in ((-.12, .1), (.0, .15), (.12, .1))], .014, W)
-    if i == 2: Y = M('FFC21F', rough=.35, coat=.4); last(Low, Y); shaft(.35, Y, rim=M('FFE08A', rough=.4)); last(Low, M('D99A12', rough=.5), 0, .016, .06, .75)
+    if i == 2: Y = M('FFC21F', rough=.35, coat=.4); last(Low, Y); shaft(.28, Y, rim=M('FFE08A', rough=.4)); last(Low, M('D99A12', rough=.5), 0, .016, .06, .75)
     if i == 3:
         P = C('FFB3D4'); last(Big, P, .0); edge(.225, .2, .2, .045, W); [tube([up(Big, e * .5, .3), (e * .15, -.27, .4), (e * .17, -.24, .5)], [.035, .045, .035], P) for e in (-1, 1)]; [ball(up(Big, e * .45, .43, .004), .021, M('2A2444')) for e in (-1, 1)]; ball((0, -.51, .15), .03, M('F0304E'))
     if i == 4: T = M('16B4DC', rough=.35, coat=.4); last(Low, T); box((0, -.36, .03), (.42, .42, .04), .02, T); [tube([(k * .09, -.3, .07), (k * .15, -.57, .055)], .016, M('0E7F9E')) for k in (-1, 0, 1)]; edge(.21, .2, .2, .022, M('0E7F9E'))
     if i == 5:
-        V = M('9A5BFF', rough=.45); g = last(Low, V, .1); shaft(.36, V, rim=W, low=.12); box((0, -.09, .095), (.26, .56, .03), .013, W); laces(Low, W); z = [cyl((x, y, .045), .045, .07, .012, M('FFC21F')) for x in (-.1, .1) for y in (.1, -.28)]
+        V = M('9A5BFF', rough=.45); g = last(Low, V, .1); shaft(.28, V, rim=W, low=.12); box((0, -.09, .095), (.26, .56, .03), .013, W); laces(Low, W); z = [cyl((x, y, .045), .045, .07, .012, M('FFC21F')) for x in (-.1, .1) for y in (.1, -.28)]
         for o in z: o.rotation_euler = (0, math.radians(90), 0)
     if i == 6: last(Big, M('F0304E', rough=.4, coat=.3)); last(Big, M('FFC21F'), .04, .006, b=.02); last(Big, M('2A2444'), 0, .014, .055, .75); [ball(up(Big, x, v), .024, W, s=(1, 1, .5)) for x, v in ((-.5, .32), (0, .4), (.45, .3), (-.1, .27))]
     if i == 7:
-        S = M('C9CCE0', rough=.25, coat=.6); last(Low, S, .075); shaft(.35, S, rim=M('F0304E')); [tube([(x * .2, .1, .3), (x * .3, .16, .12)], [.03, .02], M('F0304E')) for x in (-1, 1)]; edge(.14, .19, .2, .016, M('F0304E')); [tube([(0, y, .08), (0, y, .0)], [.06, .012], M('FF8A1F', glow=2.)) for y in (.1, -.24)]
+        S = M('C9CCE0', rough=.25, coat=.6); last(Low, S, .075); shaft(.28, S, rim=M('F0304E')); [tube([(x * .2, .1, .3), (x * .3, .16, .12)], [.03, .02], M('F0304E')) for x in (-1, 1)]; edge(.14, .19, .2, .016, M('F0304E')); [tube([(0, y, .08), (0, y, .0)], [.06, .012], M('FF8A1F', glow=2.)) for y in (.1, -.24)]
     if i == 8: last(Low, W); last(Low, C('DCE3EE'), 0, .018, .075, .75); laces(Low, C('A9B6CB')); [tube([flank(Low, v, .19), flank(Low, v + .05, .09)], .013, C('5B8FD6'), n=4) for v in (-.02, .05, .12)]; edge(.225, .198, .198, .02, C('DCE3EE'))
-    if i == 9: K = M('2A2833', rough=.5, coat=.15); last(Low, K); shaft(.35, K, rim=C('45425A')); last(Low, C('16151C'), 0, .022, .08, .7); laces(Low, C('D5D9E6'))
-    if i == 10: B = C('8A5530'); last(Low, B); shaft(.33, B, rim=C('F0E2C4')); last(Low, C('4A2C18'), 0, .02, .075, .7); laces(Low, C('F0D9A8')); last(Low, C('6E4022'), .04, .006, a=.33)
+    if i == 9: K = M('2A2833', rough=.5, coat=.15); last(Low, K); shaft(.28, K, rim=C('45425A')); last(Low, C('16151C'), 0, .022, .08, .7); laces(Low, C('D5D9E6'))
+    if i == 10: B = C('8A5530'); last(Low, B); shaft(.28, B, rim=C('F0E2C4')); last(Low, C('4A2C18'), 0, .02, .075, .7); laces(Low, C('F0D9A8')); last(Low, C('6E4022'), .04, .006, a=.33)
     if i == 11: last(Flat_, C(Red), .0); q = up(Flat_, 0, .25, .02); [ball((q[0] + e * .045, q[1], q[2]), .04, W, s=(1.1, .7, .6)) for e in (-1, 1)]; ball(q, .02, C('F4B62E'))
     if i == 12: K = M('2A2028', rough=.18, coat=.9); last(Slim, K); last(Slim, C('5B3A28'), 0, .01, .045, .75); box((0, .16, .025), (.24, .14, .05), .015, C('2A1C16')); laces(Slim, C('6B6376'), (.17, .215), .008, .35); tube([up(Slim, x / 5, .33) for x in range(-4, 5)], .007, C('6B6376'), n=4)
-    if i == 13: R = C('D8374A'); last(Low, R); shaft(.34, R, rim=W); last(Low, W, 0, .018, .08, .75); last(Low, W, .04, .007, a=.31); laces(Low, W); o = ball((-.205, .0, .2), .05, W, s=(.35, 1, 1))
+    if i == 13: R = C('D8374A'); last(Low, R); shaft(.28, R, rim=W); last(Low, W, 0, .018, .08, .75); last(Low, W, .04, .007, a=.31); laces(Low, W); o = ball((-.205, .0, .2), .05, W, s=(.35, 1, 1))
     if i == 14:  # platforms with buckles
-        K = M('242230', rough=.45, coat=.25); g = [(v, w, h + .05) for v, w, h in Low]; last(g, K, .1); shaft(.37, K, low=.12); last(Low, C('16151C'), 0, .02, .125, .7)
-        for z in (.2, .29): edge(z, .214, .214, .016, C('5A3F86')); [box((math.sin(t) * -.222, -math.cos(t) * .222, z), (.05, .05, .045), .01, M('D5D9E6', rough=.25)) for t in (.9,)]
+        K = M('242230', rough=.45, coat=.25); g = [(v, w, h + .05) for v, w, h in Low]; last(g, K, .1); shaft(.3, K, low=.12); last(Low, C('16151C'), 0, .02, .125, .7)
+        for z in (.19, .255): edge(z, .214, .214, .016, C('5A3F86')); [box((math.sin(t) * -.222, -math.cos(t) * .222, z), (.05, .05, .045), .01, M('D5D9E6', rough=.25)) for t in (.9,)]
     if i == 15:  # sandals
         S = C('C48A4E'); last(Low, S, 0, .012, .06, .75); last(Low, C('E3BD86'), .05, -.01, .072, .75)
         for v in (.13, .29): w = spline(Low, v)[0]; tube([(math.cos(t) * w, -v, .055 + math.sin(t) * .12) for t in [math.pi * k / 8 for k in range(9)]], .026, C('8A5530'), n=5)
         edge(.17, .2, .2, .022, C('8A5530')); q = (0, -.29, .185); flower(q, .03, Snow, 'F4B62E')
 def one(i):
-    foot(i); ball(Foot, .192, M('000000')).is_holdout = True; e = bpy.data.objects.new('foot', None); col.objects.link(e)
+    foot(i); e = bpy.data.objects.new('foot', None); col.objects.link(e)
     for o in list(col.objects):
         if o != e and not o.parent: o.parent = e
-    e.rotation_euler = (0, 0, math.radians(56))
+    e.scale = (.74, .84, .8); e.rotation_euler = (0, 0, math.radians(56)); ball((0, 0, .19 + Lift[i]), .191, M('000000')).is_holdout = True
 W4 = (1.3, 2.2, 2.15, 200); A4 = (.5, .6, .14, 200)
 for i in range(1, 16): J(front, f'shoe_{i}', (lambda i=i: one(i)), *W4)
 for i in range(12, 18):
