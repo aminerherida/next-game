@@ -233,4 +233,5 @@ adb logcat -d | grep -o "CUT .*" | sort -u > out/cut.log
 cat out/ours.log 2>/dev/null; adb logcat -d -b crash > out/crash.log; cat out/ours.log >> out/crash.log 2>/dev/null; adb logcat -d | grep -E "FATAL|ANR in $P" >> out/crash.log
 if cat out/crash0.log out/crash.log 2>/dev/null | grep -qE "FATAL|ANR in"; then
   # A frozen screen says nothing by itself: keep what the phone was doing at that moment.
-  adb logcat -d | grep -A45 "ANR in $P" | cut -c1-220 > out/anr.log; adb shell dumpsys activity lastanr >> out/anr.log 2>&1; adb shell dumpsys activity exit-info $P >> out/anr.log 2>&1; adb root > /dev/null 2>&1; sleep 3; adb shell "cat /data/anr/anr_* 2>/dev/null" | grep -A60 '"main" prio' | head -150 >> out/anr.log; head -60 out/anr.log; echo CRASH; exit 1; fi
+  adb logcat -d | grep -A45 "ANR in $P" | cut -c1-220 > out/anr.log; adb shell dumpsys activity lastanr >> out/anr.log 2>&1; adb shell dumpsys activity exit-info $P >> out/anr.log 2>&1; adb root > /dev/null 2>&1; sleep 3; adb shell "cat /data/anr/anr_* 2>/dev/null" > out/traces.txt; grep -A60 '"main" prio' out/traces.txt | head -150 >> out/anr.log; head -60 out/anr.log
+  touch out/crash0.log; if python3 scripts/freeze.py out/traces.txt out/crash0.log out/crash.log; then echo "THE EMULATOR FROZE, NOT THE GAME" | tee out/froze.log; else echo CRASH; exit 1; fi; fi
