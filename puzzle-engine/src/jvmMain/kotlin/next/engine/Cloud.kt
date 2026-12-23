@@ -55,26 +55,27 @@ class Cloud(private val site: Site, saved: String? = null, private val keep: (St
         until = System.nanoTime() + 50 * 60_000_000_000L; token
     }
     fun sign(): String { fresh(); return uid }
-    private fun at(path: String) = "${site.db}/$path.json?auth=${fresh()}" + (if (site.ns.isEmpty()) "" else "&ns=${site.ns}")
+    internal fun at(path: String) = "${site.db}/$path.json?auth=${fresh()}" + (if (site.ns.isEmpty()) "" else "&ns=${site.ns}")
+    fun get(path: String): Any? = ask(at(path), "GET", null).let { if (it.isBlank()) null else Json.read(it) }
     fun put(path: String, json: String) { ask(at(path) + "&print=silent", "PUT", json) }
     fun patch(path: String, json: String) { ask(at(path) + "&print=silent", "PATCH", json) }
     fun delete(path: String) { ask(at(path) + "&print=silent", "DELETE", null) }
 
     /** Listens to one place until [Ear.close]; after a cut it listens again by itself. [tell] gets the name of a slot and its text. */
-    inner class Ear(private val path: String, private val tell: (List<String>) -> Unit, private val refused: () -> Unit) {
+    inner class Ear(private val path: String, private val query: String, private val raw: (event: String, at: String, data: Any?) -> Unit, private val refused: () -> Unit) {
+        // Numbered slots may come as a map, as a list, or alone under their own path.
+        constructor(path: String, tell: (List<String>) -> Unit, refused: () -> Unit) : this(path, "", { _, _, d -> tell(when (d) { is Map<*, *> -> d.values.filterIsInstance<String>(); is List<*> -> d.filterIsInstance<String>(); is String -> listOf(d); else -> emptyList() }) }, refused)
         @Volatile private var over = false; @Volatile private var line: HttpURLConnection? = null
         private val w = Worker({ var no = 0; while (!over) { try { listen(); no = 0 } catch (e: Denied) { if (++no >= 3) { if (!over) refused(); over = true } } catch (e: IOException) {} catch (e: RuntimeException) {}; if (!over) try { Worker.sleep(700) } catch (e: InterruptedException) {} } }, "next-ear").apply { isDaemon = true; start() }
         private fun listen() {
-            val c = URL(at(path)).openConnection() as HttpURLConnection; line = c
+            val c = URL(at(path) + query).openConnection() as HttpURLConnection; line = c
             try {
                 c.connectTimeout = 6000; c.readTimeout = 45_000; c.setRequestProperty("Accept", "text/event-stream"); if (over) return
                 val n = c.responseCode; if (n == 401 || n == 403) throw Denied("$n"); if (n >= 400) throw IOException("$n")
                 val r = c.inputStream.bufferedReader(); var event = ""
                 while (!over) { val l = r.readLine() ?: return
                     if (l.startsWith("event:")) { event = l.drop(6).trim(); if (event == "cancel") throw Denied(event); if (event == "auth_revoked") { synchronized(this@Cloud) { until = 0 }; return } }
-                    else if (l.startsWith("data:") && (event == "put" || event == "patch")) { val m = Json.read(l.drop(5)) as? Map<*, *> ?: continue; val d = m["data"]
-                        // Numbered slots may come as a map, as a list, or alone under their own path.
-                        tell(when (d) { is Map<*, *> -> d.values.filterIsInstance<String>(); is List<*> -> d.filterIsInstance<String>(); is String -> listOf(d); else -> emptyList() }) } }
+                    else if (l.startsWith("data:") && (event == "put" || event == "patch")) { val m = Json.read(l.drop(5)) as? Map<*, *> ?: continue; raw(event, m["path"] as? String ?: "/", m["data"]) } }
             } finally { c.disconnect() }
         }
         fun close() { over = true; Worker({ try { line?.disconnect() } catch (e: RuntimeException) {}; w.interrupt() }, "next-ear-end").apply { isDaemon = true }.start() }
