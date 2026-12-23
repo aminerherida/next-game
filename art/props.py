@@ -89,7 +89,13 @@ bm=bmesh.new();bm.from_mesh(d.data);bmesh.ops.subdivide_edges(bm,edges=[e for e 
 rust=lin('#8a4a22');base=lin('#3d7690');tint(d,lambda c,i:(lambda k:tuple(1+(r/b-1)*k for r,b in zip(rust,base)))(max(0,min(1,(n3(c.x*5+3,c.y*5,c.z*5)+.5*n3(c.x*14,c.y*14,c.z*14)+(.35 if abs(c.z)>.38 else 0)-.12)*3))))
 for q in ALL:q.hide_render=True
 shade(d,-.44,.6);dump(d,'barrel',(0,0,0),.1);ALL.append(d)
-lp=[(-1.1+i*.2,.05*math.sin(i*.9),.05*math.cos(i*.7)) for i in range(12)];done([tube(wood('#a7947b',1),lp,[.17+.05*math.sin(i*1.7)+.03*(i%2) for i in range(12)],14),tube(wood('#a7947b',3),[(.3,0,.1),(.42,.14,.3),(.62,.2,.46)],[.07,.05,.02],7),tube(wood('#a7947b',2),[(-.5,0,0),(-.62,-.24,.12),(-.8,-.36,.3)],[.06,.045,.015],7)],'log',-.2,.5,.1,.5)
+lp=[(-1.1+i*.2,.05*math.sin(i*.9),.05*math.cos(i*.7)) for i in range(12)];def bark(m,path,rad,nu,nv,deep,uvk=1):
+    def f(u,v):
+        c,t=path(v);a=u*math.tau;s1=t.cross(Vector((0,1,.01))).normalized() if abs(t.y)<.9 else t.cross(Vector((1,0,0))).normalized();s2=t.cross(s1);d=s1*math.cos(a)+s2*math.sin(a)
+        rid=abs(n3(math.cos(a)*3.1,math.sin(a)*3.1,v*2.2))+.5*abs(n3(math.cos(a)*7,math.sin(a)*7,v*3.7));return c+d*rad(v)*(1-deep*rid+.16*n3(math.cos(a)*.8,math.sin(a)*.8,v*3))
+    return grid(m,f,nu,nv,lambda u,v:(v*uvk,u*.9))
+lpath=lambda v:(Vector((-1.1+2.2*v,.07*math.sin(v*7),.05*math.cos(v*6))),Vector((1,.07*7/2.2*math.cos(v*7),0)).normalized());lrad=lambda v:(.2-.05*v)*(1 if .012<v<.988 else .0)
+done([bark(wood('#a7947b',1),lpath,lrad,26,46,.42,2.2),tube(wood('#a7947b',3),[(.3,0,.1),(.42,.14,.3),(.62,.2,.46)],[.07,.05,.02],7),tube(wood('#a7947b',2),[(-.5,0,0),(-.62,-.24,.12),(-.8,-.36,.3)],[.06,.045,.015],7)],'log',-.2,.5,.1,.5)
 done([tube(wood('#75593c',1),[(.012*math.sin(i*2),.012*math.cos(i*3),-1.35+i*.3) for i in range(10)],[.092-.002*i for i in range(10)],9)],'post',-1.2,.4,.2,.4)
 done([box(wood('#a08562',2),(2.1,.035,.255))],'wall',None,.1,.6,.45);done([box(wood('#a88f6c',3),(.54,2.42,.035)),box(wood('#a88f6c',1),(.2,2.46,.03),(.14,0,.03)),box(wood('#a88f6c',4),(.05,2.4,.05),(-.22,0,-.035))],'rafter',None,.2,.3,.45)
 roof=[]
@@ -99,7 +105,10 @@ done(roof,'roof',None,.4,.15,.45)
 def palm():
     L=[];P=[];x=0;z=-3.4;a=.02;rad=[];N=34
     for i in range(N+1):t=i/N;P.append((x,0,z));rad.append((.135+.12*(1-t)**2+(.13*(1-t*6) if t<.16 else 0))*(1+.07*(i%2)));x+=math.sin(a)*.2;z+=math.cos(a)*.2;a+=.0095
-    L.append(tube(wood('#8b7356',1),P,rad,11));top=Vector(P[-1]);c1=lambda k:mat('palme%d'%(k%4),['#4f7a30','#5f8a38','#74963f','#466e2c'][k%4],.62,'leaf');dead=mat('palmeseche','#a68a4e',.85,'leaf')
+    PV=[Vector(p) for p in P]
+    def ppath(v):q=v*N;i=min(N-1,int(q));return PV[i].lerp(PV[i+1],q-i),(PV[i+1]-PV[i]).normalized()
+    def prad(v):q=v*N;i=min(N-1,int(q));b=(.13+.11*(1-v)**2+(.13*(1-v*6) if v<.16 else 0));return b*(1.13-.2*((q*1.6)%1))
+    L.append(bark(wood('#8b7356',1),ppath,prad,14,110,.16,7));top=Vector(P[-1]);c1=lambda k:mat('palme%d'%(k%4),['#4f7a30','#5f8a38','#74963f','#466e2c'][k%4],.62,'leaf');dead=mat('palmeseche','#a68a4e',.85,'leaf')
     for k in range(24):
         az=k*2.39996;lvl=k/24;el=1.25-1.75*lvl;old=k>=21
         if old:el=-1.05
@@ -122,7 +131,7 @@ def agave():
         L.append(grid(m,f,2,5))
     return L
 done(agave(),'agave',0,.5,.12,.15)
-bpy.ops.import_scene.gltf(filepath=fetch.model('boulder_01'));o=[x for x in bpy.context.selected_objects if x.type=='MESH'];o=join(o,'rock');im=next(m.image for m in o.data.materials[0].node_tree.nodes if m.type=='TEX_IMAGE' and 'diff' in m.image.name.lower());o.modifiers.new('d','DECIMATE').ratio=2600/123976;bpy.ops.object.modifier_apply(modifier='d')
+bpy.ops.import_scene.gltf(filepath=fetch.model('boulder_01'));o=[x for x in bpy.context.selected_objects if x.type=='MESH'];o=join(o,'rock');im=next(m.image for m in o.data.materials[0].node_tree.nodes if m.type=='TEX_IMAGE' and 'diff' in m.image.name.lower());w=o.modifiers.new('w','WELD');w.merge_threshold=.002;bpy.ops.object.modifier_apply(modifier='w');o.data.calc_loop_triangles();o.modifiers.new('d','DECIMATE').ratio=min(1,3200/len(o.data.loop_triangles));bpy.ops.object.modifier_apply(modifier='d')
 if o.data.has_custom_normals:bpy.ops.mesh.customdata_custom_splitnormals_clear()
 bpy.ops.object.shade_smooth_by_angle(angle=.9);cs=[v.co for v in o.data.vertices];lo=Vector([min(c[i] for c in cs) for i in range(3)]);hi=Vector([max(c[i] for c in cs) for i in range(3)]);k=1.9/max(hi-lo);mid=(lo+hi)/2
 for v in o.data.vertices:v.co=(v.co-mid)*k

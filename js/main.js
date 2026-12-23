@@ -1,12 +1,13 @@
-import*as THREE from'three';import*as W from'./world.js';import{Car}from'./car.js';import{Things,KIND}from'./things.js';import{View,SUN}from'./view.js';import{shapes,gull,carModel}from'./models.js';import{Bits,carBits,burst,Sound}from'./fx.js';
+import*as THREE from'three';import*as W from'./world.js';import{Car}from'./car.js';import{Things,KIND}from'./things.js';import{View}from'./view.js';import{SUN}from'./sun.js';import{load,skin,carModel}from'./assets.js';import{gull}from'./models.js';import{Bits,carBits,burst,Sound}from'./fx.js';
 const $=i=>document.getElementById(i),cv=$('c');
+const art=await load(k=>{$('bar').style.width=k*55+'%'}).catch(e=>{$('err').hidden=false;$('err').textContent='Le jeu ne démarre pas : une image ou un modèle n\'a pas pu se charger. Vérifie ta connexion et recharge la page.';throw e});
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
 renderer.toneMapping=THREE.NeutralToneMapping;renderer.toneMappingExposure=.92;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(58,1,.25,1900),view=new View(renderer,scene);
 const sun=new THREE.DirectionalLight('#ffe7c4',3.5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(sun,sun.target,new THREE.HemisphereLight('#bfe0f5','#c98f55',.6));
-const car=new Car(),things=new Things(),model=carModel(),bits=new Bits(scene,900),sound=new Sound();scene.add(model.root);
+const car=new Car(),things=new Things(),model=carModel(art.car),bits=new Bits(scene,900),sound=new Sound();scene.add(model.root);
 // every kind of object is drawn in one go
-const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.82,side:THREE.DoubleSide}),pool={},S=shapes(),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),ONE=new THREE.Vector3(1,1,1),E=new THREE.Euler();
+const mat=skin(),pool={},S=art.props,M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),ONE=new THREE.Vector3(1,1,1),E=new THREE.Euler();
 for(const k in KIND){const m=new THREE.InstancedMesh(S[k],mat,k==='wall'?420:140);m.count=0;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;scene.add(m);pool[k]={m,l:[]}}
 const show=b=>{const P=pool[b.kind];if(b.slot===undefined)return;Q.set(...b.q);if(b.sway>.01){E.set(0,0,Math.sin(view.t.value*9)*b.sway*.07);Q.multiply(new THREE.Quaternion().setFromEuler(E))}M.compose(V.set(...b.p),Q,ONE);P.m.setMatrixAt(b.slot,M);P.m.instanceMatrix.needsUpdate=true};
 function events(){for(const e of things.events){const b=e.thing;if(e.type==='new'){const P=pool[b.kind];if(P.l.length>=P.m.instanceMatrix.count)continue;b.slot=P.l.length;P.l.push(b);P.m.count=P.l.length;show(b)}
@@ -56,8 +57,8 @@ function advance(dt){left=Math.min(left+dt,.07);const v=[...car.v];while(left>=D
   const p=[car.p[0]+car.v[0]*left,car.p[1]+car.v[1]*left,car.p[2]+car.v[2]*left];
   if(frame++%8===0)things.around(car.p[0],car.p[2],170);events();for(const b of things.active)if(!b.dead&&(!b.still||b.sway>.01||b.moved)){show(b);b.moved=!b.still}
   view.around(car.p[0],car.p[2],1);birds(dt,time);
-  model.root.position.set(...p);model.root.quaternion.set(...car.q);car.wheels.forEach((w,i)=>{const h=model.wheels[i];h.position.set(w.x,.12-w.L-(w.on?(1-w.wet)*.035+w.dig:0),w.z);h.rotation.y=w.front?car.steer:0;h.userData.spin.rotation.x=w.a});
-  const washed=car.wade>.35;model.dust.value=W.clamp(model.dust.value+(washed?-dt*.4:Math.hypot(...car.v)*dt*.0012),.08,1);model.brake.emissiveIntensity=(car.gear>0?input.brake:input.gas)>.1?2.2:.12;
+  model.root.position.set(...p);model.root.quaternion.set(...car.q);car.wheels.forEach((w,i)=>{const h=model.wheels[i];h.position.set(w.x,.12-w.L-(w.on?(1-w.wet)*.035+w.dig:0),w.z>0?1.44:-1.42);h.userData.w.rotation.y=w.x>0?0:Math.PI;h.rotation.y=w.front?car.steer:0;h.userData.spin.rotation.x=w.a});
+  const washed=car.wade>.35;model.dust.value=W.clamp(model.dust.value+(washed?-dt*.4:Math.hypot(...car.v)*dt*.0012),.08,1);model.brake.value=(car.gear>0?input.brake:input.gas)>.1?1:0;
   carBits(bits,car,dt,quality);bits.update(dt,cv.height/(2*Math.tan(cam.fov*Math.PI/360)));camera(dt,p);view.update(time,car,cam);
   const r=vi===0||vi===3?34:Math.max(30,zoom*1.05),s=sun.shadow.camera,fx=vi===0||vi===3?Math.sin(yaw)*r*.55:0,fz=vi===0||vi===3?Math.cos(yaw)*r*.55:0;if(s.right!==r){s.left=s.bottom=-r;s.right=s.top=r;s.near=1;s.far=190;s.updateProjectionMatrix()}
   const g=r*2/1024;sun.target.position.set(Math.round((p[0]+fx)/g)*g,Math.round(p[1]),Math.round((p[2]+fz)/g)*g);sun.position.copy(sun.target.position).addScaledVector(SUN,95);
@@ -71,7 +72,7 @@ const size=()=>{renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerH
 function pace(dt){if(dt>.25)return;sum+=dt;if(++seen<45)return;const fps=seen/sum;game.fps=fps;seen=sum=0;if(fps<48&&ratio>.7){if(++slow>1){ratio=Math.max(.7,ratio*.85);if(fps<32)quality=Math.max(.45,quality*.8);if(ratio<1.1&&sun.shadow.mapSize.x>1024){sun.shadow.mapSize.set(1024,1024);sun.shadow.map?.dispose();sun.shadow.map=null}size();slow=0}}else slow=0}
 let prev=0;function loop(now){requestAnimationFrame(loop);const dt=Math.min(.1,(now-prev)/1000||.016);if(playing)pace((now-prev)/1000);prev=now;if(!document.hidden&&!window.__fast)tick(dt)}
 const x0=30;car.put(x0,W.shore(x0)+14,Math.PI/2);yaw=Math.PI/2;for(let i=0;i<20;i++)things.around(x0,car.p[2],170);for(let g=0;g<6;g++)settle(g,true);
-const all=view.around(car.p[0],car.p[2],8);let first=all;(function fill(){const n=view.around(car.p[0],car.p[2],6);$('bar').style.width=(1-n/first)*100+'%';if(n>0&&!window.__fast)setTimeout(fill,0);else{while(window.__fast&&view.around(car.p[0],car.p[2],20)>0);$('go').disabled=false;$('go').textContent='Jouer';$('load').hidden=true;requestAnimationFrame(loop)}})();
+const all=view.around(car.p[0],car.p[2],8);let first=all;(function fill(){const n=view.around(car.p[0],car.p[2],6);$('bar').style.width=55+(1-n/first)*45+'%';if(n>0&&!window.__fast)setTimeout(fill,0);else{while(window.__fast&&view.around(car.p[0],car.p[2],20)>0);$('go').disabled=false;$('go').textContent='Jouer';$('load').hidden=true;requestAnimationFrame(loop)}})();
 $('go').onclick=()=>{playing=true;$('start').hidden=true;$('hud').hidden=false;$('high').hidden=true;sound.start();if(matchMedia('(pointer:coarse)').matches){try{document.documentElement.requestFullscreen?.()?.then(()=>screen.orientation?.lock?.('landscape').catch(()=>{})).catch(()=>{})}catch{}}};
 // for tests: play some seconds with given controls, without waiting for the screen
 const game=window.game={blind:false,THREE,W,view,shoot(p,l,f=45){cam.position.set(...p);cam.up.set(0,1,0);cam.lookAt(...l);cam.fov=f;cam.updateProjectionMatrix();view.dome.position.copy(cam.position);renderer.render(scene,cam)},car,things,model,renderer,scene,cam,input,fps:0,set:(a,b)=>{vi=a;hi=b??hi;fresh=true;$('high').hidden=a===0||a===3},fast:()=>window.__fast,info:()=>renderer.info.render,run(s,o={}){for(let t=0;t<s;t+=1/30){Object.assign(input,{steer:0,gas:0,brake:0,hand:false},typeof o==='function'?o(t):o);advance(1/30)}return{kmh:car.speed*3.6,p:car.p.map(v=>+v.toFixed(1)),broken:things.broken}},level:()=>[ratio,quality]};

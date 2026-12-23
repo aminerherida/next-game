@@ -25,6 +25,7 @@ button:focus-visible{outline:3px solid #fff}
 #start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(18px,5vw,56px);background:linear-gradient(0deg,#2b2620d9,#2b262040 60%,#2b262000)}
 #start h1{margin:0 0 8px;font-size:clamp(34px,7vw,64px);line-height:1.02;font-weight:800;text-wrap:balance}
 #start p{margin:0 0 6px;max-width:60ch;font-weight:500}
+.by{order:9;font-size:13px;margin:14px 0 0!important;opacity:.85}.by a{color:inherit}
 #go{margin-top:12px;align-self:flex-start;background:#d9622b;border:0;font-size:20px;min-height:56px;padding:0 38px}#go:disabled{background:#6d6257}
 #load{height:5px;background:#fff4;border-radius:3px;max-width:320px;margin-top:12px}#bar{height:100%;width:0;background:#fff;border-radius:3px}
 .keys{display:none}@media(hover:hover) and (pointer:fine){.keys{display:block}.thumbs,#hint{display:none}}
@@ -43,6 +44,7 @@ button:focus-visible{outline:3px solid #fff}
 <div id="start"><h1>4x4 sur la plage</h1>
  <p class="thumbs">Pose le doigt sur l'écran, le joystick apparaît. Vers l'avant : accélérer. Vers l'arrière : freiner, puis reculer. Sur les côtés : tourner.</p>
  <p class="keys">Flèches pour conduire, espace pour le frein à main, C pour changer de vue, V pour la hauteur, R pour replacer la voiture. Une manette marche aussi.</p>
+ <p class="by">4x4 : « Ranger 4x4 » par <a href="https://vinish.dev/free-3d-models/" target="_blank" rel="noopener">vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>, modifié. Sable, ciel et rocher : Poly Haven.</p>
  <button id="go" disabled>Chargement…</button><div id="load"><div id="bar"></div></div><p id="err" hidden></p></div>
 <script>addEventListener('error',function(e){var p=document.getElementById('err');p.hidden=false;p.textContent='Le jeu ne démarre pas : '+(e.message||'la 3D n\'a pas pu se charger')},true)</script>
 <script type="module" src="js/main.js"></script>
