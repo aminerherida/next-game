@@ -450,8 +450,8 @@ Watch...|Regarde...|Mira...
 {0} only: hold to peek|{0} seulement : appuie pour voir|Solo {0}: mantén para ver
 Next|Suivant|Siguiente
 Previous|Précédent|Anterior
-in place|bien placé|en su sitio
-misplaced|mal placé|mal puesto
+in place|en place|en su sitio
+misplaced|ailleurs|en otro sitio
 Open it|Ouvrir|Abrir
 Tile|Tuile|Ficha
 Glass {0}|Verre {0}|Vaso {0}
