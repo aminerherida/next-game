@@ -41,7 +41,7 @@ if 'check' in sys.argv: check()
 # Adventure.
 left = {i for i in rows if kind(i) in HEROES and i in hard}; road = []; known = set()
 P = {i: parts(i) for i in left}; SPECIAL = {'arrow', 'hole', 'portal', 'ice', 'crack', 'pass', 'two'}
-def longest(n): return climb(n, [(1, 13), (4, 18), (14, 22), (44, 26), (100, 34), (200, 44), (400, 60)])
+def longest(n): return climb(n, [(1, 13), (4, 18), (14, 22), (44, 26), (100, 32), (200, 35)])
 def shape(i, n, calm):
     """What the judges asked for: traps that grow with the road (almost none in a level to breathe), no level too short for its place, and both heroes always busy."""
     if n < 4 or kind(i) != 'team': return 0
@@ -57,12 +57,14 @@ def take(want, ok, n, fresh=None, rich=False, calm=False):
         return c, i
     can = [i for i in left if ok(P[i], kind(i))]
     if not can: return None
-    i = min(can, key=cost); return i if len(road) < 200 or cost(i)[0] < 1.5 else None
+    i = min(can, key=cost); return i if len(road) < 200 or cost(i)[0] < 2.2 else None
 def put(i):
     if not i: sys.exit(f'nothing left for level {len(road) + 1}, new thing: {new or "blend"}')
     left.remove(i); road.append(i)
 # Ten levels of a chapter: (how hard, how many older special things may join).
 CHAPTER = [(1.5, 0), (1.9, 0), (2.2, 0), (2.5, 0), (2.8, 1), (2.1, 1), (3.0, 1), (3.3, 1), (2.3, 1), (3.7, 2)]
+# Further on people know how to play: one gentle look at the new thing, and it bites from the third level on.
+LATER = [(1.9, 0), (2.5, 0), (3.0, 0), (3.2, 1), (3.5, 1), (2.4, 1), (3.3, 1), (3.6, 1), (2.6, 1), (4.0, 2)]
 BLEND = ('m', 'h', 'e', 'm', 'v', 'e', 'm', 'h', 'e', 'v'); start = 0
 def level(k, n): b = climb(n, [(44, 3.2), (100, 3.5), (200, 3.9), (500, 4.6), (900, 5.0)]); return {'e': min(b - .9, climb(n, [(44, 2.3), (300, 2.6), (900, 2.8)])), 'm': b - .5, 'h': b, 'v': b + .7}[k]
 stage = 0
@@ -71,14 +73,14 @@ for new, size in NEW:
     for a in range(size):
         n = len(road) + 1
         if new == 'door': i = take((.5, .9, 1.7)[a], lambda p, k: k == 'twins' and p == {'door'}, n, True)
-        elif new == 'crate': i = take((1.3, 1.6, 2.0, 2.3, 1.7, 2.6, 2.9, 2.0, 3.1, 3.4)[a], lambda p, k: p - {'door'} == {'crate'} if k == 'team' else a == 7 and k == 'maze', n, True)
+        elif new == 'crate': i = take((1.3, 1.6, 2.0, 2.3, 1.7, 2.5, 2.8, 2.0, 2.7, 3.0)[a], lambda p, k: p - {'door'} == {'crate'} if k == 'team' else a == 7 and k == 'maze', n, True)
         elif new:
-            w, more = CHAPTER[a]; alone = new in ('arrow', 'portal', 'crack', 'pass')
-            i = take(w + (.12 * stage if a > 3 and a not in (5, 8) else 0), lambda p, k: k == 'team' and new in p and p <= known and ('crate' in p) == (not alone or a > 1) and len(p & SPECIAL) - 1 <= more and (a not in (6, 7) or len(p & SPECIAL) > 1 or len(known & SPECIAL) == 1), n, a < 4, calm=a in (5, 8))
+            late = stage > 3; w, more = (LATER if late else CHAPTER)[a]; w = min(w, 3.0) if n <= 25 else w; alone = new in ('arrow', 'portal', 'crack', 'pass')
+            i = take(w + (.12 * stage if a > 3 and a not in (5, 8) else 0), lambda p, k: k == 'team' and new in p and p <= known and ('crate' in p) == (not alone or a > 1) and len(p & SPECIAL) - 1 <= more and (a not in (6, 7) or len(p & SPECIAL) > 1 or len(known & SPECIAL) == 1), n, a < (2 if late else 4), calm=a in (5, 8))
         else: i = take(level(BLEND[a % 10], n), lambda p, k: p <= known and (k != 'team' or p & SPECIAL), n, rich=BLEND[a % 10] != 'e', calm=BLEND[a % 10] == 'e')
         put(i)
     stage += bool(new)
-while len(road) < 1053: # Everything is known now: blends for ever, never the same one twice in a row while there is a choice.
+while len(road) < 1013: # Everything is known now: blends for ever, never the same one twice in a row while there is a choice.
     n = len(road) + 1; i = take(level(BLEND[(n - 1 - 163) % 10], n), lambda p, k: k != 'team' or p & SPECIAL, n, rich=BLEND[(n - 1 - 163) % 10] != 'e', calm=BLEND[(n - 1 - 163) % 10] == 'e')
     if not i: break
     put(i)

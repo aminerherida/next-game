@@ -15,13 +15,13 @@ const cruel=(L,known)=>(known===undefined?H.dead(L,40000):known)>.7;
 let gone=0;const nums=s=>s.split(',').map(Number),seen=new Set(),keep=[],multi=[],first=[];
 for(const[f,to]of[['levels.txt',keep],['multi.txt',multi]])for(const l of lines(A+f)){const q=l.split('|');if(q[1]!='TEAM'){first.push(l);continue}
   // Levels made before the sense test: whatever a person would call pointless leaves the game.
-  const old=T.make(+q[4],+q[5],nums(q[6]),nums(q[7]));if(SENSE.faults(old,q[8].split(',').map(c=>c.split(':').map(Number))).out.length||tame(m.get(q[0])?.e||3,nums(q[7]),old)||cruel(old)){gone++;continue}seen.add(look(+q[4],+q[5],nums(q[6]),nums(q[7])));to.push({id:q[0],d:+q[2],t:q[3],w:q[4],h:q[5],g:q[6],x:q[7],s:q[8],e:0,...m.get(q[0])})}
+  const old=T.make(+q[4],+q[5],nums(q[6]),nums(q[7]));if(SENSE.faults(old,q[8].split(',').map(c=>c.split(':').map(Number))).out.length||tame(m.get(q[0])?.e||3,nums(q[7]),old)||cruel(old)||q[8].split(',').length>36){gone++;continue}seen.add(look(+q[4],+q[5],nums(q[6]),nums(q[7])));to.push({id:q[0],d:+q[2],t:q[3],w:q[4],h:q[5],g:q[6],x:q[7],s:q[8],e:0,...m.get(q[0])})}
 const has=(g,f)=>g.some(f),blend=(g,x)=>[x.length>2&&'crate',has(g,c=>c==21||c==22)&&'two',has(g,c=>c==7)&&'hole',has(g,c=>c==6)&&'crack',has(g,c=>c==4||c==5)&&'pass',has(g,c=>c>=30)&&'arrow',has(g,c=>c==8)&&'ice',has(g,c=>c==9)&&'portal'].filter(Boolean).join('+')||'door';
 let twin=0,bad=0,dull=0;const fresh=[];
 for(const r of lines(process.argv[2])){let[v,rec,w,h,g,x,s,lu,trap]=r.trim().split('|');w=+w;h=+h;g=nums(g);x=nums(x);
  const col=c=>g.every((q,i)=>i%w!=c||q==1),line=y=>g.slice(y*w,y*w+w).every(q=>q==1);let a=0,b=w-1,t=0,u=h-1;while(col(a))a++;while(col(b))b--;while(line(t))t++;while(line(u))u--;
  const W=b-a+1,H=u-t+1,G=[];for(let y=t;y<=u;y++)G.push(...g.slice(y*w+a,y*w+b+1));const X=x.map(i=>((i/w|0)-t)*W+i%w-a),k=look(W,H,G,X);if(seen.has(k)){twin++;continue}seen.add(k);
- const L=T.make(W,H,G,X),y=T.solve(L,L.start,90000);if(!y||y.over||y.moves.length>48||y.turns>13){bad++;continue}
+ const L=T.make(W,H,G,X),y=T.solve(L,L.start,90000);if(!y||y.over||y.moves.length>36||y.turns>13){bad++;continue}
  // Every single piece has a job: without it the way home gets shorter.
  const same=(g2,x2)=>{const z=T.solve(...(M=>[M,M.start,200000])(T.make(W,H,g2,x2)));return z&&(z.over||z.turns>=y.turns&&z.moves.length>=y.moves.length)};
  if(process.argv[3]!='checked'&&(X.slice(2).some((_,i)=>same(G,X.filter((_,k)=>k!=i+2)))||G.some((c,i)=>c>=4&&c!=8&&c!=9&&same(G.map((q,k)=>k==i?0:q),X)))){bad++;continue}
@@ -35,7 +35,7 @@ const names='After You,Two Keys,Left Behind,Trust Me,Meet Me There,My Turn,The L
 let c=0;const next={},name=(k,d)=>{next[k+d]??=Math.max(0,...(k=='team'?keep:multi).filter(q=>q.id.startsWith(k+'-'+d+'-')).map(q=>+q.id.split('-')[2]));return`${k}-${d}-${++next[k+d]}`};
 // The slyest first: hard for few steps. So many of every blend in every half step of difficulty.
 fresh.sort((p,q)=>(q.e-q.moves*.045)-(p.e-p.moves*.045));const box={},add=[],two=[];
-const full={};let turn=0;for(const q of fresh){const rich=q.used>1&&q.moves>=18&&q.turns>5&&q.e>3;if(rich&&(q.rec>9&&q.rec<16||turn++%3==0)){two.push(q);continue}const k=q.b+'/'+Math.floor(q.e*2);box[k]??=0;const most=q.e<3?14:18;if(box[k]<most){box[k]++;add.push(q)}else if(rich&&(full[q.b]=(full[q.b]||0)+1)<=60)two.push(q)}
+const full={};let turn=0;for(const q of fresh){const rich=q.used>1&&q.moves>=18&&q.turns>5&&q.e>3;if(rich&&(q.rec>9&&q.rec<16||turn++%3==0)){two.push(q);continue}const k=q.b+'/'+Math.floor(q.e*2);box[k]??=0;const most=q.e<3?16:28;if(box[k]<most){box[k]++;add.push(q)}else if(rich&&(full[q.b]=(full[q.b]||0)+1)<=60)two.push(q)}
 add.sort((p,q)=>p.e-q.e);
 for(const q of add){const d=q.e<2?1:q.e<2.8?2:q.e<3.6?3:q.e<4.5?4:5;keep.push({...q,id:name('team',d),d,t:names[c++%names.length]})}
 for(const q of two){const d=q.e<4?3:q.e<4.8?4:5;multi.push({...q,id:name('multi',d),d,t:names[c++%names.length]})}
