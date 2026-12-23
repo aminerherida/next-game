@@ -1,7 +1,7 @@
 // Opens the real game in Chrome, drives it, and takes pictures. One scene per call: node tests/look.mjs <scene>
 import{chromium}from'playwright';import{mkdirSync}from'fs';const only=process.argv[2];mkdirSync('out',{recursive:true});
 const S={
- depart:{raw:1},telephone:{w:844,h:390,touch:1,go:async g=>{await g.drive(5,14)}},debout:{w:390,h:844,touch:1,go:async g=>{await g.drive(5,14)}},
+ depart:{raw:1},doigts:{w:844,h:390,touch:1,live:1},telephone:{w:844,h:390,touch:1,go:async g=>{await g.drive(5,14)}},debout:{w:390,h:844,touch:1,go:async g=>{await g.drive(5,14)}},
  derriere:{go:async g=>{await g.drive(7,11)}},derapage:{go:async g=>{await g.drive(5,24);game.run(1.3,{gas:1,steer:1,hand:false});game.run(.5,{gas:1,steer:.6})}},
  voiture:{go:async g=>{await g.drive(3,14);game.run(2.5,{brake:.4});const c=game.car.p,f=game.car.out(-2.9,.75,4.6);game.blind=false;game.shoot([c[0]+f[0],c[1]+f[1],c[2]+f[2]],[c[0],c[1]+.15,c[2]],42)}},
  arriere:{go:async g=>{await g.drive(3,14);const c=game.car.p,f=game.car.out(2.6,1.3,-4.6);game.blind=false;game.shoot([c[0]+f[0],c[1]+f[1],c[2]+f[2]],[c[0],c[1]+.1,c[2]],45)}},
@@ -13,7 +13,12 @@ const o=S[only],b=await chromium.launch({channel:'chrome',args:['--use-angle=swi
 p.on('console',m=>{if(m.type()==='error'||/THREE|shader/i.test(m.text()))bad.push(m.text().slice(0,900))});p.on('pageerror',e=>bad.push('PAGE '+e.stack));
 await p.addInitScript(()=>{window.__fast=true});await p.goto('http://127.0.0.1:8437/index.html');
 try{await p.waitForFunction(()=>window.game&&!document.getElementById('go').disabled,null,{timeout:120000})}catch{bad.push('never ready')}
-if(!bad.length&&!o.raw){await p.click('#go');const info=await p.evaluate(async src=>{const W=game.W,c=game.car,g={
+if(o.live&&!bad.length){// the real loop, with real presses on the screen
+ await p.evaluate(()=>{window.__fast=false});await p.click('#go');await p.evaluate(()=>{window.__fast=false;game.view.ruts});const at=async q=>{const b=await p.locator(q).boundingBox();return[b.x+b.width/2,b.y+b.height/2]},see=()=>p.evaluate(()=>({kmh:game.car.speed*3.6,yaw:Math.atan2(game.car.out(0,0,1)[0],game.car.out(0,0,1)[2]),steer:game.input.steer}));
+ const until=async(f,s)=>{let v;for(let i=0;i<s*4;i++){v=await see();if(f(v))return v;await p.waitForTimeout(250)}return v};await p.evaluate(()=>requestAnimationFrame(()=>{}));
+ const g=await at('#gas');await p.mouse.move(...g);await p.mouse.down();const a=await until(v=>v.kmh>18,45);await p.mouse.up();const s=await at('#rail');await p.mouse.move(...s);await p.mouse.down();await p.mouse.move(s[0]-50,s[1],{steps:4});const c=await until(v=>v.steer>.6&&Math.sin(v.yaw-a.yaw)>.12,30);await p.mouse.up();const d=await until(v=>Math.abs(v.steer)<.05,10);await p.click('#view');const label=await p.textContent('#tell');
+ console.log('INFO doigts',JSON.stringify({a,c,d,label}));if(!(a.kmh>18))bad.push('gas button does nothing');if(!(Math.sin(c.yaw-a.yaw)>.12))bad.push('left thumb does not turn left');if(Math.abs(d.steer)>.05)bad.push('wheel does not come back');if(!/Drone/.test(label))bad.push('view button');}
+if(!bad.length&&!o.raw&&!o.live){await p.click('#go');const info=await p.evaluate(async src=>{const W=game.W,c=game.car,g={
    steer(e){const a=c.p[0]+16,z=W.shore(a)+e,f=c.out(0,0,1);let d=Math.atan2(16,z-c.p[2])-Math.atan2(f[0],f[2]);while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return W.clamp(d*2.5,-1,1)},
    async drive(s,e){game.blind=true;game.run(s,()=>({gas:1,steer:g.steer(e)}))},
    async to(kind,v,after){for(let i=0;i<60;i++){const t=game.things.list.find(t=>t.kind===kind&&t.fixed!==(kind==='boat')&&t.p[0]>c.p[0]-30);if(t){const y=.6;c.put(t.p[0]-24*Math.sin(y),t.p[2]-24*Math.cos(y),y);c.p[1]+=.05;c.v=[v*Math.sin(y),0,v*Math.cos(y)];for(const w of c.wheels)w.w=v/.42;game.set(0);game.blind=true;const n=game.things.broken;for(let k=0;k<80&&game.things.broken===n;k++)game.run(.03,{gas:.7});game.run(after,{gas:.5});return}c.p[0]+=60;c.p[2]=W.shore(c.p[0])+14;game.things.around(c.p[0],c.p[2],170)}throw Error('no '+kind)}};

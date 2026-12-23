@@ -10,7 +10,7 @@ export const KIND={
   hull:{h:[.7,.3,.95],m:55},plank:{h:[.08,.03,.95],m:6,air:.4},slab:{h:[.6,.03,.14],m:5,air:.3},
   crate:{h:[.42,.42,.42],m:32,snap:7,into:[['side',.4,0,0],['side',-.4,0,0],['side',0,0,.4],['side',0,0,-.4],['side',0,.4,0]]},side:{h:[.38,.38,.03],m:5,air:.7},
   barrel:{h:[.3,.44,.3],m:26},log:{h:[1.1,.25,.25],m:95},
-  post:{h:[.09,1.35,.09],m:24,fixed:1,snap:1.5},wall:{h:[1.05,.14,.035],m:9,fixed:1,snap:1,air:.5},roof:{h:[1.75,.06,1.25],m:42,fixed:1,snap:1,air:1.2},
+  post:{h:[.09,1.35,.09],m:24,fixed:1,snap:1.5},wall:{h:[1.05,.14,.035],m:9,fixed:1,snap:1,air:.5},roof:{h:[1.75,.06,1.25],m:42,fixed:1,snap:1,air:1.2,into:[-1.45,-.87,-.29,.29,.87,1.45].map(x=>['rafter',x,0,0])},rafter:{h:[.27,.04,1.2],m:7,air:.8},
   palm:{h:[.2,3.4,.2],m:1e6,rigid:1,r:.24},rock:{h:[.9,.6,.9],m:1e6,rigid:1,r:.95}};
 export const CELL=48;
 // What stands in one square of beach: always the same for the same square.
@@ -88,5 +88,5 @@ export class Things{
         else if(was&&sp>0){b.v.fill(0);b.w.fill(0);b.still=true}}}}
   // a hut falls once two of its posts are gone
   loosen(group,car,speed){const g=this.list.filter(b=>b.group===group),up=g.filter(b=>b.kind==='post'&&b.fixed).length;
-    if(up<3)for(const b of g)if(b.fixed){this.wake(b);b.v=[car.v[0]*.12+(W.hash(b.p[0]*50,1)-.5)*2,W.hash(b.p[2]*50,2),car.v[2]*.12+(W.hash(b.p[0]*50,3)-.5)*2];b.w=[(W.hash(b.p[1]*50,4)-.5)*3,0,(W.hash(b.p[1]*50,5)-.5)*3]}}
+    if(up<3)for(const b of g)if(b.fixed){if(b.kind==='roof'){this.smash(b,car,2);continue}this.wake(b);b.v=[car.v[0]*.12+(W.hash(b.p[0]*50,1)-.5)*2,W.hash(b.p[2]*50,2),car.v[2]*.12+(W.hash(b.p[0]*50,3)-.5)*2];b.w=[(W.hash(b.p[1]*50,4)-.5)*3,0,(W.hash(b.p[1]*50,5)-.5)*3]}}
 }
