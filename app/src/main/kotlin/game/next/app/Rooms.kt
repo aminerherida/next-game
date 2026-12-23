@@ -257,7 +257,9 @@ internal fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(lo
     BackHandler { if (words) words = false else if (school.isNotEmpty()) school = emptyList() else if (stars > 0) leave() else asking = !asking }
     if (school.isNotEmpty()) { School(school, { g.learned(it) }) { school = emptyList() }; return }
     val place = scenes[v.round % 3]; SkyBars(place)
-    Box(Modifier.fillMaxSize()) {
+    // While somebody writes, the board behind stands still: the keyboard gets all the strength of a small phone.
+    val still = LocalCalm.current || words
+    Box(Modifier.fillMaxSize()) { CompositionLocalProvider(LocalCalm provides still) {
         Scene(place)
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(14.dp, 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
@@ -284,7 +286,7 @@ internal fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(lo
                 IconKey(Glyph.RESET, Mint, tr("Start over"), { trail = emptyList(); link.restart() }, on = !v.solved && (v.linked || me == 1), size = 58.dp)
                 IconKey(Glyph.HELP, Violet, tr("How to play"), { if (lessons(l).isEmpty()) tell(tr(ruleOf(l, true))) else school = lessons(l) }, on = !v.solved, size = 58.dp)
             }
-        }
+        } }
         // Over the heroes and never over the board: the host may go on alone while the friend comes back.
         if (!v.linked && !v.solved) Box(Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(18.dp, 80.dp)) { Panel(c = Sun) {
             Small(if (v.problem == Problem.LEFT) tr("{0} left the game.", friend) else tr("The line with {0} is cut. I keep trying, and nothing is lost.", friend), Ink, Modifier.fillMaxWidth(), 17, true, TextAlign.Center)

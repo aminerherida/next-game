@@ -25,7 +25,10 @@ tapon() { look $1; local at=$(where "$1" "$2"); if [ -n "$at" ]; then adb -s $1 
 # Types like a person: the keyboard is there first, and the words are read on the page before they are sent.
 type_in() { # phone, field, words, picture
   tapon $1 "$2"; local t; for t in $(seq 1 20); do adb -s $1 shell dumpsys input_method | grep -q "mInputShown=true" && break; sleep 1; done; [ $t = 20 ] && echo "$1 no keyboard" >> out/ui.log; sleep 2
-  adb -s $1 shell input text $3; for t in 1 2 3 4 5 6; do look $1; grep -q "text=\"$3\"" ui-$1.xml && break; sleep 1; done; shot $1 "$4"; grep -q "text=\"$3\"" ui-$1.xml || bad "typed $3 on $1, the page shows: $(grep -oE '<node [^>]*EditText[^>]*>' ui-$1.xml | grep -o ' text="[^"]*"' | tr '\n' ' ')"; }
+  # One letter after the other, as a finger does; a burst of letters is thrown away by Android itself when the emulator is slow.
+  adb -s $1 shell "for l in $(echo $3 | sed 's/./& /g'); do input text \$l; sleep 0.5; done"; for t in 1 2 3 4 5 6; do look $1; grep -q "text=\"$3\"" ui-$1.xml && break; sleep 1; done; shot $1 "$4"; grep -q "text=\"$3\"" ui-$1.xml || bad "typed $3 on $1, the page shows: $(grep -oE '<node [^>]*EditText[^>]*>' ui-$1.xml | grep -o ' text="[^"]*"' | tr '\n' ' ')"; }
+# Writes down what Android did with our letters, and how fast the page is drawn.
+judge() { { echo "== $2"; adb -s $1 logcat -d | grep -iE "InputDispatcher|stale|ImeInputEvent|input event|ViewRootImpl|Choreographer|InputMethodManager|dropp" | tail -40 | cut -c1-260; adb -s $1 shell dumpsys gfxinfo $P | grep -E "Total frames|Janky frames:|50th|90th"; } >> out/judge.txt; }
 # What a phone believes now: round, level, on or off, hints, board.
 room() { adb -s $1 logcat -d -s NEXT:I | grep -o "ROOM .*" | tail -1 | tr -d '\r' | cut -d' ' -f3-; }
 wait_for() { for i in $(seq 1 $(($1*2))); do sleep .5; eval "$2" && return 0; done; return 1; }
@@ -64,15 +67,22 @@ L=$(room $A | cut -d' ' -f2); N=$(python3 -c "print([x for x in open('app/src/ma
 # Nobody can move the friend's hero: the first step is tried on the wrong phone.
 S0=$(room $A); look $A; look $B; python3 steps.py $L > steps.txt; read -r who x0 y0 x1 y1 < steps.txt; adb -s ${D[$((1-who))]} shell input swipe $x0 $y0 $x1 $y1 250; sleep 2; shot ${D[$((1-who))]} 88-two-not-yours
 [ "$S0" = "$(room $A)" ] && [ "$S0" = "$(room $B)" ] && say "THE OTHER HERO DOES NOT MOVE" || bad "a phone moved the friend's hero"
-H=$((N/2)); play $L 1 $H; shot $A 88-two-half-host; shot $B 88-two-half-guest
+if [ $W = quick ]; then
+  # Only the written words: once in a burst, to see what Android does with it, then like a finger.
+  adb -s $B shell dumpsys gfxinfo $P reset >/dev/null; sleep 4; judge $B "board alone"; tapon $B "Dire un mot"; sleep 3; tapon $B "Écris un message"; sleep 8; adb -s $B shell dumpsys gfxinfo $P reset >/dev/null; adb -s $B logcat -c
+  date +%T.%N; adb -s $B shell "time input text Bonjour" 2>&1 | tee -a out/two.log; sleep 8; look $B; say "BURST Bonjour: $(grep -oE '<node [^>]*EditText[^>]*>' ui-$B.xml | grep -o ' text="[^"]*"')"; shot $B 88-burst; judge $B burst
+  for k in 1 2 3 4 5 6 7 8; do adb -s $B shell input keyevent 67; done; H=0
+else H=$((N/2)); fi
+[ $H = 0 ] || play $L 1 $H; shot $A 88-two-half-host; shot $B 88-two-half-guest
 [ "$(room $A)" = "$(room $B)" ] && say "SAME BOARD at half: $(room $A)" || bad "half $(room $A) / $(room $B)"
 tapon $B "Dire un mot"; sleep 2; shot $B 88-two-words; tapon $B "Attends !"; sleep 1; shot $A 88-two-heard; sleep 5
 # Real written words, both ways: typed on one phone, read on the other.
 heard() { adb -s $1 logcat -d -s NEXT:I | grep -q "HEARD $2"; }
 for w in "$B $A Coucou" "$A $B Pousse"; do set -- $w; tapon $1 "Dire un mot"; sleep 2; type_in $1 "Écris un message" $3 88-two-typing-$1; tapon $1 Envoyer; wait_for 10 "heard $2 $3" && say "WRITTEN AND READ: $3" || bad "$3 was not read"; shot $2 88-two-read-$2
-  adb -s $1 shell input keyevent 4; sleep 2; shot $1 88-two-chat-$1
+  adb -s $1 shell input keyevent 4; sleep 2; shot $1 88-two-chat-$1; [ $W = quick ] && judge $1 "letter by letter"
   # Back to the board: the keyboard, then the sheet. One step too many asks whether to leave: then we stay.
   for t in 1 2 3 4 5; do look $1; if grep -q "Quitter la partie" ui-$1.xml; then tapon $1 "Continuer à jouer"; sleep 2; elif grep -q "Écris un message\|Messages écrits" ui-$1.xml; then adb -s $1 shell input keyevent 4; sleep 2; else break; fi; done; done; sleep 5
+[ $W = quick ] && { adb -s $B emu kill; [ $F = 0 ] && say "WORDS: ALL GOOD"; exit $F; }
 # The friend loses the network, then finds it again.
 K=$(room $A | cut -d' ' -f4-); adb -s $B shell cmd connectivity airplane-mode enable; wait_for 25 '[ "$(room $B | cut -d" " -f3)" = off ]' && say "CUT SEEN by the friend" || bad "the friend did not see the cut"; wait_for 25 '[ "$(room $A | cut -d" " -f3)" = off ]' && say "CUT SEEN by the host" || bad "the host did not see the cut"
 shot $B 89-two-cut-guest; shot $A 89-two-cut-host
