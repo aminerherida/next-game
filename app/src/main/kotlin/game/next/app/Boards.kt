@@ -246,10 +246,11 @@ private fun DrawScope.mark(who: Int, c: Color, o: Offset, r: Float) {
     val go: (Int) -> Unit = { d -> lean = Offset(DX[d].toFloat(), DY[d].toFloat()); p.onMove(Move(d)) }
     val goNow by rememberUpdatedState(go)
     val swipe = if (!p.live) Modifier else Modifier.pointerInput(l.id) {
-        var acc = Offset.Zero; var used = false
-        detectDragGestures({ acc = Offset.Zero; used = false }) { c, d ->
-            c.consume(); acc += d
-            if (!used && acc.getDistance() > 36.dp.toPx()) { used = true; goNow(axis(acc)) }
+        // One tilt for each finger that comes down. A flick so quick that only its two ends are seen counts as well.
+        awaitEachGesture { val f = awaitFirstDown(); var used = false
+            while (true) { val c = awaitPointerEvent().changes.firstOrNull { it.id == f.id } ?: break; val d = c.position - f.position
+                if (!used && d.getDistance() > 40.dp.toPx()) { used = true; goNow(axis(d)) }
+                c.consume(); if (!c.pressed) break }
         }
     }
     Column(m, horizontalAlignment = Alignment.CenterHorizontally) {
