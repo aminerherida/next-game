@@ -161,6 +161,8 @@ private fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(loo
     LaunchedEffect(s.getOrNull(2 - me)) { if (!v.solved) feel.play("move", 1.15f, .35f) }
     val first = remember { g.rooms.heard.second }
     LaunchedEffect(g.rooms.heard) { val (n, k) = g.rooms.heard; if (k > first && n in Words8.indices) { hears = tr(Words8[n]); feel.play("pad${3 + n % 5}"); delay(3500); hears = null } }
+    // The test on two emulators reads here what each phone believes.
+    if (BuildConfig.DEBUG) LaunchedEffect(v) { android.util.Log.i("NEXT", "ROOM $me ${v.round} ${l.id} ${if (v.linked) "on" else "off"} ${v.hints} ${s.joinToString(",")}") }
     LaunchedEffect(v.linked) { if (!v.linked && v.problem == null) feel.play("no") }
     fun move(m: Move): Boolean {
         if (m.a != me - 1) { tell(tr("That one is {0}'s hero. You move the other one.", friend)); return false }

@@ -1,0 +1,63 @@
+#!/bin/bash
+# Two emulators, two separate games: one invites, the other joins, and they solve levels together with real fingers.
+P=game.next.app; O=out/shots; mkdir -p $O; A=emulator-5554; B=emulator-5556; F=0
+say() { echo "$*" | tee -a out/two.log; }; bad() { say "WRONG: $*"; F=1; }
+export PATH=$PATH:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin
+echo no | avdmanager create avd -f -n two -k "system-images;android-35;google_apis;x86_64" --device pixel_6 >/dev/null
+nohup emulator -avd two -port 5556 -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none >/dev/null 2>&1 &
+timeout 300 adb -s $B wait-for-device; for i in $(seq 1 90); do [ "$(adb -s $B shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
+for d in $A $B; do adb -s $d install -r debug.apk >/dev/null || bad "install $d"; adb -s $d shell settings put global hide_error_dialogs 1; adb -s $d logcat -G 8M; adb -s $d logcat -c; done
+shot() { adb -s $1 exec-out screencap -p > $O/$2.png; }
+start() { local d=$1; shift; adb -s $d shell am force-stop $P; adb -s $d shell "am start -W -n $P/.MainActivity $*" >/dev/null; }
+look() { for t in 1 2 3 4 5; do adb -s $1 shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" >/dev/null 2>&1; adb -s $1 exec-out cat /sdcard/ui.xml > ui-$1.xml 2>/dev/null; grep -q "<node" ui-$1.xml && return; sleep 1; done; }
+tapon() { look $1; local at=$(python3 - "$1" "$2" <<'PY'
+import re,sys
+t=open(f'ui-{sys.argv[1]}.xml',encoding='utf8',errors='ignore').read()
+for n in re.findall(r'<node [^>]*>',t):
+    if f'text="{sys.argv[2]}"' in n or f'content-desc="{sys.argv[2]}"' in n:
+        a=list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]*)"',n)[1]))); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
+PY
+); if [ -n "$at" ]; then adb -s $1 shell input tap $at; else bad "$1 has no button $2"; fi; }
+# What a phone believes now: round, level, on or off, hints, board.
+room() { adb -s $1 logcat -d -s NEXT:I | grep -o "ROOM .*" | tail -1 | tr -d '\r' | cut -d' ' -f3-; }
+wait_for() { for i in $(seq 1 $1); do sleep 1; eval "$2" && return 0; done; return 1; }
+start $A "--es lang fr --es theme clay --es name Mina --es route room/host/-"; sleep 6; shot $A 85-two-invite
+adb -s $A forward tcp:47620 tcp:47620
+start $B "--es lang fr --es theme candy --es name Sam --es route room/join/-"; sleep 6; shot $B 85-two-join
+start $B "--es lang fr --es theme candy --es name Sam --es route room/join/10.0.2.2:47620"; sleep 7; shot $B 86-two-in; shot $A 86-two-friend-here
+tapon $A "On joue"; sleep 5; shot $A 87-two-host-level; shot $B 87-two-guest-level
+[ "$(room $A)" = "$(room $B)" ] && [ -n "$(room $A)" ] && say "SAME BOARD at the start: $(room $A)" || bad "start $(room $A) / $(room $B)"
+cat > steps.py <<'PY'
+import re,sys
+A='app/src/main/assets/multi.txt'; lid=sys.argv[1]; l=[x.rstrip('\n').split('|') for x in open(A,encoding='utf8') if x.startswith(lid+'|')][0]; w=int(l[4]); G=list(map(int,l[6].split(','))); at=list(map(int,l[7].split(',')))[:2]
+def box(d):
+    t=open(f'ui-{d}.xml',encoding='utf8',errors='ignore').read(); n=[n for n in re.findall(r'<node [^>]*>',t) if 'Tire Huh ou Aha' in n or 'Drag Huh or Aha' in n or 'Huh' in n and 'Aha' in n and 'Plateau' in n][0]; return list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]*)"',n)[1])))
+bx=[box('emulator-5554'),box('emulator-5556')]
+for q in l[8].split(','):
+    who,d=map(int,q.split(':')); n=at[who]+(-w,1,w,-1)[d]; b=bx[who]; c=(b[2]-b[0])/w; P=lambda i:(int(b[0]+(i%w+.5)*c),int(b[1]+(i//w+.5)*c)); print(who,*P(at[who]),*P(n)); at[who]=next((c for c in range(len(G)) if G[c]==9 and c!=n),n) if G[n]==9 else n
+PY
+D=($A $B)
+play() { # level, first step, last step
+  look $A; look $B; python3 steps.py $1 > steps.txt || bad "no board on the screen"; sed -n "$2,$3p" steps.txt > now.txt
+  while read -r who x0 y0 x1 y1; do adb -s ${D[$who]} shell input swipe $x0 $y0 $x1 $y1 250 </dev/null; sleep .35; done < now.txt; sleep 1; }
+L=$(room $A | cut -d' ' -f2); N=$(python3 -c "print([x for x in open('app/src/main/assets/multi.txt',encoding='utf8') if x.startswith('$L|')][0].split('|')[8].count(':'))"); say "LEVEL $L, $N steps"
+# Nobody can move the friend's hero: the first step is tried on the wrong phone.
+S0=$(room $A); look $A; look $B; python3 steps.py $L > steps.txt; read -r who x0 y0 x1 y1 < steps.txt; adb -s ${D[$((1-who))]} shell input swipe $x0 $y0 $x1 $y1 250; sleep 2; shot ${D[$((1-who))]} 88-two-not-yours
+[ "$S0" = "$(room $A)" ] && [ "$S0" = "$(room $B)" ] && say "THE OTHER HERO DOES NOT MOVE" || bad "a phone moved the friend's hero"
+H=$((N/2)); play $L 1 $H; shot $A 88-two-half-host; shot $B 88-two-half-guest
+[ "$(room $A)" = "$(room $B)" ] && say "SAME BOARD at half: $(room $A)" || bad "half $(room $A) / $(room $B)"
+tapon $B "Dire un mot"; sleep 2; shot $B 88-two-words; tapon $B "Attends !"; sleep 1; shot $A 88-two-heard; sleep 5
+# The friend loses the network, then finds it again.
+K=$(room $A | cut -d' ' -f4-); adb -s $B shell cmd connectivity airplane-mode enable; wait_for 25 '[ "$(room $B | cut -d" " -f3)" = off ]' && say "CUT SEEN by the friend" || bad "the friend did not see the cut"; wait_for 15 '[ "$(room $A | cut -d" " -f3)" = off ]' && say "CUT SEEN by the host" || bad "the host did not see the cut"
+shot $B 89-two-cut-guest; shot $A 89-two-cut-host
+adb -s $B shell cmd connectivity airplane-mode disable; wait_for 60 '[ "$(room $B | cut -d" " -f3)" = on ]' && say "BACK" || bad "never came back"; sleep 2
+[ "$(room $A)" = "$(room $B)" ] && [ "$(room $A | cut -d' ' -f4-)" = "$K" ] && say "SAME BOARD after the cut" || bad "after the cut $(room $A) / $(room $B)"
+play $L $((H+1)) $N; shot $A 89-two-fireworks-host; shot $B 89-two-fireworks-guest; sleep 6; shot $A 89-two-won-host; shot $B 89-two-won-guest
+for d in $A $B; do look $d; grep -q "Suivant ?!" ui-$d.xml && say "WON on $d" || bad "not won on $d"; done
+# Both press next together: one new level, the same for both.
+tapon $B "Suivant ?!" & tapon $A "Suivant ?!"; wait %2 2>/dev/null; sleep 5; shot $A 89-two-next-host; shot $B 89-two-next-guest
+[ "$(room $A)" = "$(room $B)" ] && [ "$(room $A | cut -d' ' -f1)" = 1 ] && say "SAME NEW LEVEL: $(room $A)" || bad "next $(room $A) / $(room $B)"
+adb -s $A shell input keyevent 4; sleep 2; shot $A 89-two-leave; tapon $A Quitter; sleep 3; shot $B 89-two-left; shot $A 89-two-host-back
+for d in $A $B; do adb -s $d logcat -d -b crash >> out/crash.log; adb -s $d logcat -d | grep -E "FATAL|ANR in $P" >> out/crash.log; adb -s $d logcat -d | grep -o "CUT .*" | sort -u >> out/cut.log; done
+grep -qE "FATAL|ANR in" out/crash.log && bad "crash"
+adb -s $B emu kill; [ $F = 0 ] && say "TWO PHONES: ALL GOOD"; exit $F

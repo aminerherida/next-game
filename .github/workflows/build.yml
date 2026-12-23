@@ -58,8 +58,25 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "out-${{ matrix.part }}", path: out }
+  two:
+    needs: make
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apks }
+      - name: Open the emulator's door
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 35, arch: x86_64, target: google_apis, profile: pixel_6, disable-animations: false, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none", script: bash scripts/two.sh }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: out-two, path: out }
   publish:
-    needs: [make, play]
+    needs: [make, play, two]
     if: always() && !cancelled()
     runs-on: ubuntu-latest
     steps:
@@ -70,7 +87,7 @@ jobs:
       - run: |
           mkdir -p out/shots; for d in got/out-*; do cp $d/shots/* out/shots/ 2>/dev/null || true; for f in $d/*; do [ -f $f ] && cat $f >> out/$(basename $f); done; done; ls out | head -40; ls out/shots | wc -l
       - name: Publish the test app
-        if: needs.make.result == 'success' && needs.play.result == 'success'
+        if: needs.make.result == 'success' && needs.play.result == 'success' && needs.two.result == 'success'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           cp got/apks/next-test.apk .

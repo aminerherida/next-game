@@ -153,21 +153,22 @@ class MainActivity : ComponentActivity() {
         val lang = if (BuildConfig.DEBUG) intent.getStringExtra("lang") else null
         val theme = if (BuildConfig.DEBUG) intent.getStringExtra("theme") else null
         val teach = test == null || intent.getBooleanExtra("teach", false)
-        setContent { App(test, auto, lang, theme, teach) }
+        val name = if (BuildConfig.DEBUG) intent.getStringExtra("name") else null
+        setContent { App(test, auto, lang, theme, teach, name) }
     }
 }
 
-@Composable fun App(test: String?, auto: Boolean, lang: String?, theme: String?, teach: Boolean) {
+@Composable fun App(test: String?, auto: Boolean, lang: String?, theme: String?, teach: Boolean, name: String?) {
     val g: Game = viewModel(); g.teach = teach; val save by g.save.collectAsState(); val context = LocalContext.current
     g.feel.haptic = LocalHapticFeedback.current
     // The music stops the moment one leaves the game or locks the phone.
     val awake by LocalLifecycleOwner.current.lifecycle.currentStateAsState(); LaunchedEffect(awake, save.ready) { val on = save.ready && awake.isAtLeast(Lifecycle.State.RESUMED); g.feel.music.here = on; if (!on) g.feel.voice.hush() }
     val still = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
-    LaunchedEffect(lang) { if (lang != null) g.speak(lang); if (theme != null) g.wear(theme) }
+    LaunchedEffect(lang) { if (lang != null) g.speak(lang); if (theme != null) g.wear(theme); if (name != null) g.meet(name) }
     LaunchedEffect(save.ready) { if (save.ready) withContext(Dispatchers.IO) { Art.warm(Art.theme) } }
     // A language or a theme asked by a test is waited for once; after that the player may change it.
     var set by remember { mutableStateOf(false) }
-    if (!set && (!save.ready || (theme != null && save.theme != theme) || (lang != null && save.lang != lang))) return
+    if (!set && (!save.ready || (theme != null && save.theme != theme) || (lang != null && save.lang != lang) || (name != null && save.name != name))) return
     SideEffect { set = true }
     CompositionLocalProvider(LocalFeel provides g.feel, LocalCalm provides (save.calm || still)) {
         val nav = rememberNavController(); val start = remember { test ?: if (save.lang.isEmpty()) "language" else if (save.theme.isEmpty()) "style" else if (save.met) "home" else "hello" }
