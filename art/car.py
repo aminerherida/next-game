@@ -2,7 +2,7 @@
 from forge import *;import fetch,collections
 s=clear();bpy.ops.import_scene.gltf(filepath=fetch.car('ranger-4x4'))
 DROP={'Caliper_Grey','Caliper_Red','Pad','Spring','Damper','Pedal','Speaker','Screens','Screen_Edge','Belt','Belt_Red','Disc_Hat','Bolt','Stripe_Decal','Beacon_Amber'}
-EASE={'Gap':.35,'Plastic':.4,'Seal':.4,'Frit':.5,'Chrome':.45,'Trim':.5,'Skin':.25,'Headliner':.3,'Seat_Tan':.45,'Seat_Insert_Tan':.35,'Lamp_Chrome':.5,'LED':.5,'Tube_Black':.6,'Exhaust':.3,'Chassis':.5,'Under':.4,'Tyre_Block':.8,'Tyre':.6,'Sidewall':.6}
+EASE={'Plastic':.4,'Seal':.4,'Frit':.5,'Chrome':.45,'Trim':.5,'Skin':.2,'Headliner':.3,'Seat_Tan':.45,'Seat_Insert_Tan':.35,'Lamp_Chrome':.5,'LED':.5,'Tube_Black':.6,'Exhaust':.3,'Chassis':.5,'Under':.4,'Tyre_Block':.8,'Tyre':.6,'Sidewall':.6}
 for m in bpy.data.materials:
     b=m.node_tree and m.node_tree.nodes.get('Principled BSDF')
     if not b:continue

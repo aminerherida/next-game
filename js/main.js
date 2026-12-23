@@ -8,10 +8,12 @@ const sun=new THREE.DirectionalLight('#ffe7c4',3.5);sun.castShadow=true;sun.shad
 const car=new Car(),things=new Things(),model=carModel(art.car),bits=new Bits(scene,900),sound=new Sound();scene.add(model.root);
 // every kind of object is drawn in one go
 const mat=skin(),pool={},S=art.props,M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),ONE=new THREE.Vector3(1,1,1),E=new THREE.Euler();
-for(const k in KIND){const m=new THREE.InstancedMesh(S[k],mat,k==='wall'?420:140);m.count=0;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;scene.add(m);pool[k]={m,l:[]}}
-const show=b=>{const P=pool[b.kind];if(b.slot===undefined)return;Q.set(...b.q);if(b.sway>.01){E.set(0,0,Math.sin(view.t.value*9)*b.sway*.07);Q.multiply(new THREE.Quaternion().setFromEuler(E))}M.compose(V.set(...b.p),Q,ONE);P.m.setMatrixAt(b.slot,M);P.m.instanceMatrix.needsUpdate=true};
-function events(){for(const e of things.events){const b=e.thing;if(e.type==='new'){const P=pool[b.kind];if(P.l.length>=P.m.instanceMatrix.count)continue;b.slot=P.l.length;P.l.push(b);P.m.count=P.l.length;show(b)}
-    else if(e.type==='gone'){if(b.slot===undefined)continue;const P=pool[b.kind],z=P.l.pop();if(z!==b){z.slot=b.slot;P.l[b.slot]=z;show(z)}b.slot=undefined;P.m.count=P.l.length}
+for(const k in KIND){const m=new THREE.InstancedMesh(S[k],mat,k==='wall'?420:140);m.count=0;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;scene.add(m);pool[k]={m,l:[],all:new Float32Array(m.instanceMatrix.array.length),far:k==='palm'||k==='roof'?6:2.5}}
+// only what can be seen, or what throws a shadow nearby, is drawn
+const fr=new THREE.Frustum(),ball=new THREE.Sphere();function pick(){cam.updateMatrixWorld();fr.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));for(const k in pool){const P=pool[k],A=P.all,B=P.m.instanceMatrix.array;let n=0;for(let i=0;i<P.l.length;i++){const o=i*16,x=A[o+12],y=A[o+13],z=A[o+14];ball.center.set(x,y,z);ball.radius=P.far;const dx=x-car.p[0],dz=z-car.p[2];if(dx*dx+dz*dz<900||fr.intersectsSphere(ball)){for(let q=0;q<16;q++)B[n*16+q]=A[o+q];n++}}P.m.count=n;P.m.visible=n>0;if(n){P.m.instanceMatrix.clearUpdateRanges();P.m.instanceMatrix.addUpdateRange(0,n*16);P.m.instanceMatrix.needsUpdate=true}}}
+const show=b=>{const P=pool[b.kind];if(b.slot===undefined)return;Q.set(...b.q);if(b.sway>.01){E.set(0,0,Math.sin(view.t.value*9)*b.sway*.07);Q.multiply(new THREE.Quaternion().setFromEuler(E))}M.compose(V.set(...b.p),Q,ONE);M.toArray(P.all,b.slot*16)};
+function events(){for(const e of things.events){const b=e.thing;if(e.type==='new'){const P=pool[b.kind];if(P.l.length>=P.m.instanceMatrix.count)continue;b.slot=P.l.length;P.l.push(b);show(b)}
+    else if(e.type==='gone'){if(b.slot===undefined)continue;const P=pool[b.kind],z=P.l.pop();if(z!==b){z.slot=b.slot;P.l[b.slot]=z;show(z)}b.slot=undefined}
     else if(e.type==='break'){burst(bits,e.p,e.speed,e.kind!=='parasol'&&e.kind!=='bed');sound.knock(e.speed*1.3,true);shake=Math.min(1,shake+e.speed*.012);buzz(20)}
     else if(e.type==='thud'){sound.knock(e.speed,KIND[e.kind].m<100);if(e.speed>4){shake=Math.min(1,shake+e.speed*.03);buzz(Math.min(60,e.speed*5))}}}things.events.length=0}
 const buzz=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch{}};
@@ -65,7 +67,7 @@ function advance(dt){left=Math.min(left+dt,.07);const v=[...car.v];while(left>=D
   sound.update(car,car.gear>0?input.gas:input.brake,time);
   $('kmh').textContent=Math.round(Math.abs(car.speed)*3.6);$('gear').textContent=car.gear<0?'R':car.gear;if(told>0&&(told-=dt)<=0)$('tell').classList.remove('on');
   flipped=car.out(0,1,0)[1]<.35?flipped+dt:0;if(flipped>1.5){rescue();flipped=0}
-  if(!game.blind)renderer.render(scene,cam)}
+  if(!game.blind){pick();if(frame%15===1){view.lush=quality;view.thin(car.p[0],car.p[2])}renderer.render(scene,cam)}}
 // sharpness follows what the phone can do
 let ratio=Math.min(devicePixelRatio||1,2),quality=1,slow=0,seen=0,sum=0;
 const size=()=>{renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',()=>{size();fresh=true});size();
@@ -75,4 +77,4 @@ const x0=30;car.put(x0,W.shore(x0)+14,Math.PI/2);yaw=Math.PI/2;for(let i=0;i<20;
 const all=view.around(car.p[0],car.p[2],8);let first=all;(function fill(){const n=view.around(car.p[0],car.p[2],6);$('bar').style.width=55+(1-n/first)*45+'%';if(n>0&&!window.__fast)setTimeout(fill,0);else{while(window.__fast&&view.around(car.p[0],car.p[2],20)>0);$('go').disabled=false;$('go').textContent='Jouer';$('load').hidden=true;requestAnimationFrame(loop)}})();
 $('go').onclick=()=>{playing=true;$('start').hidden=true;$('hud').hidden=false;$('high').hidden=true;sound.start();if(matchMedia('(pointer:coarse)').matches){try{document.documentElement.requestFullscreen?.()?.then(()=>screen.orientation?.lock?.('landscape').catch(()=>{})).catch(()=>{})}catch{}}};
 // for tests: play some seconds with given controls, without waiting for the screen
-const game=window.game={blind:false,THREE,W,view,shoot(p,l,f=45){cam.position.set(...p);cam.up.set(0,1,0);cam.lookAt(...l);cam.fov=f;cam.updateProjectionMatrix();view.dome.position.copy(cam.position);renderer.render(scene,cam)},car,things,model,renderer,scene,cam,input,fps:0,set:(a,b)=>{vi=a;hi=b??hi;fresh=true;$('high').hidden=a===0||a===3},fast:()=>window.__fast,info:()=>renderer.info.render,run(s,o={}){for(let t=0;t<s;t+=1/30){Object.assign(input,{steer:0,gas:0,brake:0,hand:false},typeof o==='function'?o(t):o);advance(1/30)}return{kmh:car.speed*3.6,p:car.p.map(v=>+v.toFixed(1)),broken:things.broken}},level:()=>[ratio,quality]};
+const game=window.game={blind:false,THREE,W,view,shoot(p,l,f=45){cam.position.set(...p);cam.up.set(0,1,0);cam.lookAt(...l);cam.fov=f;cam.updateProjectionMatrix();view.dome.position.copy(cam.position);pick();view.thin(car.p[0],car.p[2]);renderer.render(scene,cam)},car,things,model,renderer,scene,cam,input,fps:0,set:(a,b)=>{vi=a;hi=b??hi;fresh=true;$('high').hidden=a===0||a===3},fast:()=>window.__fast,info:()=>renderer.info.render,run(s,o={}){for(let t=0;t<s;t+=1/30){Object.assign(input,{steer:0,gas:0,brake:0,hand:false},typeof o==='function'?o(t):o);advance(1/30)}return{kmh:car.speed*3.6,p:car.p.map(v=>+v.toFixed(1)),broken:things.broken}},level:()=>[ratio,quality]};

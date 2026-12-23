@@ -30,8 +30,8 @@ for i in range(4):
     if i<3:q=np.clip(1.02-rr*1.25,0,1)**.8*np.clip(z*1.7-.2,0,1);q=G(q,1.5)
     else:
         q=np.zeros((n,n),'f4');
-        for _ in range(420):
-            e=rng.normal(0,.3,2);cx,cy=(e*.5+.5)*n;ra=max(.7,rng.exponential(1.7));Y,X=np.ogrid[:n,:n];q=np.maximum(q,np.clip(ra+.6-np.hypot(X-cx,Y-cy),0,1)*np.clip(1.1-np.hypot(*e)*1.1,0,1))
+        for _ in range(1100):
+            e=rng.normal(0,.3,2);cx,cy=(e*.5+.5)*n;ra=max(.45,rng.exponential(.75));Y,X=np.ogrid[:n,:n];q=np.maximum(q,np.clip(ra+.6-np.hypot(X-cx,Y-cy),0,1)*np.clip(1.1-np.hypot(*e)*1.1,0,1))
         q=np.maximum(q,np.clip(.75-rr*1.5,0,1)*np.clip(z*1.5-.3,0,1)*.7)
     edge=np.clip(1-np.maximum(abs(xx),abs(yy))**6*1.02,0,1);q=np.clip(q*edge,0,1);lit=np.clip(.62+(np.roll(G(q,6),6,0)-np.roll(G(q,6),-6,0))*-1.7-(yy*.16),0,1);oy,ox=(i//2)*256,(i%2)*256;A[oy:oy+256,ox:ox+256]=np.dstack([q,lit,q])
 save(A,'puffs.webp',92)
@@ -40,12 +40,12 @@ g=noise(N,6,21,6,.22);kn=noise(N,3,22,3,.6);fib=np.sin((kn*9+g*2.2)*6.28)*.5+.5;
 # grass card: many dry blades drawn from the foot
 H=512;im=np.zeros((H,H,4),'f4');sh=np.zeros((H,H),'f4')
 from PIL import ImageDraw
-big=Image.new('RGBA',(1024,1024),(168,136,84,0));dr=ImageDraw.Draw(big)
-for i in range(150):
-    x0=512+rng.normal(0,95);lean=rng.normal(0,.42)+(x0-512)/420;h=rng.uniform(.5,1)*930;w=rng.uniform(3.2,7);tone=rng.uniform(.62,1.12);warm=rng.uniform(-10,14);pts=[]
+big=Image.new('RGBA',(1024,1024),(214,184,128,0));dr=ImageDraw.Draw(big)
+for i in range(95):
+    x0=512+rng.normal(0,95);lean=rng.normal(0,.5)+(x0-512)/420;h=rng.uniform(.5,1)*930;w=rng.uniform(3.2,7);tone=rng.uniform(.8,1.12);warm=rng.uniform(-10,14);pts=[]
     for s in np.linspace(0,1,14):pts.append((x0+lean*h*(s*.55+s*s*.55),1015-h*s*(1-.16*abs(lean)*s)))
     for s in range(13):
-        u=s/13;q=tone*(.5+.62*u);ww=w*(1-u)**.7+.8;col=(int(min(255,(206+warm)*q)),int(min(255,(166+warm*.6)*q)),int(min(255,102*q)),255);dr.line([pts[s],pts[s+1]],fill=col,width=int(max(1,ww)))
+        u=s/13;q=tone*(.62+.42*u);ww=w*(1-u)**.7+.8;col=(int(min(255,(232+warm)*q)),int(min(255,(202+warm*.6)*q)),int(min(255,142*q)),255);dr.line([pts[s],pts[s+1]],fill=col,width=int(max(1,ww)))
 c=np.asarray(big.resize((H,H),Image.LANCZOS),'f4')/255;al=c[:,:,3:];Image.fromarray(np.uint8(np.dstack([c[:,:,:3],al])*255)).save('out/grass.webp',quality=90,method=6,exact=True);print('INFO grass.webp',os.path.getsize('out/grass.webp')//1024,'KB cover',round(float((al>.5).mean()),2))
 # real sky (upper half), kept with its brightness; tells where its sun is
 import imageio.v3 as iio

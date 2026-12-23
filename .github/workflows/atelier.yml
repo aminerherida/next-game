@@ -5,7 +5,7 @@ jobs:
   piece:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy: {fail-fast: false, matrix: {run: ["props.py"]}}
+    strategy: {fail-fast: false, matrix: {run: ["car.py","matter.py"]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
