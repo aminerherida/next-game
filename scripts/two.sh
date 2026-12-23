@@ -13,14 +13,19 @@ start() { local d=$1; shift; adb -s $d shell am force-stop $P; adb -s $d shell "
 look() { quiet $1; mkdir -p out/ui; for t in 1 2 3 4 5 6; do adb -s $1 shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" > ui-said.txt 2>&1; adb -s $1 exec-out cat /sdcard/ui.xml > ui-$1.xml 2>/dev/null; grep -q "<node" ui-$1.xml && grep -q "$P" ui-$1.xml && break; echo "$1 page not read: $(tr -d '\r\n' < ui-said.txt | cut -c1-200)" >> out/ui.log; sleep 1; done; PAGE=$((${PAGE:-0}+1)); cp ui-$1.xml out/ui/$PAGE-$1.xml; }
 # Waits until a page shows these words.
 page() { for t in $(seq 1 12); do look $1; grep -q "$2" ui-$1.xml && return; sleep 2; done; bad "$1 never showed: $2"; }
-tapon() { look $1; local at=$(python3 - "$1" "$2" <<'PY'
+where() { python3 - "$1" "$2" <<'PY'
 import re,sys
 t=open(f'ui-{sys.argv[1]}.xml',encoding='utf8',errors='ignore').read().replace('\u202f',' ').replace('\xa0',' ').replace('&#8239;',' ').replace('&#160;',' ')
 for n in re.findall(r'<node [^>]*>',t):
     if f'text="{sys.argv[2]}"' in n or f'content-desc="{sys.argv[2]}"' in n:
         a=list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]*)"',n)[1]))); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
 PY
-); if [ -n "$at" ]; then adb -s $1 shell input tap $at; else bad "$1 has no button $2"; fi; }
+}
+tapon() { look $1; local at=$(where "$1" "$2"); if [ -n "$at" ]; then adb -s $1 shell input tap $at; else bad "$1 has no button $2"; fi; }
+# Types like a person: the keyboard is there first, and the words are read on the page before they are sent.
+type_in() { # phone, field, words, picture
+  tapon $1 "$2"; local t; for t in $(seq 1 20); do adb -s $1 shell dumpsys input_method | grep -q "mInputShown=true" && break; sleep 1; done; [ $t = 20 ] && echo "$1 no keyboard" >> out/ui.log; sleep 2
+  adb -s $1 shell input text $3; for t in 1 2 3 4 5 6; do look $1; grep -q "text=\"$3\"" ui-$1.xml && break; sleep 1; done; shot $1 "$4"; grep -q "text=\"$3\"" ui-$1.xml || bad "typed $3 on $1, the page shows: $(grep -oE '<node [^>]*EditText[^>]*>' ui-$1.xml | grep -o ' text="[^"]*"' | tr '\n' ' ')"; }
 # What a phone believes now: round, level, on or off, hints, board.
 room() { adb -s $1 logcat -d -s NEXT:I | grep -o "ROOM .*" | tail -1 | tr -d '\r' | cut -d' ' -f3-; }
 wait_for() { for i in $(seq 1 $(($1*2))); do sleep .5; eval "$2" && return 0; done; return 1; }
@@ -64,8 +69,10 @@ H=$((N/2)); play $L 1 $H; shot $A 88-two-half-host; shot $B 88-two-half-guest
 tapon $B "Dire un mot"; sleep 2; shot $B 88-two-words; tapon $B "Attends !"; sleep 1; shot $A 88-two-heard; sleep 5
 # Real written words, both ways: typed on one phone, read on the other.
 heard() { adb -s $1 logcat -d -s NEXT:I | grep -q "HEARD $2"; }
-for w in "$B $A Coucou" "$A $B Pousse"; do set -- $w; tapon $1 "Dire un mot"; sleep 2; tapon $1 "Écris un message"; sleep 2; adb -s $1 shell input text $3; sleep 1; shot $1 88-two-typing-$1; tapon $1 Envoyer; wait_for 10 "heard $2 $3" && say "WRITTEN AND READ: $3" || bad "$3 was not read"; shot $2 88-two-read-$2
-  adb -s $1 shell input keyevent 4; sleep 1; shot $1 88-two-chat-$1; for t in 1 2; do look $1; grep -q "message" ui-$1.xml && { adb -s $1 shell input keyevent 4; sleep 1; }; done; done; sleep 5
+for w in "$B $A Coucou" "$A $B Pousse"; do set -- $w; tapon $1 "Dire un mot"; sleep 2; type_in $1 "Écris un message" $3 88-two-typing-$1; tapon $1 Envoyer; wait_for 10 "heard $2 $3" && say "WRITTEN AND READ: $3" || bad "$3 was not read"; shot $2 88-two-read-$2
+  adb -s $1 shell input keyevent 4; sleep 2; shot $1 88-two-chat-$1
+  # Back to the board: the keyboard, then the sheet. One step too many asks whether to leave: then we stay.
+  for t in 1 2 3 4 5; do look $1; if grep -q "Quitter la partie" ui-$1.xml; then tapon $1 "Continuer à jouer"; sleep 2; elif grep -q "Écris un message\|Messages écrits" ui-$1.xml; then adb -s $1 shell input keyevent 4; sleep 2; else break; fi; done; done; sleep 5
 # The friend loses the network, then finds it again.
 K=$(room $A | cut -d' ' -f4-); adb -s $B shell cmd connectivity airplane-mode enable; wait_for 25 '[ "$(room $B | cut -d" " -f3)" = off ]' && say "CUT SEEN by the friend" || bad "the friend did not see the cut"; wait_for 25 '[ "$(room $A | cut -d" " -f3)" = off ]' && say "CUT SEEN by the host" || bad "the host did not see the cut"
 shot $B 89-two-cut-guest; shot $A 89-two-cut-host
@@ -74,13 +81,12 @@ adb -s $B shell cmd connectivity airplane-mode disable; wait_for 60 '[ "$(room $
 play $L $((H+1)) $N; shot $A 89-two-fireworks-host; shot $B 89-two-fireworks-guest; sleep 6; shot $A 89-two-won-host; shot $B 89-two-won-guest
 for d in $A $B; do look $d; grep -q "Suivant" ui-$d.xml && say "WON on $d" || bad "not won on $d"; done
 # Both press next together: one new level, the same for both.
-tapon $B "Suivant ?!" & tapon $A "Suivant ?!"; wait %2 2>/dev/null; sleep 5; shot $A 89-two-next-host; shot $B 89-two-next-guest
+PB=$(where $B "Suivant ?!"); PA=$(where $A "Suivant ?!"); adb -s $B shell input tap $PB & adb -s $A shell input tap $PA; sleep 6; shot $A 89-two-next-host; shot $B 89-two-next-guest
 [ "$(room $A)" = "$(room $B)" ] && [ "$(room $A | cut -d' ' -f1)" = 1 ] && say "SAME NEW LEVEL: $(room $A)" || bad "next $(room $A) / $(room $B)"
 adb -s $A shell input keyevent 4; sleep 2; shot $A 89-two-leave; tapon $A Quitter; sleep 3; shot $B 89-two-left; shot $A 89-two-host-back
 if [ $W = far ]; then
   # Friends: a code, a yes, private messages, and an invitation that opens a game.
   noted() { adb -s $1 logcat -d -s NEXT:I | grep -q "NOTE theirs $2"; }
-  type_in() { tapon $1 "$2"; sleep 2; adb -s $1 shell input text $3; sleep 1; shot $1 "$4"; }
   for w in "$A clay Mina" "$B candy Sam"; do set -- $w; start $1 "--es lang fr --es theme $2 --es name $3 --es route friends $C"; page $1 "Avant de commencer"; shot $1 80-friends-rules-$3; adb -s $1 shell input swipe 540 1800 540 700 300; sleep 1; tapon $1 "D'accord"; page $1 "Pas encore d'amis"; shot $1 80-friends-empty-$3; done
   look $A; K=$(grep -oE 'text="[A-HJ-NP-Z2-9]{4} [A-HJ-NP-Z2-9]{4}"' ui-$A.xml | head -1 | tr -d ' "' | cut -c6-); say "FRIEND CODE $K"
   adb -s $B shell input swipe 540 1800 540 900 300; sleep 1; type_in $B "Code de ton ami" "$K" 81-friends-typing; adb -s $B shell input keyevent 66; page $B "demandé"; shot $B 81-friends-asked
@@ -90,5 +96,7 @@ if [ $W = far ]; then
   start $B "--es lang fr --es theme candy --es name Sam --es route friends $C"; page $B "Mina"; tapon $B Mina; page $B Coucou; tapon $B "Cet ami"; page $B Bloquer; shot $B 84-friendship; tapon $B Bloquer; page $B "ne pourra plus"; shot $B 84-block; tapon $B Oui; page $B "Pas encore d'amis"; start $A "--es lang fr --es theme clay --es name Mina --es route friends $C"; page $A "Pas encore d'amis" && say "BLOCKED: GONE ON BOTH PHONES"
 fi
 for d in $A $B; do adb -s $d logcat -d -b crash >> out/crash.log; adb -s $d logcat -d | grep -E "FATAL|ANR in $P" >> out/crash.log; adb -s $d logcat -d | grep -o "CUT .*" | sort -u >> out/cut.log; done
-grep -qE "FATAL|ANR in" out/crash.log && bad "crash"
+if grep -qE "FATAL|ANR in" out/crash.log; then bad "crash"
+  # Why it stopped answering: the reason, the load of the machine, and what the thread of the screen was doing.
+  for d in $A $B; do adb -s $d logcat -d | grep -A30 "ANR in $P" | cut -c1-240; timeout 20 adb -s $d root; sleep 3; timeout 30 adb -s $d shell "cat /data/anr/anr_*" | grep -A45 '^"main"' | head -140; done > out/anr.txt 2>&1; fi
 adb -s $B emu kill; [ $F = 0 ] && say "TWO PHONES: ALL GOOD"; exit $F

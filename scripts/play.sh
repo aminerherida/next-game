@@ -189,6 +189,10 @@ open "--es theme candy --es route trip/team/57" 5; shot 63-candy-ice; open "--es
 for r in language style hello home duo me settings journey; do open "--es lang es --es theme candy --es route $r" 5; shot 57-es-$r; done
 ;;
 6)
+# The optimised build is the one people install. Its very first start comes before anything else has touched the device.
+adb uninstall $P; adb install next-test.apk; open "" 8; shot 30-release-language; tapon English; sleep 4; tapon "This one!"; sleep 4; shot 30-release-hello; tapon "Say hello"; sleep 3; shot 31-release-learn
+grep -E "NOT FOUND (English|This one|Say hello)" out/taps.log && { echo "THE FIRST START WAS NOT SEEN"; exit 1; }
+adb uninstall $P; adb install debug.apk
 # Change the language by hand in the settings, then restart: it must be remembered.
 open "--es lang en --es route settings" 5; tapon Français; sleep 6; shot 53-settings-tapped
 open "--es route settings" 5; shot 54-settings-restarted
@@ -199,10 +203,8 @@ for k in twins tilt slide flow prism echo vault balance spot pour fit clock thre
   adb shell monkey -p $P --pct-syskeys 0 --pct-appswitch 0 --pct-touch 45 --pct-motion 45 --throttle 40 -s $RANDOM 500 >> out/monkey3.log 2>&1
 done
 grep -c "Events injected: 500" out/monkey3.log
-# The optimised build is the one people install: make sure it starts, plays and stays smooth.
-adb logcat -d -b crash > out/crash0.log; adb logcat -d | grep -E "FATAL|ANR in $P" >> out/crash0.log; adb uninstall $P; adb install next-test.apk; adb shell cmd statusbar collapse; adb shell cmd notification set_dnd off; adb shell cmd connectivity airplane-mode disable; sleep 2; open "" 6; shot 30-release-language; tapon English; sleep 3; tapon "This one!"; sleep 3; shot 30-release-hello
-tapon "Say hello"; sleep 3; shot 31-release-learn
-grep -E "NOT FOUND (English|This one|Say hello)" out/taps.log && { echo "THE FIRST START WAS NOT SEEN"; exit 1; }
+# The optimised build again: random fingers, smoothness, and the time it takes to start.
+adb logcat -d -b crash > out/crash0.log; adb logcat -d | grep -E "FATAL|ANR in $P" >> out/crash0.log; adb uninstall $P; adb install next-test.apk; open "" 6
 adb shell monkey -p $P --pct-syskeys 0 --throttle 60 -s 11 2500 > out/monkey2.log 2>&1; tail -2 out/monkey2.log
 adb shell dumpsys gfxinfo $P | grep -E "Total frames|Janky frames:|50th percentile" >> out/frames.log
 shot 32-release-after

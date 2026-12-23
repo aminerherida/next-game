@@ -31,7 +31,9 @@ private fun Card.title() = name.ifBlank { "NEXT?!" }
     val r = g.rooms; val c = LocalContext.current; val scope = rememberCoroutineScope(); val feel = LocalFeel.current; val all = r.circle
     var code by rememberSaveable { mutableStateOf("") }; var said by rememberSaveable { mutableStateOf<String?>(null) }; var busy by remember { mutableStateOf(false) }; var bye by remember { mutableStateOf(false) }
     if (r.open) DisposableEffect(Unit) { r.visit(true); onDispose { r.visit(false) } }
-    fun add() { if (busy) return; if (Friends.read(code) == null) { said = "This code is not complete, or one letter is wrong."; feel.play("no"); return }; busy = true; scope.launch { val a = withContext(Dispatchers.IO) { r.friends.ask(code) }; busy = false
+    // The answer appears under the field: the keyboard must not hide it.
+    val focus = LocalFocusManager.current
+    fun add() { if (busy) return; focus.clearFocus(); if (Friends.read(code) == null) { said = "This code is not complete, or one letter is wrong."; feel.play("no"); return }; busy = true; scope.launch { val a = withContext(Dispatchers.IO) { r.friends.ask(code) }; busy = false
         said = when (a) { Reply.SENT -> "Asked! As soon as your friend says yes, you will be friends."; Reply.FRIENDS -> "You are friends now!"; Reply.UNKNOWN -> "Nobody has this code. Check it with your friend."; Reply.SELF -> "That is your own code. Give it to a friend!"; Reply.OFFLINE -> "I cannot reach the server. Check your connection." }
         if (a == Reply.SENT || a == Reply.FRIENDS) { code = ""; feel.play("open") } else feel.play("no") } }
     Box(Modifier.fillMaxSize()) {
