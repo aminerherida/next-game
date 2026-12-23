@@ -432,7 +432,6 @@ off|désactivé|desactivado
 Tap again to erase stars, name and outfit|Touche encore pour effacer étoiles, nom et tenue|Toca otra vez para borrar estrellas, nombre y ropa
 Erase my progress|Effacer ma progression|Borrar mi progreso
 Keep it|Garder|Conservar
-Everything stays on this phone. No account, no ads, no tracking in this test version {0}.|Tout reste sur ce téléphone. Pas de compte, pas de pub, pas de suivi dans cette version de test {0}.|Todo se queda en este móvil. Sin cuenta, sin anuncios y sin rastreo en esta versión de prueba {0}.
 Say hi|Dire bonjour|Saludar
 Board. Drag Huh or Aha.|Plateau. Fais glisser Huh ou Aha.|Tablero. Arrastra a Huh o a Aha.
 Tray. Swipe to tilt.|Plateau. Glisse le doigt pour pencher.|Bandeja. Desliza para inclinar.
@@ -619,3 +618,54 @@ Warmed up|Bien chaud|En forma
 Win 50 games as a duo|Gagne 50 parties à deux|Gana 50 partidas a dúo
 Wizard|Magicien|Mago
 Worn!|Porté !|¡Puesto!
+Everything stays on this phone. A game on two phones only uses your own Wi-Fi. No account, no ads, no tracking in this test version {0}.|Tout reste sur ce téléphone. Une partie à deux téléphones passe seulement par ton Wi-Fi. Pas de compte, pas de pub, pas de suivi dans cette version de test {0}.|Todo se queda en este móvil. Una partida con dos móviles solo usa tu Wi-Fi. Sin cuenta, sin anuncios y sin rastreo en esta versión de prueba {0}.
+Both phones on the same Wi-Fi, or one phone shares its connection.|Les deux téléphones sur le même Wi-Fi, ou l'un partage sa connexion.|Los dos móviles en la misma Wi-Fi, o uno comparte su conexión.
+Code|Code|Código
+Come here!|Viens là !|¡Ven aquí!
+Connected|Connecté|Conectado
+Each of you on your own phone, on the same Wi-Fi. No account. Playing from far away needs our online rooms, which are not open yet.|Chacun sur son téléphone, sur le même Wi-Fi. Sans compte. Jouer de loin demande nos salles en ligne, pas encore ouvertes.|Cada uno en su móvil, en la misma Wi-Fi. Sin cuenta. Jugar a distancia necesita nuestras salas en línea, que aún no están abiertas.
+I need your help with a puzzle! Open NEXT?! on the same Wi-Fi as me, tap For two, then Join a friend, and type {0}.|J'ai besoin de toi pour un casse-tête ! Ouvre NEXT?! sur le même Wi-Fi que moi, touche À deux, puis Rejoindre un ami, et tape {0}.|¡Necesito tu ayuda con un rompecabezas! Abre NEXT?! en la misma Wi-Fi que yo, toca Para dos, luego Unirme a un amigo, y escribe {0}.
+Invite a friend|Inviter un ami|Invitar a un amigo
+Join|Rejoindre|Unirme
+Join a friend|Rejoindre un ami|Unirme a un amigo
+Keep playing|Continuer à jouer|Seguir jugando
+Leave|Quitter|Salir
+Leave the game?|Quitter la partie ?|¿Salir de la partida?
+Line cut|Coupé|Sin conexión
+Looking for your friend...|Je cherche ton ami...|Buscando a tu amigo...
+No Wi-Fi yet|Pas encore de Wi-Fi|Todavía sin Wi-Fi
+On two phones|Sur deux téléphones|Con dos móviles
+Oops!|Oups !|¡Uy!
+Push the crate!|Pousse la caisse !|¡Empuja la caja!
+Say it to {0}|Dis-le à {0}|Díselo a {0}
+Say something|Dire un mot|Decir algo
+Send the code|Envoyer le code|Enviar el código
+Stand on the plate!|Va sur la dalle !|¡Ponte en la placa!
+Stop|Arrêter|Parar
+That one is {0}'s hero. You move the other one.|Celui-là, c'est {0} qui le bouge. Toi, tu bouges l'autre.|Ese lo mueve {0}. Tú mueves el otro.
+The line with {0} is cut. I keep trying, and nothing is lost.|La liaison avec {0} est coupée. Je réessaie sans arrêt, et rien n'est perdu.|Se ha cortado la conexión con {0}. Sigo intentándolo y no se pierde nada.
+This code is not complete, or one letter is wrong.|Ce code n'est pas complet, ou une lettre est fausse.|Este código está incompleto o tiene una letra mal.
+Turn on the Wi-Fi, or share the connection of one phone with the other. The code will appear here.|Allume le Wi-Fi, ou partage la connexion d'un téléphone avec l'autre. Le code apparaîtra ici.|Enciende la Wi-Fi, o comparte la conexión de un móvil con el otro. El código aparecerá aquí.
+Type the code shown on your friend's phone.|Tape le code affiché sur le téléphone de ton ami.|Escribe el código que aparece en el móvil de tu amigo.
+Undo that?|On annule ça ?|¿Deshacemos eso?
+Wait!|Attends !|¡Espera!
+Waiting for your friend...|J'attends ton ami...|Esperando a tu amigo...
+Well done!|Bien joué !|¡Bien hecho!
+With {0}|Avec {0}|Con {0}
+You are in!|C'est bon, tu y es !|¡Ya estás dentro!
+You are the question mark, your friend is the exclamation mark. Each phone moves only its own hero.|Tu es le point d'interrogation, ton ami le point d'exclamation. Chaque téléphone ne bouge que son personnage.|Tú eres la interrogación y tu amigo la exclamación. Cada móvil solo mueve a su personaje.
+You said: {0}|Tu as dit : {0}|Has dicho: {0}
+Your code|Ton code|Tu código
+Your friend|Ton ami|Tu amigo
+Your friend left. You can invite again.|Ton ami est parti. Tu peux inviter à nouveau.|Tu amigo se ha ido. Puedes volver a invitar.
+Your friend opens NEXT?! on the same Wi-Fi, taps For two, then Join a friend, and types this code.|Ton ami ouvre NEXT?! sur le même Wi-Fi, touche À deux, puis Rejoindre un ami, et tape ce code.|Tu amigo abre NEXT?! en la misma Wi-Fi, toca Para dos, luego Unirme a un amigo, y escribe este código.
+is inviting right now|invite en ce moment|está invitando ahora
+{0} has to walk now: along the line.|C'est à {0} de marcher : le long du trait.|Ahora le toca a {0}: a lo largo de la línea.
+{0} is here!|{0} est là !|¡{0} ya está aquí!
+{0} left the game.|{0} a quitté la partie.|{0} ha salido de la partida.
+{0} starts the game.|{0} va lancer la partie.|{0} va a empezar la partida.
+{0} will be told. This level will not count.|{0} sera prévenu. Ce niveau ne comptera pas.|Se avisará a {0}. Este nivel no contará.
+Nobody answered. Check that both phones are on the same Wi-Fi and that your friend's code is still on the screen.|Personne ne répond. Vérifie que les deux téléphones sont sur le même Wi-Fi et que le code est toujours affiché chez ton ami.|Nadie responde. Comprueba que los dos móviles están en la misma Wi-Fi y que el código sigue en la pantalla de tu amigo.
+Two friends are already playing there.|Deux amis jouent déjà là-bas.|Ya hay dos amigos jugando ahí.
+Your two games are not the same version. Update both, then try again.|Vos deux jeux n'ont pas la même version. Mettez-les à jour, puis réessayez.|Vuestros juegos no tienen la misma versión. Actualizad los dos y probad otra vez.
+Your friend left the game.|Ton ami a quitté la partie.|Tu amigo ha salido de la partida.

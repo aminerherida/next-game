@@ -1,0 +1,224 @@
+package game.next.app
+
+import android.content.Context
+import android.content.Intent
+import android.net.nsd.*
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.*
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.*
+import kotlinx.coroutines.*
+import next.engine.*
+import kotlin.math.*
+
+/** Everything one can say to a friend during a game: chosen words only, so there is nothing to moderate. */
+val Words8 = listOf("Your turn!", "Wait!", "Come here!", "Stand on the plate!", "Push the crate!", "Undo that?", "Well done!", "Oops!")
+
+/** The game on two phones that is open now, if any. It belongs to the game and not to a screen, so turning the phone does not end it. */
+class Rooms(private val g: Game, private val c: Context, private val scope: CoroutineScope) {
+    var link by mutableStateOf<Link?>(null); private set
+    var view by mutableStateOf(View()); private set
+    /** The last words of the friend, and how many were heard: the same words twice still count. */
+    var heard by mutableStateOf(-1 to 0); private set
+    var code by mutableStateOf<String?>(null); private set
+    var near by mutableStateOf(emptyMap<String, Pair<String, Int>>()); private set
+    private val nsd = c.getSystemService(NsdManager::class.java); private var shown: NsdManager.RegistrationListener? = null; private var search: NsdManager.DiscoveryListener? = null
+    private val pack = "${BuildConfig.VERSION_CODE}"
+    private fun card() = g.save.value.let { Card(it.name.ifBlank { "NEXT?!" }, it.outfit.list) }
+    private fun news(l: () -> Link?) { scope.launch { val x = l(); if (x != null && x === link) view = x.view } }
+    private fun words(n: Int) { scope.launch { heard = n to heard.second + 1 } }
+
+    fun invite() { if (link is Host) return; leave(); scope.launch {
+        var me: Host? = null
+        me = withContext(Dispatchers.IO) { runCatching { Host(card(), pack, g.draw(), { g.draw() }, said = ::words) { news { me } } }.getOrNull() }
+        val h = me ?: return@launch; link = h; view = h.view; tellAround(h.port)
+        // The Wi-Fi may come later, or change: the code always follows the address of the phone.
+        while (link === h) { val ip = withContext(Dispatchers.IO) { homes().firstOrNull() }; code = ip?.let { Code.of(it, h.port) }; delay(2000) }
+    } }
+    fun join(address: String, port: Int) { leave(); lookAround(false); scope.launch {
+        var me: Guest? = null
+        me = Guest(card(), pack, address, port, { g.byId[it] }, said = ::words) { news { me } }; link = me; view = me.view
+    } }
+    fun begin() { (link as? Host)?.begin(); shown?.let { runCatching { nsd?.unregisterService(it) } }; shown = null }
+    fun leave() { link?.close(); link = null; view = View(); code = null; heard = -1 to 0; shown?.let { runCatching { nsd?.unregisterService(it) } }; shown = null }
+
+    private fun tellAround(port: Int) {
+        val l = object : NsdManager.RegistrationListener { override fun onServiceRegistered(i: NsdServiceInfo) {}; override fun onServiceUnregistered(i: NsdServiceInfo) {}; override fun onRegistrationFailed(i: NsdServiceInfo, e: Int) {}; override fun onUnregistrationFailed(i: NsdServiceInfo, e: Int) {} }
+        if (runCatching { nsd?.registerService(NsdServiceInfo().apply { serviceName = card().name; serviceType = TYPE; setPort(port) }, NsdManager.PROTOCOL_DNS_SD, l) }.isSuccess) shown = l
+    }
+    /** Lists the friends of the same Wi-Fi who are inviting right now. */
+    fun lookAround(on: Boolean) {
+        search?.let { runCatching { nsd?.stopServiceDiscovery(it) } }; search = null; if (!on) return; near = emptyMap()
+        val l = object : NsdManager.DiscoveryListener {
+            override fun onDiscoveryStarted(t: String) {}; override fun onDiscoveryStopped(t: String) {}; override fun onStartDiscoveryFailed(t: String, e: Int) {}; override fun onStopDiscoveryFailed(t: String, e: Int) {}
+            override fun onServiceLost(i: NsdServiceInfo) { scope.launch { near = near - i.serviceName } }
+            override fun onServiceFound(i: NsdServiceInfo) = find(i, 3)
+            // Android looks up one friend at a time: when it is busy, the question is asked again a little later.
+            @Suppress("DEPRECATION") private fun find(i: NsdServiceInfo, left: Int) { runCatching { nsd?.resolveService(i, object : NsdManager.ResolveListener {
+                override fun onResolveFailed(s: NsdServiceInfo, e: Int) { if (left > 0) scope.launch { delay(700); find(i, left - 1) } }
+                override fun onServiceResolved(s: NsdServiceInfo) { val a = s.host as? java.net.Inet4Address ?: return; scope.launch { near = near + (s.serviceName to (a.hostAddress.orEmpty() to s.port)) } }
+            }) } }
+        }
+        if (runCatching { nsd?.discoverServices(TYPE, NsdManager.PROTOCOL_DNS_SD, l) }.isSuccess) search = l
+    }
+    private companion object { const val TYPE = "_nextpuzzle._tcp" }
+}
+
+/** A player as the friend sees them: the hero is given by the role, the clothes are their own. */
+private fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(look.orEmpty()); return Outfit(role - 1, role - 1, o.hat.coerceIn(0, 22), o.eyes.coerceIn(0, 7), o.wear.coerceIn(0, 7), o.shoes.coerceIn(0, 7)) }
+
+/** One place for the whole game on two phones: first the meeting, then the levels. */
+@Composable fun RoomScreen(g: Game, save: Save, invite: Boolean, to: String, back: () -> Unit) {
+    val rooms = g.rooms; val v = rooms.view; val leave = { rooms.leave(); rooms.lookAround(false); back() }; val screen = LocalView.current
+    LaunchedEffect(Unit) { if (invite) rooms.invite() else if (rooms.link == null) { if (":" in to) rooms.join(to.substringBefore(":"), to.substringAfter(":").toInt()) else rooms.lookAround(true) } }
+    DisposableEffect(Unit) { screen.keepScreenOn = true; onDispose { screen.keepScreenOn = false; rooms.lookAround(false) } }
+    BackHandler { leave() }
+    val link = rooms.link; val l = v.level
+    if (l != null && link != null) key(v.round) { RoomGame(g, save, link, v, l, leave) }
+    else if (invite) Inviting(rooms, save, v, leave) else Joining(rooms, save, v, leave)
+}
+
+@Composable private fun Meeting(me: Outfit, name: String, friend: Card?, friendRole: Int) = Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly) {
+    val his = dressed(friendRole, friend?.look); val b by beat(1100)
+    val a: @Composable () -> Unit = { Column(horizontalAlignment = Alignment.CenterHorizontally) { Hero(me.hero, Skins[me.color], Modifier.size(135.dp, 185.dp), Offset(if (friendRole == 2) 1f else -1f, 0f), if (friend != null) Mood.HAPPY else Mood.CALM, me, tappable = true); Loud(name, 17, lines = 1) } }
+    val f: @Composable () -> Unit = { Column(horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.graphicsLayer { alpha = if (friend != null) 1f else .3f + .2f * b }) { Hero(his.hero, Skins[his.color], Modifier.size(135.dp, 185.dp), Offset(if (friendRole == 2) -1f else 1f, 0f), if (friend != null) Mood.HAPPY else Mood.CALM, his, tappable = friend != null) }; Loud(friend?.name?.ifBlank { null } ?: "...", 17, lines = 1) } }
+    if (friendRole == 2) { a(); f() } else { f(); a() }
+}
+
+@Composable private fun Inviting(rooms: Rooms, save: Save, v: View, back: () -> Unit) = Page("land_0") {
+    val c = LocalContext.current; val feel = LocalFeel.current; val code = rooms.code
+    LaunchedEffect(v.linked) { if (v.linked) feel.play("win") }
+    Head(tr("Invite a friend"), back)
+    Meeting(dressed(1, save.outfit.list), save.name.ifBlank { tr("Me") }, if (v.linked) v.friend else null, 2)
+    if (v.linked) {
+        Panel { Big(tr("{0} is here!", v.friend?.name.orEmpty().ifBlank { tr("Your friend") }), 24, Ink, Modifier.fillMaxWidth(), TextAlign.Center); Small(tr("You are the question mark, your friend is the exclamation mark. Each phone moves only its own hero."), Ink, Modifier.fillMaxWidth(), 17, align = TextAlign.Center) }
+        KeyText(tr("Let's play"), Huh, { rooms.begin() }, Modifier.fillMaxWidth(), 24)
+    } else if (code == null) Panel { Big(tr("No Wi-Fi yet"), 21, Ink); Small(tr("Turn on the Wi-Fi, or share the connection of one phone with the other. The code will appear here."), Ink, size = 17) }
+    else {
+        Panel { Small(tr("Your code"), Ink, Modifier.fillMaxWidth(), 16, true, TextAlign.Center); Big(code.chunked(4).joinToString(" "), if (code.length > 4) 38 else 58, Huh.shade(.12f), Modifier.fillMaxWidth(), TextAlign.Center, 1)
+            Small(tr("Your friend opens NEXT?! on the same Wi-Fi, taps For two, then Join a friend, and types this code."), Ink, Modifier.fillMaxWidth(), 17, align = TextAlign.Center) }
+        KeyText(tr("Send the code"), Aha, {
+            val t = tr("I need your help with a puzzle! Open NEXT?! on the same Wi-Fi as me, tap For two, then Join a friend, and type {0}.", code)
+            c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null)) }, Modifier.fillMaxWidth(), 20)
+        Loud(tr("Waiting for your friend..."), 18, align = TextAlign.Center)
+    }
+    if (v.problem == Problem.LEFT) Panel { Small(tr("Your friend left. You can invite again."), Ink, size = 16, bold = true) }
+    Spacer(Modifier.height(20.dp))
+}
+
+@Composable private fun Joining(rooms: Rooms, save: Save, v: View, back: () -> Unit) = Page("land_1") {
+    var code by rememberSaveable { mutableStateOf("") }; var wrong by remember { mutableStateOf(false) }; val feel = LocalFeel.current; val trying = rooms.link != null && v.problem == null
+    fun go() { val a = Code.read(code); if (a == null) { wrong = true; feel.play("no") } else { wrong = false; rooms.join(a.first, a.second) } }
+    Head(tr("Join a friend"), back)
+    Meeting(dressed(2, save.outfit.list), save.name.ifBlank { tr("Me") }, if (v.linked) v.friend else null, 1)
+    if (v.linked) Panel { Big(tr("You are in!"), 24, Ink, Modifier.fillMaxWidth(), TextAlign.Center); Small(tr("{0} starts the game.", v.friend?.name.orEmpty().ifBlank { tr("Your friend") }), Ink, Modifier.fillMaxWidth(), 17, align = TextAlign.Center) }
+    else if (trying) { Panel { Big(tr("Looking for your friend..."), 20, Ink, Modifier.fillMaxWidth(), TextAlign.Center) }; KeyText(tr("Stop"), Paper, { rooms.leave(); rooms.lookAround(true) }, Modifier.fillMaxWidth(), 16) }
+    else {
+        v.problem?.let { p -> Panel(c = Sun) { Small(tr(when (p) { Problem.NOT_FOUND -> "Nobody answered. Check that both phones are on the same Wi-Fi and that your friend's code is still on the screen."; Problem.FULL -> "Two friends are already playing there."; Problem.OTHER_VERSION -> "Your two games are not the same version. Update both, then try again."; Problem.LEFT -> "Your friend left the game." }), Ink, size = 17, bold = true) } }
+        for ((name, at) in rooms.near) Toy(Sun, { rooms.join(at.first, at.second) }, Modifier.fillMaxWidth().height(82.dp), 9.dp, 26.dp, label = name) { Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Big(name, 21, Ink, lines = 1); Small(tr("is inviting right now"), Ink, size = 15, bold = true) }; Canvas(Modifier.size(34.dp)) { glyph(Glyph.PLAY, Ink) } } }
+        Panel { Small(tr("Type the code shown on your friend's phone."), Ink, Modifier.fillMaxWidth(), 17, align = TextAlign.Center)
+            BasicTextField(code, { t -> code = t.uppercase().filter { it.isLetterOrDigit() }.take(8); wrong = false }, Modifier.fillMaxWidth().plate(Sand, 22.dp).padding(18.dp), singleLine = true,
+                keyboardOptions = KeyboardOptions(KeyboardCapitalization.Characters, false, KeyboardType.Password, ImeAction.Go), keyboardActions = KeyboardActions { go() },
+                textStyle = TextStyle(Ink, 32.sp, FontWeight(900), fontFamily = Display, textAlign = TextAlign.Center, letterSpacing = 4.sp), cursorBrush = SolidColor(Huh),
+                decorationBox = { f -> Box(Modifier.fillMaxWidth(), Alignment.Center) { if (code.isEmpty()) Small(tr("Code"), Ink.copy(.5f), size = 20, bold = true); f() } })
+            if (wrong) Small(tr("This code is not complete, or one letter is wrong."), Ruby.shade(.15f), Modifier.fillMaxWidth(), 16, true, TextAlign.Center) }
+        KeyText(tr("Join"), Huh, ::go, Modifier.fillMaxWidth(), 24)
+        Small(tr("Both phones on the same Wi-Fi, or one phone shares its connection."), Color.White, Modifier.fillMaxWidth().plate(Ink, 18.dp, 3.dp).padding(12.dp), 15, true, TextAlign.Center)
+    }
+    Spacer(Modifier.height(20.dp))
+}
+
+/** One level on two phones. The board comes from the phone of the one who invites; this screen only moves its own hero. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun RoomGame(g: Game, save: Save, link: Link, v: View, l: Level, leave: () -> Unit) {
+    val feel = LocalFeel.current; val c = LocalContext.current; val scope = rememberCoroutineScope(); val me = link.role; val mine = dressed(me, save.outfit.list); val his = dressed(3 - me, v.friend?.look); val friend = v.friend?.name.orEmpty().ifBlank { tr("Your friend") }
+    val now by rememberUpdatedState(v); val s = v.state
+    var say by remember { mutableStateOf(tr(ruleOf(l, true))) }; var talking by remember { mutableStateOf(true) }; var hears by remember { mutableStateOf<String?>(null) }; var trail by remember { mutableStateOf(emptyList<Move>()) }
+    var asking by remember { mutableStateOf(false) }; var words by remember { mutableStateOf(false) }; var school by remember { mutableStateOf(emptyList<Lesson>()) }
+    var seconds by rememberSaveable { mutableIntStateOf(v.seconds) }; var gift by rememberSaveable { mutableIntStateOf(GIFT) }; val free = seconds >= gift && save.bulbs == 0
+    var stars by rememberSaveable { mutableIntStateOf(0) }; var gain by rememberSaveable { mutableIntStateOf(0) }; var lamps by rememberSaveable { mutableIntStateOf(0) }; var shown by rememberSaveable { mutableStateOf(false) }; var pick by rememberSaveable { mutableIntStateOf(0) }; var fresh by remember { mutableStateOf(emptyList<Pair<Int, Int>>()) }
+    fun tell(t: String) { say = t; talking = true }
+    LaunchedEffect(v.solved) { while (!now.solved) { delay(1000); seconds++ } }
+    LaunchedEffect(talking, say) { if (talking) { delay(4000L + 75 * say.length); talking = false } }
+    // The win is written on both phones, once for each.
+    LaunchedEffect(v.solved) { if (v.solved && stars == 0) { val q = Score.stars(v.hints, 0); g.win(l, q, seconds, true, false, "", 0).let { gain = it.xp; lamps = it.bulbs; fresh = it.opens }; pick = feel.voice.pick(q, true); feel.play("win"); talking = false; words = false; asking = false; stars = q } }
+    // The other hero is heard when it walks, a little softer than one's own.
+    LaunchedEffect(s.getOrNull(2 - me)) { if (!v.solved) feel.play("move", 1.15f, .35f) }
+    val first = remember { g.rooms.heard.second }
+    LaunchedEffect(g.rooms.heard) { val (n, k) = g.rooms.heard; if (k > first && n in Words8.indices) { hears = tr(Words8[n]); feel.play("pad${3 + n % 5}"); delay(3500); hears = null } }
+    LaunchedEffect(v.linked) { if (!v.linked && v.problem == null) feel.play("no") }
+    fun move(m: Move): Boolean {
+        if (m.a != me - 1) { tell(tr("That one is {0}'s hero. You move the other one.", friend)); return false }
+        if (!link.play(m)) { if (Team.wrongWay(l, now.state, m)) tell(tr("Not against the arrow!")); return false }
+        trail = if (trail.firstOrNull() == m) trail.drop(1) else emptyList(); feel.play("move", .9f + .08f * (seconds % 4)); return true
+    }
+    fun help() {
+        if (trail.isNotEmpty()) { talking = true; return }
+        if (save.bulbs == 0 && !free) { feel.play("no"); tell(tr("No bulbs left. Keep trying: I offer you one after {0} seconds on a level.", GIFT)); return }
+        scope.launch { val at = now.state; val w = withContext(Dispatchers.Default) { Team.solve(l, at) }?.moves
+            if (w == null) tell(tr("This one is a dead end. Start over, it's free!")) else if (w.isNotEmpty() && at.contentEquals(now.state)) {
+                if (free) gift = seconds + 60 else g.useBulb(); link.hint(); trail = w.takeWhile { it.a == w[0].a }; tell(if (w[0].a == me - 1) tr("Follow the line, then stop and think.") else tr("{0} has to walk now: along the line.", friend)) } }
+    }
+    // A line drawn for the friend goes away as soon as that hero walks.
+    LaunchedEffect(s.toList()) { trail.firstOrNull()?.let { t -> if (t.a != me - 1) { val w = withContext(Dispatchers.Default) { Team.solve(l, now.state) }?.moves.orEmpty(); trail = if (w.firstOrNull()?.a == t.a) w.takeWhile { it.a == t.a } else emptyList() } } }
+    fun think() { scope.launch { val at = now.state; val lost = withContext(Dispatchers.Default) { Solver.stuck(l, at) }; if (at.contentEquals(now.state)) tell(if (lost) tr("That push closed the way. Undo it, it's free!") else tr("I checked: it can still be solved from here.") + " " + tr(tip(l.kind))) } }
+    BackHandler { if (words) words = false else if (school.isNotEmpty()) school = emptyList() else if (stars > 0) leave() else asking = !asking }
+    if (school.isNotEmpty()) { School(school, { g.learned(it) }) { school = emptyList() }; return }
+    val place = scenes[v.round % 3]; SkyBars(place)
+    Box(Modifier.fillMaxSize()) {
+        Scene(place)
+        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+            Row(Modifier.fillMaxWidth().padding(14.dp, 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                IconKey(Glyph.BACK, Huh, tr("Back"), { asking = true }, size = 54.dp)
+                Row(Modifier.weight(1f).heightIn(min = 60.dp).plate(Paper, 24.dp).padding(16.dp, 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { Big(tr("With {0}", friend), 16, Ink, lines = 1); Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Canvas(Modifier.size(10.dp)) { drawCircle(if (v.linked) Mint else Ruby) }; Small(tr(if (v.linked) "Connected" else "Line cut"), Ink.copy(.85f), size = 14, bold = true) } }
+                    Big(clock(seconds), 15, Ink, Modifier.clearAndSetSemantics {}, lines = 1)
+                }
+                IconKey(Glyph.HINT, Sun, tr("Hint"), ::help, on = !v.solved, badge = if (free) "+1" else "${save.bulbs}", size = 54.dp)
+            }
+            Board(Play(l, s, live = !v.solved && (v.linked || me == 1), duo = true, hint = trail.firstOrNull(), trail = trail, won = v.solved, onMove = ::move), Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp))
+            Row(Modifier.fillMaxWidth().height(108.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.Bottom) {
+                val mood = if (v.solved) Mood.HAPPY else Mood.CALM
+                Hero(mine.hero, Skins[mine.color], Modifier.size(82.dp, 108.dp), if (talking) Offset(.8f, -.3f) else Offset(.2f, -1f), mood, mine, tappable = true, onTap = ::think)
+                Box(Modifier.weight(1f).padding(bottom = 22.dp)) {
+                    val t = hears; val on = !v.solved && (t != null || talking)
+                    if (!on && !v.solved) Toy(Sun, { words = !words }, depth = 4.dp, radius = 16.dp, label = tr("Say something")) { Small(tr("Say something"), Ink, Modifier.padding(16.dp, 9.dp), 15, true) }
+                    if (on) Small(t?.let { "${friend}: $it" } ?: say, Ink, Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true).plate(if (t != null) Sun else Paper, 20.dp, 4.dp).clickable { talking = false; hears = null }.padding(15.dp, 11.dp), 15, t != null)
+                }
+                Hero(his.hero, Skins[his.color], Modifier.size(70.dp, 96.dp).graphicsLayer { alpha = if (v.linked) 1f else .4f }, Offset(-.6f, -.8f), mood, his, tappable = true)
+            }
+            Row(Modifier.fillMaxWidth().padding(14.dp, 4.dp, 14.dp, 10.dp), Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+                IconKey(Glyph.UNDO, Aha, tr("Undo"), { trail = emptyList(); link.back() }, on = !v.solved && v.undo && v.linked || !v.solved && v.undo && me == 1, size = 58.dp)
+                IconKey(Glyph.RESET, Mint, tr("Start over"), { trail = emptyList(); link.restart() }, on = !v.solved && (v.linked || me == 1), size = 58.dp)
+                IconKey(Glyph.HELP, Violet, tr("How to play"), { if (lessons(l).isEmpty()) tell(tr(ruleOf(l, true))) else school = lessons(l) }, on = !v.solved, size = 58.dp)
+            }
+        }
+        if (!v.linked && !v.solved) Box(Modifier.align(Alignment.TopCenter).systemBarsPadding().padding(22.dp, 84.dp)) { Panel(c = Sun) {
+            Small(if (v.problem == Problem.LEFT) tr("{0} left the game.", friend) else tr("The line with {0} is cut. I keep trying, and nothing is lost.", friend), Ink, Modifier.fillMaxWidth(), 17, true, TextAlign.Center)
+            if (v.problem == Problem.LEFT) KeyText(tr("Back"), Paper, leave, Modifier.fillMaxWidth(), 16) } }
+        if (words && !v.solved) Sheet({ words = false }) { Big(tr("Say it to {0}", friend), 20, Ink, align = TextAlign.Center)
+            Words8.chunked(2).forEachIndexed { r, two -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) { two.forEachIndexed { k, w -> Toy(if (r % 2 == 0) Sun else Paper, { link.say(r * 2 + k); words = false; tell(tr("You said: {0}", tr(w))) }, Modifier.weight(1f).heightIn(min = 62.dp), label = tr(w)) { Small(tr(w), Ink, Modifier.padding(10.dp), 16, true, TextAlign.Center) } } } } }
+        if (asking && stars == 0) Sheet({ asking = false }) { Big(tr("Leave the game?"), 24, Ink, align = TextAlign.Center); Small(tr("{0} will be told. This level will not count.", friend), Ink, size = 17, align = TextAlign.Center); KeyText(tr("Keep playing"), Huh, { asking = false }, Modifier.fillMaxWidth(), 19); KeyText(tr("Leave"), Sand, leave, Modifier.fillMaxWidth(), 15) }
+        var party by remember { mutableStateOf(shown) }; LaunchedEffect(stars) { if (stars > 0 && !party) { delay(1000); party = true } }
+        AnimatedVisibility(party && stars > 0, enter = slideInVertically(spring(.72f, 260f)) { it } + fadeIn()) {
+            Result(l, save, fresh, { g.dress(it) }, stars, gain, lamps, seconds, v.hints, true, false, pick, shown, { shown = true }, onAgain = null, onSolution = null, onNext = { if (v.linked || me == 1) link.next() else leave() }, onShare = {
+                val t = "NEXT?!\n${"★".repeat(stars)}${"☆".repeat(3 - stars)}  ${clock(seconds)}  " + tr("as a duo") + "\n" + tr("Your turn!")
+                c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null)) }, faces = mine to his, note = if (v.problem == Problem.LEFT) tr("{0} left the game.", friend) else null)
+        }
+    }
+}

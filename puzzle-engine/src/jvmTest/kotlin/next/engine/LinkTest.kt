@@ -2,17 +2,18 @@ package next.engine
 
 import java.io.*
 import java.net.*
+import java.lang.Thread as Worker
 import kotlin.test.*
 
 /** Two players that share nothing but a real network line: each has its own copy of the levels and its own board. */
 class LinkTest {
     private fun file(n: String) = listOf("../app/src/main/assets/$n", "app/src/main/assets/$n").map { File(it) }.first { it.exists() }.readLines().filter { it.isNotBlank() }.map { Level.decode(it) }
     private val multi = file("multi.txt")
-    private fun until(what: String, ms: Long = 8000, f: () -> Boolean) { val end = System.currentTimeMillis() + ms; while (!f()) { if (System.currentTimeMillis() > end) fail("never happened: $what"); Thread.sleep(5) } }
+    private fun until(what: String, ms: Long = 8000, f: () -> Boolean) { val end = System.currentTimeMillis() + ms; while (!f()) { if (System.currentTimeMillis() > end) fail("never happened: $what"); Worker.sleep(5) } }
     /** A line that can be cut in the middle of a game, like a phone that leaves the Wi-Fi. */
     private class Cable(private val to: Int) { val door = ServerSocket(0); @Volatile var cut = false; private val open = java.util.concurrent.CopyOnWriteArrayList<Socket>()
-        init { Thread { while (true) try { val a = door.accept(); if (cut) { a.close(); continue }; val b = Socket("127.0.0.1", to); open.add(a); open.add(b); pump(a, b); pump(b, a) } catch (e: IOException) { return@Thread } }.apply { isDaemon = true }.start() }
-        private fun pump(a: Socket, b: Socket) = Thread { try { a.getInputStream().copyTo(b.getOutputStream(), 256) } catch (e: IOException) {}; a.close(); b.close() }.apply { isDaemon = true }.start()
+        init { Worker { while (true) try { val a = door.accept(); if (cut) { a.close(); continue }; val b = Socket("127.0.0.1", to); open.add(a); open.add(b); pump(a, b); pump(b, a) } catch (e: IOException) { return@Worker } }.apply { isDaemon = true }.start() }
+        private fun pump(a: Socket, b: Socket) = Worker { try { a.getInputStream().copyTo(b.getOutputStream(), 256) } catch (e: IOException) {}; a.close(); b.close() }.apply { isDaemon = true }.start()
         fun pull() { cut = true; open.forEach { it.close() }; open.clear() } ; fun plug() { cut = false } }
     private class Pair2(val host: Host, val guest: Guest, val cable: Cable, val heardByHost: MutableList<Int>, val heardByGuest: MutableList<Int>) { fun end() { guest.close(); host.close(); cable.door.close() } }
     private fun two(first: Level, next: Level = multi[7]): Pair2 {
@@ -30,7 +31,7 @@ class LinkTest {
             for (m in l.solution) { assertTrue(t.by(m).play(m), "${l.id} $m"); until("the other one sees it") { t.same() } }
             assertTrue(t.host.view.solved && t.guest.view.solved)
             // Both press "next" at the same time: one new level, not two.
-            t.guest.next(); t.host.next(); until("the next level") { t.guest.view.round == 1 && t.same() }; Thread.sleep(80); assertEquals(1, t.host.view.round); assertEquals(multi[7].id, t.guest.view.level!!.id); t.end() }
+            t.guest.next(); t.host.next(); until("the next level") { t.guest.view.round == 1 && t.same() }; Worker.sleep(80); assertEquals(1, t.host.view.round); assertEquals(multi[7].id, t.guest.view.level!!.id); t.end() }
     }
 
     @Test fun nobodyCanMoveTheOtherHero() { val l = multi[0]; val t = two(l)
@@ -39,7 +40,7 @@ class LinkTest {
         t.guest.close(); until("the seat is free") { !t.host.view.linked && t.host.view.problem == Problem.LEFT }
         Socket("127.0.0.1", t.host.port).use { s -> val w = s.getOutputStream().writer(); val r = s.getInputStream().bufferedReader()
             w.write("HELLO|17|Eve;1,0|\n"); w.flush(); assertTrue(r.readLine().startsWith("WELCOME"))
-            for ((i, m) in listOf("0|0", "0|1", "0|2", "0|3", "1|9", "7|1", "-1|2", "x|y").withIndex()) w.write("MOVE|${i + 1}|$m|0\n"); w.write("MOVE\nSTATE|99|0|x\n|||\nNEXT|0\nSAY|100000\n"); w.flush(); Thread.sleep(250)
+            for ((i, m) in listOf("0|0", "0|1", "0|2", "0|3", "1|9", "7|1", "-1|2", "x|y").withIndex()) w.write("MOVE|${i + 1}|$m|0\n"); w.write("MOVE\nSTATE|99|0|x\n|||\nNEXT|0\nSAY|100000\n"); w.flush(); Worker.sleep(250)
             assertContentEquals(before, t.host.view.state); assertEquals(0, t.host.view.round); assertTrue(t.heardByHost.isEmpty())
             // A message without an end does not fill the memory: the line is cut.
             w.write("A".repeat(Talk.LONGEST * 3)); w.flush(); until("cut") { !t.host.view.linked } }
@@ -50,7 +51,7 @@ class LinkTest {
         t.cable.pull(); until("both notice") { !t.host.view.linked && !t.guest.view.linked }
         // The host may go on alone; the friend may not pretend.
         val alone = l.solution[half]; val hero = if (alone.a == 0) t.host.play(alone) else false; for (d in 0..3) assertFalse(t.guest.play(Move(1, d)))
-        Thread.sleep(150); t.cable.plug(); until("back") { t.guest.view.linked && t.host.view.linked && t.same() }
+        Worker.sleep(150); t.cable.plug(); until("back") { t.guest.view.linked && t.host.view.linked && t.same() }
         for (m in l.solution.drop(if (hero) half + 1 else half)) { assertTrue(t.by(m).play(m), "$m"); until("seen") { t.same() } }
         assertTrue(t.host.view.solved && t.guest.view.solved); t.end() }
 
@@ -72,8 +73,8 @@ class LinkTest {
 
     /** Both play at random at full speed while the line is cut again and again. In the end there is one board. */
     @Test fun aStormOfMovesEndsOnOneBoard() { val l = multi[900]; val t = two(l); val end = System.currentTimeMillis() + 5000; var a = 0; var b = 0; var cuts = 0
-        val other = Thread { val r = Rng(3); while (System.currentTimeMillis() < end) { if (t.guest.play(Move(1, r.int(4)))) b++; if (r.int(200) == 0) t.guest.restart(); Thread.sleep(1) } }.apply { start() }
-        val r = Rng(9); while (System.currentTimeMillis() < end) { if (t.host.play(Move(0, r.int(4)))) a++; if (r.int(400) == 0) t.host.back(); if (r.int(900) == 0) { t.cable.pull(); Thread.sleep(60); t.cable.plug(); cuts++ }; Thread.sleep(1) }
+        val other = Worker { val r = Rng(3); while (System.currentTimeMillis() < end) { if (t.guest.play(Move(1, r.int(4)))) b++; if (r.int(200) == 0) t.guest.restart(); Worker.sleep(1) } }.apply { start() }
+        val r = Rng(9); while (System.currentTimeMillis() < end) { if (t.host.play(Move(0, r.int(4)))) a++; if (r.int(400) == 0) t.host.back(); if (r.int(900) == 0) { t.cable.pull(); Worker.sleep(60); t.cable.plug(); cuts++ }; Worker.sleep(1) }
         other.join(); until("linked again") { t.guest.view.linked && t.host.view.linked }; until("one board") { t.same() }; println("storm: $a and $b moves, $cuts cuts"); assertTrue(a > 100 && b > 100); t.end() }
 
     @Test fun codesComeBackAsTheSameAddress() { val r = Rng(1)

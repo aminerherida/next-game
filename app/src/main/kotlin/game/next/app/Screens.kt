@@ -25,12 +25,12 @@ import kotlinx.coroutines.*
 import next.engine.*
 import kotlin.math.*
 
-@Composable private fun Page(place: String, content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize()) {
+@Composable internal fun Page(place: String, content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize()) {
     SkyBars(place); Scene(place)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).systemBarsPadding().padding(20.dp, 12.dp).widthIn(max = 620.dp).align(Alignment.TopCenter), Arrangement.spacedBy(16.dp), content = content)
 }
 
-@Composable private fun Head(title: String, back: () -> Unit, extra: @Composable RowScope.() -> Unit = {}) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+@Composable internal fun Head(title: String, back: () -> Unit, extra: @Composable RowScope.() -> Unit = {}) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
     IconKey(Glyph.BACK, Huh, tr("Back"), back); Loud(title, 25, Modifier.weight(1f)); extra()
 }
 
@@ -234,7 +234,11 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
     Toy(Violet, { go(g.deal(true)) }, Modifier.fillMaxWidth(), 9.dp, 26.dp, label = tr("The changing level")) { Column(Modifier.fillMaxWidth().padding(18.dp, 14.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
         Loud(tr("The changing level"), 21, align = TextAlign.Center); Small(tr("Not solved after {0} seconds? Everything moves and it starts again.", EVERY), Color.White, size = 16, bold = true, align = TextAlign.Center) } }
     Panel { Big(tr("{0} of {1} solved together", save.pairs, g.multi.size), 17, Ink) }
-    Panel { Small(tr("Playing from two phones needs our online rooms, which are not open yet."), Ink, size = 15) }
+    Loud(tr("On two phones"), 22)
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+        Toy(Mint, { go("room/host/-") }, Modifier.weight(1f).height(86.dp), 9.dp, 26.dp, label = tr("Invite a friend")) { Loud(tr("Invite a friend"), 18, Modifier.padding(horizontal = 8.dp), align = TextAlign.Center, lines = 2) }
+        Toy(Aha, { go("room/join/-") }, Modifier.weight(1f).height(86.dp), 9.dp, 26.dp, label = tr("Join a friend")) { Loud(tr("Join a friend"), 18, Modifier.padding(horizontal = 8.dp), align = TextAlign.Center, lines = 2) } }
+    Panel { Small(tr("Each of you on your own phone, on the same Wi-Fi. No account. Playing from far away needs our online rooms, which are not open yet."), Ink, size = 15) }
     Spacer(Modifier.height(20.dp))
 }
 
@@ -335,7 +339,7 @@ private class Badge(val name: String, val how: String, val now: Int, val goal: I
     Switch(tr("Test: open every level"), save.open) { g.openAll(it) }
     Toy(if (sure) Ruby else Paper, { if (sure) { g.wipe(); back() } else sure = true }, Modifier.fillMaxWidth()) { Small(if (sure) tr("Tap again to erase stars, name and outfit") else tr("Erase my progress"), if (sure) Color.White else Ink, Modifier.padding(18.dp), 17, true) }
     if (sure) KeyText(tr("Keep it"), Paper, { sure = false }, size = 15)
-    Panel { Small(tr("Everything stays on this phone. No account, no ads, no tracking in this test version {0}.", BuildConfig.VERSION_NAME), Ink, size = 15) }
+    Panel { Small(tr("Everything stays on this phone. A game on two phones only uses your own Wi-Fi. No account, no ads, no tracking in this test version {0}.", BuildConfig.VERSION_NAME), Ink, size = 15) }
 }
 
 @Composable private fun Switch(t: String, on: Boolean, set: (Boolean) -> Unit) = Toy(Paper, { set(!on) }, Modifier.fillMaxWidth(), label = "$t ${tr(if (on) "on" else "off")}") {

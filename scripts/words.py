@@ -8,9 +8,10 @@ S = r'"((?:[^"\\$]|\\.)*)"'; need = set()
 for f in glob.glob(A + '*.kt'):
     t = read(f)
     for m in re.finditer(r'tr\((?:if \([^"]*?\) )?' + S + r'(?: else ' + S + ')?', t): need |= {x for x in m.groups() if x}
-    for m in re.finditer(r'val (?:Hats|Hairs|Clothes|Shoes|Eyes|Levels) = listOf\((.*?)\)\n', t): need |= set(re.findall(S, m[1]))
+    for m in re.finditer(r'val (?:Words8|Hats|Hairs|Clothes|Shoes|Eyes|Levels) = listOf\((.*?)\)\n', t): need |= set(re.findall(S, m[1]))
     for m in re.finditer(r'val Praise = listOf\((.*?)\)\n', t, re.S): need |= set(re.findall(S, m[1]))
     for m in re.finditer(r'Badge\(' + S + ', ' + S, t): need |= set(m.groups())
+    for m in re.finditer(r'Problem\.\w+ -> ' + S, t): need.add(m[1])
     for m in re.finditer(r'Triple\(' + S + ', ' + S, t): need |= set(m.groups())
     for m in re.finditer(r'Kind\.\w+ -> ' + S, t): need.add(m[1])
     for m in re.finditer(r'Lesson\("\w+", ' + S, t): need.add(m[1])

@@ -2,6 +2,7 @@ package next.engine
 
 import java.io.*
 import java.net.*
+import java.lang.Thread as Worker
 import java.util.concurrent.*
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -23,8 +24,8 @@ private class Wire(val socket: Socket, private val beat: Int, private val heard:
     private val out = LinkedBlockingQueue<String>(500); private val over = AtomicBoolean(false)
     fun start() {
         socket.tcpNoDelay = true; socket.soTimeout = beat * 3
-        Thread({ try { val w = BufferedWriter(OutputStreamWriter(socket.getOutputStream(), Charsets.UTF_8)); while (!over.get()) { val l = out.poll(beat.toLong(), TimeUnit.MILLISECONDS) ?: "PING"; if (l == END) break; w.write(l); w.write("\n"); w.flush() } } catch (e: IOException) {} catch (e: InterruptedException) {}; end() }, "next-write").apply { isDaemon = true }.start()
-        Thread({ try { val r = InputStreamReader(socket.getInputStream(), Charsets.UTF_8).buffered(); while (!over.get()) { val l = line(r) ?: break; if (l != "PING") heard(this, Talk.parts(l)) } } catch (e: IOException) {}; end() }, "next-read").apply { isDaemon = true }.start()
+        Worker({ try { val w = BufferedWriter(OutputStreamWriter(socket.getOutputStream(), Charsets.UTF_8)); while (!over.get()) { val l = out.poll(beat.toLong(), TimeUnit.MILLISECONDS) ?: "PING"; if (l == END) break; w.write(l); w.write("\n"); w.flush() } } catch (e: IOException) {} catch (e: InterruptedException) {}; end() }, "next-write").apply { isDaemon = true }.start()
+        Worker({ try { val r = InputStreamReader(socket.getInputStream(), Charsets.UTF_8).buffered(); while (!over.get()) { val l = line(r) ?: break; if (l != "PING") heard(this, Talk.parts(l)) } } catch (e: IOException) {}; end() }, "next-read").apply { isDaemon = true }.start()
     }
     /** Never reads more than a message may hold, whatever the other side sends. */
     private fun line(r: Reader): String? { val b = StringBuilder(); while (true) { val c = r.read(); if (c < 0) return null; if (c == 10) return b.toString(); if (b.length >= Talk.LONGEST) throw IOException("too long"); b.append(c.toChar()) } }
@@ -44,7 +45,7 @@ class Host(private val me: Card, private val pack: String, first: Level, private
     init {
         var s: ServerSocket? = null; for (p in ports) try { s = ServerSocket().apply { reuseAddress = true; bind(InetSocketAddress(p)) }; break } catch (e: IOException) {}
         server = s ?: throw IOException("no free port"); port = server.localPort; show()
-        Thread({ while (!server.isClosed) try { val c = server.accept(); Wire(c, beat, ::heard, ::lost).start() } catch (e: IOException) {} }, "next-door").apply { isDaemon = true }.start()
+        Worker({ while (!server.isClosed) try { val c = server.accept(); Wire(c, beat, ::heard, ::lost).start() } catch (e: IOException) {} }, "next-door").apply { isDaemon = true }.start()
     }
     private fun seconds() = ((System.nanoTime() - began) / 1_000_000_000).toInt()
     /** The screen always gets a finished picture, never a board that is being changed. */
@@ -95,14 +96,14 @@ class Guest(private val me: Card, private val pack: String, private val address:
     private var wire: Wire? = null; private var ready = false; private var friend: Card? = null; private var key = ""; private var seq = 0; private var guess: Guess? = null; private var last: Moment? = null; private var problem: Problem? = null; private var tries = 0
     @Volatile private var closed = false; @Volatile override var view = View(); private set
     private val gone = Object()
-    init { Thread({ while (!closed) {
+    init { Worker({ while (!closed) {
         try {
             val s = Socket(); s.connect(InetSocketAddress(address, port), 3000); val w = Wire(s, beat, ::heard, ::lost)
-            synchronized(this) { if (closed) { s.close(); return@Thread }; wire = w }
+            synchronized(this) { if (closed) { s.close(); return@Worker }; wire = w }
             w.start(); w.send(Talk.line("HELLO", pack, me.encode(), key))
             synchronized(gone) { while (synchronized(this) { wire === w }) gone.wait(500) }
-        } catch (e: IOException) { synchronized(this) { if (++tries >= 3 && key.isEmpty()) problem = Problem.NOT_FOUND; show() }; changed() } catch (e: InterruptedException) { return@Thread }
-        if (!closed) try { Thread.sleep(pause) } catch (e: InterruptedException) { return@Thread }
+        } catch (e: IOException) { synchronized(this) { if (++tries >= 3 && key.isEmpty()) problem = Problem.NOT_FOUND; show() }; changed() } catch (e: InterruptedException) { return@Worker }
+        if (!closed) try { Worker.sleep(pause) } catch (e: InterruptedException) { return@Worker }
     } }, "next-guest").apply { isDaemon = true }.start() }
     private fun show() { val m = last; val g = guess; view = View(g?.level, g?.state ?: IntArray(0), m?.round ?: 0, m?.hints ?: 0, m?.undo ?: false, m?.seconds ?: 0, friend, ready, problem) }
     @Synchronized private fun heard(w: Wire, p: List<String>) {

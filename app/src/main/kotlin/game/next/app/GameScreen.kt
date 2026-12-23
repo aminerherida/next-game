@@ -39,11 +39,11 @@ fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
 /** Games where a move can spoil the board. */
 private val Traps = listOf(Kind.TEAM, Kind.TILT, Kind.POUR, Kind.TWINS, Kind.MAZE)
 /** What to do here. Without a crate, a teamwork level is only about doors. */
-private fun ruleOf(l: Level, duo: Boolean) = (if (l.kind == Kind.TEAM && l.extra.size == 2) Kind.TWINS else l.kind).let { if (duo) it.duo else it.rule }
+internal fun ruleOf(l: Level, duo: Boolean) = (if (l.kind == Kind.TEAM && l.extra.size == 2) Kind.TWINS else l.kind).let { if (duo) it.duo else it.rule }
 /** Seconds on a level before a bulb is offered. */
 const val GIFT = 120
 
-private fun tip(k: Kind) = when (k) {
+internal fun tip(k: Kind) = when (k) {
     Kind.TWINS -> "Work backwards. Which door is last, and who has to stand still for it?"
     Kind.MAZE -> "Start at the two homes and go back. Which plate is needed last, and can its keeper still get home?"
     Kind.TEAM -> "Before you push: where does this crate end up, and who gets shut out? Every crate has one best job."
@@ -218,13 +218,13 @@ val Levels = listOf("Easy", "Normal", "Hard", "Expert", "Master")
 private val Pairs = setOf(Kind.TEAM, Kind.TWINS, Kind.MAZE)
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun Result(l: Level, save: Save, fresh: List<Pair<Int, Int>>, wear: (Outfit) -> Unit, stars: Int, gain: Int, lamps: Int, seconds: Int, hints: Int, duo: Boolean, daily: Boolean, words: Int, shown: Boolean, onShown: () -> Unit, onAgain: () -> Unit, onSolution: () -> Unit, onNext: () -> Unit, onShare: () -> Unit) {
+@Composable internal fun Result(l: Level, save: Save, fresh: List<Pair<Int, Int>>, wear: (Outfit) -> Unit, stars: Int, gain: Int, lamps: Int, seconds: Int, hints: Int, duo: Boolean, daily: Boolean, words: Int, shown: Boolean, onShown: () -> Unit, onAgain: (() -> Unit)?, onSolution: (() -> Unit)?, onNext: () -> Unit, onShare: () -> Unit, faces: Pair<Outfit, Outfit>? = null, note: String? = null) {
     val feel = LocalFeel.current; val calm = LocalCalm.current; val turn = remember { Animatable(0f) }; val pops = List(3) { remember { Animatable(0f) } }; val count = remember { Animatable(0f) }
     val first = remember { !shown }; var open by remember { mutableStateOf(shown || calm) }
     LaunchedEffect(Unit) { if (!calm) launch { turn.animateTo(1f, tween(9000, easing = LinearEasing)) }; if (calm && first) feel.voice.say(words); if (!open) { delay(SHOW); open = true } }
     LaunchedEffect(open) { if (!open) return@LaunchedEffect; onShown()
         delay(450); for (i in 0 until stars) { feel.play("star", 1f + i * .12f); launch { pops[i].animateTo(1f, spring(.38f, 320f)) }; delay(260) }; count.animateTo(gain.toFloat(), tween(600)) }
-    val o = if (l.kind == Kind.TEAM && duo) Outfit() else save.outfit
+    val o = faces?.first ?: if (l.kind == Kind.TEAM && duo) Outfit() else save.outfit; val pal = faces?.second ?: Outfit(1 - o.hero, if (o.color == 1 - o.hero) o.hero else 1 - o.hero)
     SkyBars("stage")
     Box(Modifier.fillMaxSize()) {
         Scene("stage", wash = Sun.copy(.3f))
@@ -239,12 +239,12 @@ private val Pairs = setOf(Kind.TEAM, Kind.TWINS, Kind.MAZE)
             Spacer(Modifier.weight(1.25f))
             Loud(tr(Praise[words]), 40, Modifier.graphicsLayer { scaleX = grow.value; scaleY = grow.value; alpha = min(1f, grow.value * 2) }, color = Sun, align = TextAlign.Center)
             Spacer(Modifier.weight(.35f))
-            Row(verticalAlignment = Alignment.Bottom) { Hero(o.hero, Skins[o.color], Modifier.size(120.dp, 160.dp), Offset(.3f, -1f), Mood.HAPPY, o); if (duo || l.kind in Pairs) Hero(1 - o.hero, if (o.color == 1 - o.hero) Skins[o.hero] else Skins[1 - o.hero], Modifier.size(120.dp, 160.dp), Offset(-.3f, -1f), Mood.HAPPY) }
+            Row(verticalAlignment = Alignment.Bottom) { Hero(o.hero, Skins[o.color], Modifier.size(120.dp, 160.dp), Offset(.3f, -1f), Mood.HAPPY, o); if (duo || l.kind in Pairs) Hero(pal.hero, Skins[pal.color], Modifier.size(120.dp, 160.dp), Offset(-.3f, -1f), Mood.HAPPY, pal) }
         }
         AnimatedVisibility(open, enter = slideInVertically(spring(.75f, 260f)) { it / 3 } + fadeIn(tween(220)), exit = fadeOut()) { Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(22.dp), Arrangement.spacedBy(12.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Hero(o.hero, Skins[o.color], if (duo) Modifier.size(150.dp, 200.dp) else Modifier.size(190.dp, 250.dp), mood = Mood.HAPPY, dress = o, tappable = true)
-                if (duo) Hero(1 - o.hero, if (o.color == 1 - o.hero) Skins[o.hero] else Skins[1 - o.hero], Modifier.size(150.dp, 200.dp), mood = Mood.HAPPY, tappable = true)
+                if (duo) Hero(pal.hero, Skins[pal.color], Modifier.size(150.dp, 200.dp), mood = Mood.HAPPY, dress = pal, tappable = true)
             }
             Loud(tr(Praise[words]), 32, color = Sun, align = TextAlign.Center)
             Canvas(Modifier.size(280.dp, 104.dp)) { for (i in 0..2) { val q = Offset(size.width * (.18f + .32f * i), size.height * if (i == 1) .45f else .58f); val z = size.height * .42f
@@ -254,10 +254,11 @@ private val Pairs = setOf(Kind.TEAM, Kind.TWINS, Kind.MAZE)
             }
             for (f in fresh.take(2)) key(f) { Surprise(f, save.outfit, wear) }
             Spacer(Modifier.height(4.dp))
+            if (note != null) Panel { Small(note, Ink, Modifier.fillMaxWidth(), 16, true, TextAlign.Center) }
             KeyText(tr("Next?!"), Huh, onNext, Modifier.fillMaxWidth(), 24)
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-                IconKey(Glyph.SHARE, Aha, tr("Share"), onShare, size = 58.dp); IconKey(Glyph.RESET, Paper, tr("Play again"), onAgain, size = 58.dp)
-                Toy(Paper, onSolution, Modifier.weight(1f).height(64.dp), 6.dp) { Small(tr("Show me a solution"), Ink, size = 16, bold = true) }
+                IconKey(Glyph.SHARE, Aha, tr("Share"), onShare, size = 58.dp); if (onAgain != null) IconKey(Glyph.RESET, Paper, tr("Play again"), onAgain, size = 58.dp)
+                if (onSolution != null) Toy(Paper, onSolution, Modifier.weight(1f).height(64.dp), 6.dp) { Small(tr("Show me a solution"), Ink, size = 16, bold = true) }
             }
         } }
     }

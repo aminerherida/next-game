@@ -14,7 +14,8 @@ import androidx.compose.ui.platform.*
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.*
-import androidx.lifecycle.compose.*
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.*
 import kotlinx.coroutines.flow.*
@@ -50,7 +51,8 @@ class Game(app: Application) : AndroidViewModel(app) {
     /** Teamwork puzzles for two, drawn at random: they belong to no road. */
     val multi = lines(app, "multi.txt").map { Level.decode(it) }
     private val threads = lines(app, "thread.txt").map { Level.decode(it) }
-    override fun onCleared() { feel.voice.hush(); feel.music.here = false }
+    val rooms = Rooms(this, app, viewModelScope)
+    override fun onCleared() { rooms.leave(); rooms.lookAround(false); feel.voice.hush(); feel.music.here = false }
     val byId = (all + multi + threads).associateBy { it.id }
     /** The levels one can choose by name: three per difficulty, from the easiest to the hardest. */
     val levels = all.groupBy { it.kind to it.difficulty }.values.flatMap { c -> listOf(c.first(), c[c.size / 2], c.last()) }
@@ -125,7 +127,7 @@ class Game(app: Application) : AndroidViewModel(app) {
     }
     private val lately = ArrayDeque<String>(); private var deals = 0
     /** A teamwork level at random: first the ones never solved. The very first ones are the gentlest, but never simple. */
-    fun draw(d: Int = 0): Level {
+    @Synchronized fun draw(d: Int = 0): Level {
         val s = save.value; val soft = d == 0 && s.pairs < 5; val pool = multi.filter { it.id !in lately && (if (soft) it.difficulty == 3 else d == 0 || it.difficulty == d) }.ifEmpty { multi }
         val l = pool.filter { it.id !in s.stars }.ifEmpty { pool }.let { it[Rng(System.nanoTime() + deals).int(it.size)] }
         lately.addLast(l.id); while (lately.size > 40) lately.removeFirst(); return l
@@ -181,6 +183,7 @@ class MainActivity : ComponentActivity() {
             composable("world/{k}") { WorldScreen(g, save, Kind.valueOf(it.arguments!!.getString("k")!!), go, back) }
             composable("me") { MeScreen(g, save, back) }
             composable("duo") { DuoScreen(g, save, go, back) }
+            composable("room/{mode}/{to}") { RoomScreen(g, save, it.arguments!!.getString("mode") == "host", it.arguments!!.getString("to")!!, back) }
             composable("settings") { SettingsScreen(g, save, back) }
             composable("journey") { JourneyScreen(g, save, go, back) }
             composable("threads") { JourneyScreen(g, save, go, back, "thread") }
