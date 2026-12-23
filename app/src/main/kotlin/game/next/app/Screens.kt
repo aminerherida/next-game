@@ -292,12 +292,14 @@ private fun Part.label(i: Int) = when (name) { "Who" -> names[i]; "Color of ?", 
 
 /** What opens when the stars go from [a] to [b]: the part and the choice. */
 fun opened(a: Int, b: Int, hero: Int) = Parts.flatMapIndexed { p, x -> x.need.indices.filter { p > 0 && (x.who == null || x.who == hero) && x.need[it] in a + 1..b }.map { p to it } }
-fun named(what: Pair<Int, Int>) = Parts[what.first].label(what.second)
+fun named(what: Pair<Int, Int>) = Parts[what.first].full(what.second)
+/** Far from its drawer, a color says that it is one. */
+private fun Part.full(i: Int) = if (who == null) label(i) else tr("Color: {0}", label(i).replaceFirstChar { it.lowercase() })
 /** Something new to wear, right after the win that opened it. */
 @Composable fun Surprise(what: Pair<Int, Int>, o: Outfit, wear: (Outfit) -> Unit) { val (p, i) = what; val part = Parts[p]; val x = part.set(o, i); val on = part.at(o) == i; var before by remember { mutableStateOf(o) }
     Row(Modifier.fillMaxWidth().plate(Paper, 24.dp).padding(14.dp, 10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Canvas(Modifier.size(62.dp, 76.dp)) { hero(x.hero, Skins[x.color], Offset(size.width / 2, size.height * .56f), size.width * .66f, dress = x, mood = Mood.HAPPY) }
-        Column(Modifier.weight(1f)) { Small(tr("New for you!"), Ink, size = 14, bold = true); Big(part.label(i), 18, Ink, lines = 2) }
+        Column(Modifier.weight(1f)) { Small(tr("New for you!"), Ink, size = 14, bold = true); Big(part.full(i), 18, Ink, lines = 2) }
         // On, then off again: what one wore before comes back, and the other surprise stays.
         KeyText(tr(if (on) "Take it off" else "Put it on"), if (on) Mint else Sun, { if (!on) { before = o; wear(x) } else wear(part.set(o, part.at(before)).let { when (part.name) { "Tops" -> if (o.coat == 0) it.copy(coat = before.coat) else it.copy(coat = o.coat); "Bottoms" -> it.copy(top = before.top); "Eyes" -> it.copy(eyes = before.eyes); else -> it } }) }, size = 14)
     }
@@ -322,8 +324,8 @@ private class Badge(val name: String, val how: String, val now: Int, val goal: I
     // The next thing to win is always in sight.
     val coming = Drawers.filter { it.who == null || it.who == o.hero }.flatMap { p -> p.need.mapIndexed { i, n -> Triple(p, i, n) } }.filter { it.third > save.total }.minByOrNull { it.third }
     // Why something is closed is said right here, where one is looking.
-    (locked ?: coming?.let { (p, i, n) -> tr(if (n - save.total == 1) "Next surprise in one star: {1}" else "Next surprise in {0} stars: {1}", n - save.total, p.label(i)) })?.let { Panel { Small(it, Ink, size = 15, bold = true) } }
-    FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(5.dp), Arrangement.spacedBy(5.dp)) { (Parts.map { it.name } + "Badges" + "My numbers").forEachIndexed { i, n -> val c = if (tab == i) Ink else Paper; Toy(c, { tab = i; locked = null }, depth = 4.dp, radius = 14.dp) { Small(tr(n), c.ink, Modifier.padding(9.dp, 9.dp), 13, true) } } }
+    (locked ?: coming?.let { (p, i, n) -> tr(if (n - save.total == 1) "Next surprise in one star: {1}" else "Next surprise in {0} stars: {1}", n - save.total, p.full(i)) })?.let { Panel { Small(it, Ink, size = 15, bold = true) } }
+    FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Arrangement.spacedBy(5.dp)) { (Parts.map { it.name } + "Badges").forEachIndexed { i, n -> val c = if (tab == i) Ink else Paper; Toy(c, { tab = i; locked = null }, depth = 4.dp, radius = 14.dp) { Small(tr(n), c.ink, Modifier.padding(7.dp, 10.dp), 13, true) } } }
     key(tab) { Column(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(18.dp)).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
     if (tab < Parts.size) { val part = Parts[tab]; val need = part.need
     val wide = if (tab == 0) 3 else 4
@@ -363,9 +365,9 @@ private class Badge(val name: String, val how: String, val now: Int, val goal: I
             Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) { Big(tr(b.name), 15, Ink); Small(tr(b.how), Ink, size = 15)
                 if (!on) Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(50)).background(Ink.copy(.16f))) { Box(Modifier.fillMaxHeight().fillMaxWidth((b.now / b.goal.toFloat()).coerceIn(.03f, 1f)).clip(RoundedCornerShape(50)).background(Mint)) }; Small("  ${b.now}/${b.goal}", Ink, size = 13, bold = true) } }
         } }
-    }
-    if (tab > Parts.size) Panel { listOf(tr("Rank") to "${save.rank}", tr("Levels solved") to "$solved", tr("Levels with 3 stars") to "$perfect", tr("Games won as a duo") to "${save.duoWins}", tr("Days in a row") to "${if (save.lastDaily >= g.today - 1) save.streak else 0}").forEach { (n, v) ->
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Small(n, Ink, Modifier.weight(1f), 17); Big(v, 17, Ink) } } }
+    Loud(tr("My numbers"), 22, Modifier.padding(top = 8.dp))
+    Panel { listOf(tr("Rank") to "${save.rank}", tr("Levels solved") to "$solved", tr("Levels with 3 stars") to "$perfect", tr("Games won as a duo") to "${save.duoWins}", tr("Days in a row") to "${if (save.lastDaily >= g.today - 1) save.streak else 0}").forEach { (n, v) ->
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Small(n, Ink, Modifier.weight(1f), 17); Big(v, 17, Ink) } } } }
     Spacer(Modifier.height(16.dp))
     } }
   }

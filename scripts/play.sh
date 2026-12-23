@@ -158,9 +158,9 @@ i=0; for d in 0,0,1,1,1,1 1,1,5,2,2,2 0,2,9,3,3,3 1,3,14,4,4,4 0,4,17,5,5,5 1,5,
 i=0; for d in 0,0,0,0,0,8,11,1,0,1,1 1,1,0,0,0,11,9,9,0,0,5 0,0,0,0,0,2,8,1,4,1,2 1,1,0,1,0,11,13,7,0,6,3 0,0,1,0,0,10,9,5,5,1,0 1,1,0,2,0,9,14,11,2,2,0 0,0,0,0,2,12,11,7,6,2,4 1,1,0,5,0,9,8,6,8,9,5 1,1,0,8,1,10,10,6,3,3,0 0,0,0,4,0,13,15,1,7,1,1; do i=$((i+1)); T=$([ $((i%2)) = 0 ] && echo candy || echo clay)
   open "--es lang fr --es theme $T --es look $d --es route trip/team/$((i*3+4))" 5; shot 60-fr-dressed-$i; [ $i -gt 7 ] || { open "--es lang fr --es theme $T --es look $d --es route me" 4; shot 60-fr-me-$i; }; done
 open "$F --es look 1,2,0,0,0,9,8,6,8,9,5 --es route play/team-1-1/solo --ez auto true" 9; shot 60-fr-dressed-won; open "$F --es look 1,1,0,0,0,13,8,1,1,2,1 --es route me" 8
-for t in "Tenues entières" "Couleur du ?" Badges "Mes chiffres" Cheveux Chapeau Yeux Lunettes Hauts Vestes Pantalons Chaussures Accessoires; do tapon "$t"; sleep 2; shot "57-fr-tab-${t%% *}"; done
+for t in "Tenues entières" "Couleur du ?" Badges Cheveux Chapeau Yeux Lunettes Hauts Vestes Pantalons Chaussures Accessoires; do tapon "$t"; sleep 2; shot "57-fr-tab-${t%% *}"; done
 # Something closed says why, right under the hero, and the hero stays in sight when the drawer moves.
-tapon Vestes; sleep 1; tapon "21 étoiles"; sleep 2; shot 57-fr-closed; tapon "Tenues entières"; adb shell input swipe 540 2100 540 1500 500; sleep 2; shot 57-fr-moved; tapon "Sans habits"
+tapon Vestes; sleep 1; tapon "21 étoiles"; sleep 2; shot 57-fr-closed; tapon "Tenues entières"; adb shell input swipe 540 2100 540 1500 500; sleep 2; shot 57-fr-moved; tapon Cheveux; sleep 1; tapon "Tenues entières"; sleep 1; tapon "Sans habits"; sleep 2; shot 57-fr-bare
 open "$F --es look 0,0,0,0,0,0 --es route settings" 4; for i in 1 2 3; do adb shell input swipe 540 1900 540 700 500; sleep 2; shot 51-fr-settings-$i; done
 open "$F --es route duo" 4; adb shell input swipe 540 2000 540 500 500; sleep 2; shot 51-fr-duo-2
 open "$F --es route home" 4; for i in 1 2 3 4 5; do adb shell input swipe 540 2000 540 500 500; sleep 2; shot 51-fr-home-$i; done
@@ -171,6 +171,8 @@ for k in twins tilt slide flow prism echo vault balance spot pour fit clock thre
 done
 for n in 1 2 3 4 5 13 21 340; do open "$F --es route trip/team/$n --ez teach true" 5; shot 55-fr-teach-$n; done
 open "$F --es route play/team-1-1/duo --ez auto true" 9; shot 56-fr-won
+# Every lesson, one after the other, in French.
+adb shell pm clear $P >/dev/null; for n in 243 13 21 46; do open "$F --es route trip/team/$n --ez teach true" 5; for i in 1 2 3 4 5; do look; grep -q "Passer" out/ui.xml || break; grep -q "Portes et plaques" out/ui.xml || shot 55-fr-lesson-$n-$i; tapon Passer; sleep 2; done; done
 # The chosen colors, one for each hero, are the same on every screen: number 2 is the color of the hero with the clothes, the last one the color of the other.
 L="$F --es look 0,3,3,0,0,1,14,1,0,1,0,6"; for r in home duo me journey style daily friends; do open "$L --es route $r" 5; shot 64-fr-color-$r; done
 open "$L --es route me" 5; tapon "Couleur du ?"; sleep 2; shot 64-fr-color-tab-0; tapon "Couleur du !"; sleep 2; shot 64-fr-color-tab-1

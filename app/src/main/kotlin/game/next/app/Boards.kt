@@ -174,7 +174,7 @@ private val Gates get() = listOf(Ruby, Mint, Violet, Rose, Sun)
                     step = if (p.won) b * 2 - 1 else kotlin.math.sin((pos[i].x + pos[i].y) * 2 * Math.PI.toFloat())) } }
         }
         // Whoever stands just below a home or a plate hides it: a little sign in the corner says what is there.
-        if (!p.won) for (i in 0..1) { val u = s[i] - l.w; if (u < 0 || (0 until if (team) l.extra.size else 2).any { s[it] == u }) continue
+        if (!p.won && !p.coach) for (i in 0..1) { val u = s[i] - l.w; if (u < 0 || (0 until if (team) l.extra.size else 2).any { s[it] == u }) continue
             val g = l.grid[u]; val o = Offset((u % l.w + .82f) * c, (u / l.w + .2f) * c)
             if (g == 2 || g == 3) { drawCircle(Color.White, c * .2f, o); drawCircle(colors[g - 2], c * .165f, o); mark(g - 2, Color.White, o, c * .13f) }
             else if (g in 10..19) { drawCircle(Color.White, c * .2f, o); drawCircle(Gates[hue(g - 10)], c * .165f, o); shape(hue(g - 10) + 1, Color.White, o, c * .1f) } }

@@ -5,6 +5,7 @@
 - « Recommencer » s'annule avec la flèche bleue, même si le téléphone a fermé le jeu entre-temps.
 - Un petit signe montre la maison ou la plaque cachée derrière un personnage. Les cases réservées ne ressemblent plus à une maison.
 - Garde-robe : le personnage reste en haut, tous les tiroirs se voient, le message « s'ouvre à X étoiles » s'affiche sous le personnage. « Sans habits » enlève tout. Badges et chiffres ont leur tiroir.
+- Le personnage n'explique plus la même règle à chaque niveau après le 12 : on touche « Astuce » si on en a besoin.
 - Les couleurs gagnées sont annoncées comme les habits.
 - Défi du jour : les meilleurs jeux seulement, jamais le même deux jours de suite, plus dur le week-end.
 - « Coup de main » facile ne montre plus trois fois le même niveau. L'écran reste debout. Les pages ne passent plus sous l'heure.

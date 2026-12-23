@@ -827,6 +827,8 @@ Pop star|Star de la pop|Estrella del pop
 Calm|Zen|Tranquilo
 Full outfits|Tenues entières|Conjuntos
 No clothes|Sans habits|Sin ropa
+Color: {0}|Couleur : {0}|Color: {0}
+No door here! Push the crate into the hole, or find another way, and get both of them home.|Pas de porte ici ! Pousse la caisse dans le trou, ou trouve un autre chemin, et ramène-les tous les deux à la maison.|¡Aquí no hay puertas! Empuja la caja al agujero, o busca otro camino, y lleva a los dos a casa.
 Also new in your wardrobe: {0}|Aussi dans ta garde-robe : {0}|También en tu armario: {0}
 Violet ends|Pointes violettes|Puntas violetas
 Pink bob|Carré rose|Melena rosa

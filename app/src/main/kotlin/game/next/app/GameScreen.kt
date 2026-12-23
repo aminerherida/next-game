@@ -39,7 +39,8 @@ fun clock(s: Int) = "%d:%02d".format(s / 60, s % 60)
 /** Games where a move can spoil the board. */
 private val Traps = listOf(Kind.TEAM, Kind.TILT, Kind.POUR, Kind.TWINS, Kind.MAZE)
 /** What to do here. Without a crate, a teamwork level is only about doors. */
-internal fun ruleOf(l: Level, duo: Boolean) = (if (l.kind == Kind.TEAM && l.extra.size == 2) Kind.TWINS else l.kind).let { if (duo) it.duo else it.rule }
+/** Doors are only talked about where there are some. */
+internal fun ruleOf(l: Level, duo: Boolean) = if (l.kind == Kind.TEAM && l.extra.size > 2 && l.grid.none { it in 20..29 }) "No door here! Push the crate into the hole, or find another way, and get both of them home." else (if (l.kind == Kind.TEAM && l.extra.size == 2) Kind.TWINS else l.kind).let { if (duo) it.duo else it.rule }
 /** Seconds on a level before a bulb is offered. */
 const val GIFT = 120
 
@@ -73,7 +74,7 @@ const val EVERY = 90
     var seconds by rememberSaveable(l.id) { mutableIntStateOf(0) }; var moves by rememberSaveable(l.id) { mutableIntStateOf(0) }
     var stars by rememberSaveable(l.id) { mutableIntStateOf(0) }; var gain by rememberSaveable(l.id) { mutableIntStateOf(0) }; var lamps by rememberSaveable(l.id) { mutableIntStateOf(0) }
     var fresh by remember(l.id) { mutableStateOf(emptyList<Pair<Int, Int>>()) }
-    var hint by remember(l.id) { mutableStateOf<Move?>(null) }; var trail by remember(l.id) { mutableStateOf(emptyList<Move>()) }; var say by remember(l.id) { mutableStateOf(tr(ruleOf(l, duo))) }; var talking by remember(l.id) { mutableStateOf(true) }
+    var hint by remember(l.id) { mutableStateOf<Move?>(null) }; var trail by remember(l.id) { mutableStateOf(emptyList<Move>()) }; var say by remember(l.id) { mutableStateOf(tr(ruleOf(l, duo))) }; var talking by remember(l.id) { mutableStateOf(stop <= 12 || morph != null) } // further on everybody knows the rule: the hero waits to be asked
     var demo by remember(l.id) { mutableStateOf(false) }; var replay by remember(l.id) { mutableIntStateOf(0) }; var oops by remember(l.id) { mutableIntStateOf(0) }
     val name = if (stop > 0) tr("Level {0}", stop) else tr(l.title)
     // New ideas are taught on little boards before the level; new games are shown by a hand on the level itself.
@@ -142,7 +143,7 @@ const val EVERY = 90
         val here = s; scope.launch { val lost = withContext(Dispatchers.Default) { Solver.stuck(l, here) }; if (won || !s.contentEquals(here)) return@launch
             say = if (lost) tr(if (l.kind == Kind.TEAM) "That push closed the way. Undo it, it's free!" else "This one is a dead end. Start over, it's free!") else tr("I checked: it can still be solved from here.") + " " + tr(tip(l.kind)); talking = true } }
     // Starting over can be taken back too: the button is right next to the other one, and a long level is easily lost.
-    fun restart() { val new = r.initial(l); if (won || l.kind != Kind.TEAM) undo.clear() else if (!s.contentEquals(new)) undo.add(s); s = new; hint = null; trail = emptyList(); replay++; feel.play("move") }
+    fun restart() { val new = r.initial(l); if (won || l.kind != Kind.TEAM) undo.clear() else if (!s.contentEquals(new)) undo.add(s); s = new; talking = false; hint = null; trail = emptyList(); replay++; feel.play("move") }
     fun solution() { demo = true; scope.launch {
         s = r.initial(l); hint = null; trail = emptyList(); delay(700)
         for (m in l.solution) { act(m); delay((12_000L / l.solution.size).coerceIn(70, 380)) }
@@ -192,7 +193,7 @@ const val EVERY = 90
             // Everything that helps sits under the thumb.
             Row(Modifier.fillMaxWidth().padding(14.dp, 4.dp, 14.dp, 10.dp), Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
                 if (l.kind == Kind.ECHO && !duo) IconKey(Glyph.EYE, Violet, tr("Watch again"), { replay++; s = intArrayOf(0, s[1]) }, on = !won, size = 58.dp)
-                if (l.kind == Kind.TEAM) IconKey(Glyph.UNDO, Aha, tr("Undo"), { undo.removeLastOrNull()?.let { s = it; hint = null; trail = emptyList(); feel.play("move") } }, Modifier.graphicsLayer { if (undo.isNotEmpty()) { scaleX = beat; scaleY = beat } }, on = !won && undo.isNotEmpty(), size = 58.dp)
+                if (l.kind == Kind.TEAM) IconKey(Glyph.UNDO, Aha, tr("Undo"), { undo.removeLastOrNull()?.let { s = it; talking = false; hint = null; trail = emptyList(); feel.play("move") } }, Modifier.graphicsLayer { if (undo.isNotEmpty()) { scaleX = beat; scaleY = beat } }, on = !won && undo.isNotEmpty(), size = 58.dp)
                 IconKey(Glyph.RESET, Mint, tr("Start over"), ::restart, Modifier.graphicsLayer { if (l.kind != Kind.TEAM || undo.isEmpty()) { scaleX = beat; scaleY = beat } }, on = !won, size = 58.dp)
                 IconKey(Glyph.HELP, Violet, tr("How to play"), { if (lessons(l).isEmpty()) { say = tr(ruleOf(l, duo)); talking = true } else school = lessons(l) }, on = !won, size = 58.dp)
                 // Only the level one is stuck on can be skipped.
