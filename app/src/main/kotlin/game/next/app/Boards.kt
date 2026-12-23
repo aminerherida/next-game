@@ -116,16 +116,20 @@ private val Gates get() = listOf(Ruby, Mint, Violet, Rose, Sun)
     val open = List(5) { animateFloatAsState(if (isOpen(l, s, it)) 1f else 0f, spring(.6f, 350f), label = "door").value }
     val anyOpen = (0..4).filter { isOpen(l, s, it) }
     LaunchedEffect(anyOpen) { if (anyOpen.isNotEmpty() && p.live) feel.play("open") }
-    val pos = List(2) { animateOffsetAsState(Offset((s[it] % l.w).toFloat(), (s[it] / l.w).toFloat()), spring(.62f, 700f), label = "hero").value }
+    val pos = List(2) { animateOffsetAsState(Offset((s[it] % l.w).toFloat(), (s[it] / l.w).toFloat()), if (team && l.grid[s[it]] == 9) snap() else spring(.62f, 700f), label = "hero").value }; var through by remember(l.id) { mutableIntStateOf(-1) }
+    // Several steps can follow each other before the board is drawn again.
+    val at = remember(l.id) { IntArray(2) }; at[0] = s[0]; at[1] = s[1]
     val crates = if (team) (2 until l.extra.size).filter { s[it] >= 0 }.map { i -> i to key(i) { animateOffsetAsState(Offset((s[i] % l.w).toFloat(), (s[i] / l.w).toFloat()), spring(.75f, 700f), label = "crate").value } } else emptyList()
     val colors = listOf(Huh, Aha); var held by remember(l.id) { mutableStateOf(emptySet<Int>()) }
     val lives = List(2) { life(it, it in held && !p.won) }
     fun middle(i: Int) = Offset((s[i] % l.w + .5f) * c, (s[i] / l.w + .5f) * c)
     Canvas(Modifier.fillMaxSize().tray(Art.look.frame, floor = Sand.shade(.16f)).semantics { contentDescription = tr("Board. Drag Huh or Aha.") }
-        .dragPieces(l.id, p.live, { o -> (0..1).minBy { (o - middle(it)).getDistance() }.takeIf { (o - middle(it)).getDistance() < c * 1.1f } }, { held = it }) { i, acc ->
+        .dragPieces(l.id, p.live, { o -> (0..1).minBy { (o - middle(it)).getDistance() }.takeIf { (o - middle(it)).getDistance() < c * 1.1f } }, { held = it; if (through !in it) through = -1 }) { i, acc ->
             val d = axis(acc)
-            if (max(abs(acc.x), abs(acc.y)) < c * .55f) acc
-            else if (p.onMove(Move(i, d))) acc - Offset(DX[d] * c, DY[d] * c)
+            // Behind a portal the finger is no longer near the hero: it has to be put down again.
+            if (through == i) Offset.Zero
+            else if (max(abs(acc.x), abs(acc.y)) < c * .55f) acc
+            else if (p.onMove(Move(i, d))) { at[i] += DX[d] + DY[d] * l.w; if (team && l.grid[at[i]] == 9) { through = i; feel.play("open"); Offset.Zero } else acc - Offset(DX[d] * c, DY[d] * c) }
             // In a corridor the finger cuts the corners: try the other direction too.
             else if (maze && min(abs(acc.x), abs(acc.y)) > c * .4f && axis(if (d % 2 == 1) Offset(0f, acc.y) else Offset(acc.x, 0f)).let { e -> p.onMove(Move(i, e)) })
                 (if (d % 2 == 1) Offset(acc.x, 0f) else Offset(0f, acc.y)).clampTo(c * .5f)
@@ -139,6 +143,8 @@ private val Gates get() = listOf(Ruby, Mint, Violet, Rose, Sun)
                 (g == 4 || g == 5) && team -> { piece("pass_${g - 4}", x, y, c); mark(g - 4, Color.White, Offset(x + c / 2, y + c / 2), c * .26f) }
                 (g == 6 || g == 7) && team -> when (Team.ground(l, s, i)) { 0 -> piece("crack", x, y, c); 1 -> piece("hole", x, y, c); else -> { piece("hole", x, y, c); piece("filled", x, y, c) } }
                 g in 30..33 -> oneWay(x, y, c, g - 30, b)
+                g == 8 && team -> ice(x, y, c)
+                g == 9 && team -> portal(x, y, c, b)
                 g == 2 || g == 3 -> { drawCircle(colors[g - 2].copy(.16f + .14f * b), c * (.42f + .06f * b), Offset(x + c / 2, y + c / 2)); piece("home_${g - 2}", x, y, c); mark(g - 2, Color.White, Offset(x + c / 2, y + c * .47f), c * .22f) }
             }
         }
@@ -162,7 +168,8 @@ private val Gates get() = listOf(Ruby, Mint, Violet, Rose, Sun)
         }
         // The way to walk now, up to the place where this one has to wait.
         if (p.trail.size > 1 && !p.coach) { var q = Offset((s[p.trail[0].a] % l.w + .5f) * c, (s[p.trail[0].a] / l.w + .5f) * c)
-            for (h in p.trail) { val n = q + Offset(DX[h.b] * c, DY[h.b] * c); drawLine(Ink, q, n, c * .16f, StrokeCap.Round); drawLine(colors[h.a], q, n, c * .08f, StrokeCap.Round); q = n }
+            for (h in p.trail) { val n = q + Offset(DX[h.b] * c, DY[h.b] * c); drawLine(Ink, q, n, c * .16f, StrokeCap.Round); drawLine(colors[h.a], q, n, c * .08f, StrokeCap.Round); q = n
+                val t = (n.x / c).toInt() + (n.y / c).toInt() * l.w; val o = if (team) Team.twin(l, t) else -1; if (o >= 0) q = Offset((o % l.w + .5f) * c, (o / l.w + .5f) * c) }
             drawCircle(Ink, c * (.2f + .05f * b), q); drawCircle(colors[p.trail[0].a], c * (.12f + .05f * b), q)
         }
         if (!p.coach) p.hint?.let { h -> arrow(Offset((pos[h.a].x + .5f + DX[h.b] * (.75f + b * .15f)) * c, (pos[h.a].y + .5f + DY[h.b] * (.75f + b * .15f)) * c), h.b, c * .32f, Ink) }
@@ -177,6 +184,19 @@ private fun DrawScope.oneWay(x: Float, y: Float, c: Float, d: Int, b: Float) {
     val o = Offset(x + c / 2, y + c * .47f)
     rotate(d * 90f, o) { for (i in 0..1) { val q = o.y + c * (.2f - .26f * i - .05f * b)
         drawPath(Path().apply { moveTo(o.x - c * .22f, q); lineTo(o.x, q - c * .19f); lineTo(o.x + c * .22f, q) }, Sun.copy(if (i == 0) .6f + .4f * (1 - b) else .6f + .4f * b), style = Stroke(c * .1f, cap = StrokeCap.Round, join = StrokeJoin.Round)) } }
+}
+
+/** Smooth pale blue floor with streaks of light: crates slide on it. */
+private fun DrawScope.ice(x: Float, y: Float, c: Float) {
+    square(x, y, c, Color(0xFFBDEBFF), .015f, .12f)
+    for ((q, w) in listOf(.2f to .09f, .42f to .045f)) drawLine(Color.White.copy(.9f), Offset(x + c * (q + .3f), y + c * .16f), Offset(x + c * q, y + c * (.46f + q * .3f)), c * w, StrokeCap.Round)
+    drawLine(Color(0xFF7FC8EC).copy(.8f), Offset(x + c * .84f, y + c * .6f), Offset(x + c * .62f, y + c * .84f), c * .05f, StrokeCap.Round)
+}
+/** A glowing well: whoever steps in comes out of its twin. */
+private fun DrawScope.portal(x: Float, y: Float, c: Float, b: Float) {
+    val o = Offset(x + c / 2, y + c / 2); drawCircle(Color(0xFFB06BFF).copy(.25f + .2f * b), c * (.44f + .04f * b), o)
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFF3DFFF), Color(0xFF9A4DFF), Color(0xFF3B1470)), o, c * .4f), c * .39f, o); drawCircle(Color.White.copy(.9f), c * .39f, o, style = Stroke(c * .045f))
+    for (i in 0..2) drawArc(Color.White.copy(.8f - .2f * i), i * 120f + b * 60f, 95f, false, o - Offset(1f, 1f) * (c * (.28f - .08f * i)), Size(1f, 1f) * (c * (.56f - .16f * i)), style = Stroke(c * .045f, cap = StrokeCap.Round))
 }
 
 private fun isOpen(l: Level, s: IntArray, c: Int) = if (l.kind == Kind.TEAM) Team.open(l, s, c) else Twins.open(l, s, c)

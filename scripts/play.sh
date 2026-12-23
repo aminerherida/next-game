@@ -4,7 +4,7 @@ P=game.next.app; O=out/shots; mkdir -p $O
 # Two levels of the adventure with one-way squares, and the first levels of the road, wherever they are today.
 ARROWS=$(python3 -c "
 r={l.split('|')[0]:l.split('|') for l in open('app/src/main/assets/levels.txt',encoding='utf8')}
-print(*[i for i in open('app/src/main/assets/adventure.txt').read().split() if any(int(c)>=30 for c in r[i][6].split(','))][:60:20])"); read ARROW1 ARROW2 ARROW3 <<< "$ARROWS"; ROAD=$(sed -n '6p;16p;18p;25p' app/src/main/assets/adventure.txt | tr '\n' ' ')
+print(*[i for i in open('app/src/main/assets/adventure.txt').read().split() if any(int(c)>=30 for c in r[i][6].split(','))][:60:20])"); read ARROW1 ARROW2 ARROW3 <<< "$ARROWS"; ROAD=$(sed -n '2p;13p;23p;25p;33p;35p;37p;43p;54p;55p;60p;63p;84p;170p' app/src/main/assets/adventure.txt | tr '\n' ' ')
 adb install -r debug.apk
 # The launcher of the emulator is slow to start; its complaints must not cover our screens.
 adb shell settings put global hide_error_dialogs 1; adb shell settings put secure anr_show_background 0
@@ -71,7 +71,7 @@ for k in tilt slide flow prism pour fit clock thread; do open "--es route play/$
 for r in home me journey duo play/team-2-1/duo play/maze-2-1/duo play/tilt-2-1/solo play/slide-2-1/solo play/pour-2-1/solo play/fit-2-1/solo; do open "--es theme candy --es route $r" 6; shot 24-candy-${r//\//_}; done
 open "--es theme candy --es route play/team-1-1/duo --ez auto true" 9; shot 24-candy-won; open "--es theme clay --es route home" 4
 # Real fingers: solve the crate lesson by dragging, exactly as the hand shows it. The board is 5 x 3 squares.
-adb shell pm clear $P; open "--es lang en --es theme clay --es route trip/team/1 --ez teach true" 6; tapon Skip; sleep 3; shot 39-crate-lesson
+adb shell pm clear $P; open "--es lang en --es theme clay --es route trip/team/4 --ez teach true" 6; tapon Skip; sleep 3; shot 39-crate-lesson
 cat > /tmp/cells.py <<'PY'
 import re
 t=open('out/ui.xml',encoding='utf8',errors='ignore').read()
@@ -103,9 +103,9 @@ elif l[1]=='SLIDE':
         i,d=map(int,q.split(':')); up=x[i*4+3]; X=(x[i*4]+.5)*c if up else (at[i]+.5)*c; Y=(at[i]+.5)*c if up else (x[i*4+1]+.5)*c; at[i]+=d; print('swipe',int(b[0]+X),int(b[1]+Y),int(b[0]+X+(0 if up else d*c)),int(b[1]+Y+(d*c if up else 0)),300)
 elif l[1] in ('TEAM','TWINS','MAZE'):
     # One drag for every step, starting on the hero who has to move.
-    b=box([n for n in nodes if 'Drag Huh or Aha' in n][0]); c=(b[2]-b[0])/w; at=[int(a) for a in l[7].split(',')][:2]; P=lambda i:(int(b[0]+(i%w+.5)*c),int(b[1]+(i//w+.5)*c))
+    b=box([n for n in nodes if 'Drag Huh or Aha' in n][0]); c=(b[2]-b[0])/w; at=[int(a) for a in l[7].split(',')][:2]; G=[int(a) for a in l[6].split(',')]; P=lambda i:(int(b[0]+(i%w+.5)*c),int(b[1]+(i//w+.5)*c))
     for q in l[8].split(','):
-        who,d=map(int,q.split(':')); n=at[who]+(-w,1,w,-1)[d]; print('swipe',*P(at[who]),*P(n),300); at[who]=n
+        who,d=map(int,q.split(':')); n=at[who]+(-w,1,w,-1)[d]; print('swipe',*P(at[who]),*P(n),300); at[who]=next((c for c in range(len(G)) if G[c]==9 and c!=n),n) if G[n]==9 else n
 else:
     b=box([n for n in nodes if 'Drag from number 1' in n][0]); c=(b[2]-b[0])/w; at=lambda i:(int(b[0]+(i%w+.5)*c),int(b[1]+(i//w+.5)*c)); p=[int(l[7].split(',')[0])]+m; a=0
     for i in range(1,len(p)):
@@ -162,7 +162,10 @@ open "$F --es route play/team-2-17/duo" 6; tapon Indice; sleep 2; shot 56-fr-no-
 # The one-way squares: the lesson, then real levels.
 open "$F --es route play/$ARROW1/solo --ez teach true" 6; for i in 1 2 3 4 5 6 7 8; do look; grep -q "Sens unique" out/ui.xml && break; tapon Passer; sleep 2; done; shot 61-fr-arrow-lesson
 for i in $ARROW1 $ARROW2; do open "$F --es route play/$i/solo" 5; shot 61-fr-arrow-$i; done; open "--es theme candy --es route play/$ARROW2/solo" 5; shot 61-candy-arrow
-for n in 5 7 11 12 16 18 21 25; do open "$F --es route trip/team/$n" 5; shot 62-fr-road-$n; done
+for n in 1 4 14 24 34 35 37 43 54 55 57 63 84 118 170 600; do open "$F --es route trip/team/$n" 5; shot 62-fr-road-$n; done
+# The lessons of the new squares, shown by the hand.
+adb shell pm clear $P >/dev/null; for w in "34 Les téléporteurs portal" "54 La glace ice"; do n=${w%% *}; id=${w##* }; t=${w#* }; t=${t% *}; open "$F --es route trip/team/$n --ez teach true" 6; for i in 1 2 3 4 5 6 7 8; do look; grep -q "$t" out/ui.xml && break; tapon Passer; sleep 2; done; shot 63-fr-lesson-$id; done
+open "--es theme candy --es route trip/team/57" 5; shot 63-candy-ice; open "--es theme candy --es route trip/team/37" 5; shot 63-candy-portal
 for r in language style hello home duo me settings journey; do open "--es lang es --es theme candy --es route $r" 5; shot 57-es-$r; done
 adb logcat -d | grep -o "CUT .*" | sort -u > out/cut.log
 # Change the language by hand in the settings, then restart: it must be remembered.

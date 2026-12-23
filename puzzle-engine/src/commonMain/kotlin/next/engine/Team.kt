@@ -4,6 +4,8 @@ package next.engine
  * Two heroes, crates to push, doors, holes and thin floor.
  * Grid: 0 floor, 1 wall, 2 Huh's home, 3 Aha's home, 4 only Huh, 5 only Aha, 6 cracked, 7 hole, 10+c plate, 20+c door,
  * 30+d one way: nobody and no crate moves against direction d, neither onto the square nor off it.
+ * 8 ice: a crate pushed onto it slides on until something stops it; heroes walk normally.
+ * 9 portal, always two of them: who steps on one stands on the other. Crates cannot enter.
  * Extra: Huh, Aha, crates. State: the same (-1 for a crate that filled a hole), then one number per cracked cell or hole:
  * 0 cracked, 1 hole, 2 filled. Move(who, direction).
  */
@@ -25,6 +27,8 @@ object Team : Rules {
     private fun beside(l: Level, p: Int, d: Int): Int { val x = p % l.w + DX[d]; val y = p / l.w + DY[d]; return if (x < 0 || y < 0 || x >= l.w || y >= l.h) -1 else y * l.w + x }
     private fun crate(l: Level, s: IntArray, cell: Int): Int { for (i in 2 until l.extra.size) if (s[i] == cell) return i; return -1 }
 
+    /** The other portal, or -1 when [cell] is none. */
+    fun twin(l: Level, cell: Int): Int { if (l.grid[cell] != 9) return -1; for (i in l.grid.indices) if (i != cell && l.grid[i] == 9) return i; return -1 }
     fun door(g: Int) = g in 20..29
     private fun against(l: Level, cell: Int, d: Int) = l.grid[cell] == 30 + (d + 2) % 4
     /** The only thing that forbids [m] may be the arrow under one's feet or in front. */
@@ -40,16 +44,22 @@ object Team : Rules {
         if (c < 0 && door(g) && !open(l, s, g - 20, m.a)) return null
         val r = s.copyOf()
         if (c >= 0) {
-            val u = beside(l, t, m.b)
+            var u = beside(l, t, m.b)
             if (u < 0 || u == s[1 - m.a] || crate(l, s, u) >= 0 || against(l, u, m.b)) return null
             val q = l.grid[u]
-            if (q in 1..5 || (door(q) && !open(l, s, q - 20, m.a, c))) return null
+            if (q in 1..5 || q == 9 || (door(q) && !open(l, s, q - 20, m.a, c))) return null
             // Thin floor breaks as soon as the crate leaves it: there is nothing left to step on.
             if (ground(l, s, t) == 0) return null
+            while (l.grid[u] == 8) {
+                val v = beside(l, u, m.b); if (v < 0 || v == s[0] || v == s[1] || crate(l, s, v).let { it >= 0 && it != c } || against(l, v, m.b)) break
+                val z = l.grid[v]; if (z in 1..5 || z == 9 || (door(z) && !open(l, s, z - 20, m.a, c))) break
+                u = v
+            }
             if (ground(l, s, u) == 1) { r[c] = -1; dig(l, r, u, 2) } else r[c] = u
         }
+        val o = twin(l, t); if (o >= 0 && o == s[1 - m.a]) return null
         if (ground(l, s, p) == 0) dig(l, r, p, 1)
-        r[m.a] = t
+        r[m.a] = if (o >= 0) o else t
         return r
     }
     override fun solved(l: Level, s: IntArray) = l.grid[s[0]] == 2 && l.grid[s[1]] == 3
@@ -103,6 +113,8 @@ object Team : Rules {
         val out = ArrayList<String>()
         for (i in 2 until l.extra.size) if (same(l.copy(extra = l.extra.filterIndexed { k, _ -> k != i }))) out.add("crate $i is useless")
         for (i in l.grid.indices) if (l.grid[i] in 10..33 && same(l.copy(grid = l.grid.mapIndexed { k, v -> if (k == i) 0 else v }))) out.add("cell $i is useless")
+        if (9 in l.grid && solve(l.copy(grid = l.grid.map { if (it == 9) 1 else it })) != null) out.add("the portals are useless")
+        if (8 in l.grid && solve(l.copy(grid = l.grid.map { if (it == 8) 0 else it }))?.let { it.moves.size <= best.moves.size + 1 && it.turns <= best.turns } == true) out.add("the ice is useless")
         return out
     }
 }

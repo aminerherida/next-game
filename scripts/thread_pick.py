@@ -10,9 +10,9 @@ for l in open(sys.argv[1]):
     seen.add(key); rows.append((math.log2(int(t)) + w * h * .04 - len(b) * .1, w, h, b, p))
 rows.sort(key=lambda r: r[0]); out = []; used = set(); past = []
 for n in range(N):
-    # The road starts past the simplest boards, and comes in waves: one of seven makes one doubt, the next one lets one breathe.
+    # The road starts past the simplest boards, and comes in waves: of ten, two make one doubt and three let one breathe.
     PTS = [(0, .06), (3, .18), (15, .4), (60, .56), (200, .75), (N - 1, .985)]; (a, p), (b, q) = next((u, v) for u, v in zip(PTS, PTS[1:]) if n <= v[0])
-    want = rows[int(len(rows) * min(.995, p + (q - p) * (n - a) / (b - a) + (n > 3) * (0, .03, -.03, .14, -.13, .02, .06)[n % 7]))][0]
+    want = rows[int(len(rows) * min(.995, p + (q - p) * (n - a) / (b - a) + (n > 3) * (0, .05, -.13, .02, .14, -.12, .02, .06, -.1, .15)[n % 10]))][0]
     # Close to the wanted difficulty, and rarely the same board size twice in a row.
     i = min((i for i in range(len(rows)) if i not in used), key=lambda i: abs(rows[i][0] - want) + (.25 if rows[i][1:3] in past[-2:] else 0) + (.12 if len(rows[i][4]) == rows[i][1] * rows[i][2] else 0))
     used.add(i); out.append(rows[i]); past.append(rows[i][1:3])

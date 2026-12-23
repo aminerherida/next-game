@@ -510,3 +510,9 @@ One way only|Sens unique|Sentido único
 Never against the arrow. The top one says no: take the bottom one.|Jamais à contresens de la flèche. Celle du haut dit non : passe par celle du bas.|Nunca en contra de la flecha. La de arriba dice no: pasa por la de abajo.
 Through! And there is no coming back. Crates obey the arrows too.|C'est passé ! Et on ne revient pas en arrière. Les caisses obéissent aussi aux flèches.|¡Listo! Y no hay vuelta atrás. Las cajas también obedecen a las flechas.
 Not against the arrow!|Pas à contresens de la flèche !|¡No en contra de la flecha!
+The portals|Les téléporteurs|Los portales
+Here you are, on the other side!|Et te voilà de l'autre côté !|¡Ya estás del otro lado!
+Step into a portal: you come out of the other one. Crates can't go in.|Entre dans un téléporteur : tu ressors par l'autre. Les caisses n'y entrent pas.|Entra en un portal: sales por el otro. Las cajas no pueden entrar.
+The ice|La glace|El hielo
+Whee! It slid all the way onto the plate. The door is open, go home.|Et hop ! Elle a glissé jusqu'à la plaque. La porte est ouverte, rentre.|¡Yuju! Se deslizó hasta la placa. La puerta está abierta, vuelve a casa.
+On ice, a crate slides until something stops it. You walk normally. Give it a push!|Sur la glace, une caisse glisse jusqu'à ce que quelque chose l'arrête. Toi, tu marches normalement. Pousse-la !|En el hielo, una caja se desliza hasta que algo la detiene. Tú caminas normal. ¡Empújala!

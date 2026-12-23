@@ -1,5 +1,6 @@
 """Writes the solo roads: adventure.txt (Huh and Aha), mix.txt (all the other games). `check` only looks at them.
-A road comes in waves: it climbs, then a level that makes one doubt, then one to breathe. How hard a level is was measured, not guessed:
+The adventure goes by chapters: every new thing is taught alone and simple, then blended with the older ones, and every ten levels have two very hard ones and two or three to breathe.
+The mix comes in waves of ten in the same spirit. How hard a level is was measured, not guessed:
 content/effort.txt (teamwork, scripts/team/hard.js) and content/luck.txt (other games, `luck` of the content module)."""
 import math, sys
 from collections import Counter
@@ -12,37 +13,75 @@ luck = {i: int(n) for i, n in (l.split() for l in open('content/luck.txt'))}; ow
 for k in GAMES:
     c = [i for i in rows if kind(i) == k]; n = len(c); c.sort(key=lambda i: (luck.get(i, 0) if k in ('tilt', 'slide', 'pour', 'prism', 'fit') else 0, int(i.split('-')[1]), int(i.split('-')[2])))
     for a, i in enumerate(c): own[i] = a / (n - 1)
-WAVE = (0, .15, -.1, .55, -.5, .1, .3)  # the fourth of seven is the one that hurts, the fifth lets one breathe
+WAVE = (0, .15, -.45, .1, .55, -.4, .1, .3, -.3, .6)  # ten levels: two that hurt, three to breathe
 def climb(n, pts):
     for (a, p), (b, q) in zip(pts, pts[1:]):
         if n <= b: return p + (q - p) * (n - a) / (b - a)
     return pts[-1][1]
-def parts(i): g = [int(a) for a in rows[i][6].split(',')]; return {'door' for a in g if 20 <= a < 30} | {'crack' for a in g if a == 6} | {'hole' for a in g if a == 7} | {'pass' for a in g if a in (4, 5)} | {'arrow' for a in g if a >= 30} | ({'crate'} if kind(i) == 'team' and rows[i][7].count(',') > 1 else set())
+def parts(i):
+    g = [int(a) for a in rows[i][6].split(',')]; tests = {'door': range(20, 30), 'two': range(21, 30), 'crack': (6,), 'hole': (7,), 'pass': (4, 5), 'arrow': range(30, 34), 'ice': (8,), 'portal': (9,)}
+    return frozenset({k for k, v in tests.items() if any(a in v for a in g)} | ({'crate'} if kind(i) == 'team' and rows[i][7].count(',') > 1 else set()))
+# What is new, and how many levels later the next new thing comes: quickly at first, then after longer and longer stretches of blends.
+NEW = [('door', 3), ('crate', 10), ('arrow', 10), ('hole', 10), ('portal', 10), ('', 10), ('ice', 10), ('', 20), ('crack', 10), ('', 20), ('pass', 10), ('', 30), ('two', 10)]
+EASY = 2.75  # below this one can breathe
 def check():
     bad = 0
     for f, ok, of in (('adventure.txt', HEROES, hard), ('mix.txt', GAMES, own)):
         t = read(f); wrong = [i for i in t if i not in of or kind(i) not in ok]; twice = len(t) - len(set(t)); near = sum(kind(a) == kind(b) for a, b in zip(t, t[1:])); n = len(t); v = [of.get(i, 0) for i in t]; up = [sum(v[a:a + n // 10]) / (n // 10) for a in range(0, n - n // 10 + 1, n // 10)]
         print(f, n, 'levels,', len(wrong), 'wrong,', twice, 'twice,', near, 'same game in a row, how hard', ' '.join(f'{x:.2f}' for x in up), '| first 24:', ' '.join(f'{x:.1f}' for x in v[:24]), dict(Counter(map(kind, t))))
         bad += len(wrong) + twice + (near if f == 'mix.txt' else 0) + (n < 500) + sum(b < a - .12 for a, b in zip(up, up[1:]))
-    t = read('adventure.txt'); print('levels luck alone would win quickly after the first four:', sum(hard[i] < 2 for i in t[4:])); bad += any(hard[i] < 2 for i in t[4:])
+    t = read('adventure.txt'); known = set(); n = 0
+    for new, size in NEW: # Nothing shows up before its lesson, and its first two levels are simple and free of the other special things.
+        known |= {new} - {''}; part = t[n:n + size]; n += size
+        early = [i for i in part if parts(i) - known]; first = [i for i in part[:2] if new and (hard[i] > 2.6 or new not in parts(i) or parts(i) - {new, 'door', 'crate'})]; calm = sum(hard[i] < EASY + .3 for i in part)
+        print(f'{new or "blend":7}', ' '.join(f'{hard[i]:.1f}' for i in part), '| too early', early, '| not simple', first); bad += len(early) + len(first) + (size == 10 and calm < 2)
+    tens = [t[a:a + 10] for a in range(n, len(t) - 9, 10)]; calm = [sum(hard[i] < 3.3 for i in c) for c in tens]; same = sum(parts(a) == parts(b) for a, b in zip(t[n:], t[n + 1:])); print('after the lessons:', len(tens), 'tens, easy ones in each:', min(calm), 'to', max(calm), '; same blend twice in a row:', same, dict(Counter('+'.join(sorted(parts(i) - {'door', 'crate'})) for i in t[n:]).most_common(12))); bad += min(calm) < 2
     sys.exit(bool(bad))
 if 'check' in sys.argv: check()
-# Adventure. The first hundred are chosen one by one: short, and never more than one new thing at a time.
-left = {i for i in rows if kind(i) in HEROES and i in hard and hard[i] >= 1.6}; road = []; known = {'crate', 'door'}
-def early(n): return climb(n, [(1, 14), (4, 18), (16, 22), (60, 30), (100, 40)])
-for n in range(1, 101):
-    want = climb(n, [(1, 1.7), (3, 2.1), (8, 2.5), (16, 2.8), (40, 3.2), (100, 3.6)]) + WAVE[(n - 1) % 7] * (n > 3)
+# Adventure.
+left = {i for i in rows if kind(i) in HEROES and i in hard}; road = []; known = set()
+P = {i: parts(i) for i in left}; SPECIAL = {'arrow', 'hole', 'portal', 'ice', 'crack', 'pass', 'two'}
+def longest(n): return climb(n, [(1, 13), (4, 18), (14, 22), (44, 26), (100, 34), (200, 44), (400, 60)])
+def take(want, ok, n, fresh=None, rich=False):
+    last = [P[r] & SPECIAL for r in road[-4:]]
     def cost(i):
-        new = parts(i) - known
-        return abs(hard[i] - want) + max(0, steps[i] - early(n)) * .15 + (9 if len(new) > (n % 3 == 0) and n < 40 else 0) + (9 if n < 3 and kind(i) != 'team' or n == 1 and 'crate' not in parts(i) else 0) + (.35 if kind(i) != 'team' and any(kind(r) == kind(i) for r in road[-6:]) else 0) + (9 if n > 4 and hard[i] < 2.05 else 0) - (1.5 if n == 9 and new == {'arrow'} else 0) - (.12 if n > 9 and 'arrow' in parts(i) and 'arrow' not in parts(road[-1]) else 0), i
-    i = min(left, key=cost); left.remove(i); road.append(i); known |= parts(i)
-# Then everything that is left and not too easy, from the easiest to the hardest: some come earlier than their turn, some later.
-def waves(t, far): return [i for _, i in sorted((k - WAVE[k % 7] * far, i) for k, i in enumerate(t))]
-road += waves(sorted((i for i in left if hard[i] >= 3), key=lambda i: (hard[i], i)), 60)
+        s = P[i] & SPECIAL; c = abs(hard[i] - want) + max(0, steps[i] - longest(n)) * .12 + (.3 if kind(i) != 'team' and n > 3 else 0)
+        if rich and len(s) < 2: c += .7  # a blend is made of several things
+        for k, q in enumerate(reversed(last)): c += (.6, .3, .15, .1)[k] * (len(s & q) / len(s | q) if s | q else 1) if not fresh else 0
+        return c, i
+    can = [i for i in left if ok(P[i], kind(i))]
+    if not can: return None
+    i = min(can, key=cost); return i if len(road) < 200 or cost(i)[0] < 1.5 else None
+def put(i):
+    if not i: sys.exit(f'nothing left for level {len(road) + 1}, new thing: {new or "blend"}')
+    left.remove(i); road.append(i)
+# Ten levels of a chapter: (how hard, how many older special things may join).
+CHAPTER = [(1.5, 0), (1.9, 0), (2.2, 0), (2.5, 0), (2.8, 1), (2.1, 1), (3.0, 1), (3.3, 1), (2.3, 1), (3.7, 2)]
+BLEND = ('m', 'h', 'e', 'm', 'v', 'e', 'm', 'h', 'e', 'v'); start = 0
+def level(k, n): b = climb(n, [(44, 3.2), (100, 3.5), (200, 3.9), (500, 4.6), (900, 5.0)]); return {'e': min(b - .9, climb(n, [(44, 2.3), (300, 2.7), (900, 3.0)])), 'm': b - .5, 'h': b, 'v': b + .7}[k]
+stage = 0
+for new, size in NEW:
+    known |= {new} - {''}
+    for a in range(size):
+        n = len(road) + 1
+        if new == 'door': i = take((.5, .9, 1.7)[a], lambda p, k: k == 'twins' and p == {'door'}, n, True)
+        elif new == 'crate': i = take((1.3, 1.6, 2.0, 2.3, 1.7, 2.6, 2.9, 2.0, 3.1, 3.4)[a], lambda p, k: p - {'door'} == {'crate'} if k == 'team' else a == 7 and k == 'maze', n, True)
+        elif new:
+            w, more = CHAPTER[a]; alone = new in ('arrow', 'portal', 'crack', 'pass')
+            i = take(w + (.12 * stage if a > 3 and a not in (5, 8) else 0), lambda p, k: k == 'team' and new in p and p <= known and ('crate' in p) == (not alone or a > 1) and len(p & SPECIAL) - 1 <= more and (a not in (6, 7) or len(p & SPECIAL) > 1 or len(known & SPECIAL) == 1), n, a < 4)
+        else: i = take(level(BLEND[a % 10], n), lambda p, k: p <= known and (k != 'team' or p & SPECIAL), n, rich=BLEND[a % 10] != 'e')
+        put(i)
+    stage += bool(new)
+while len(road) < 1203: # Everything is known now: blends for ever, never the same one twice in a row while there is a choice.
+    n = len(road) + 1; i = take(level(BLEND[(n - 1 - 163) % 10], n), lambda p, k: k != 'team' or p & SPECIAL, n, rich=BLEND[(n - 1 - 163) % 10] != 'e')
+    if not i: break
+    put(i)
+road = road[:3 + (len(road) - 3) // 10 * 10]
+def waves(t, far): return [i for _, i in sorted((k - WAVE[k % 10] * far, i) for k, i in enumerate(t))]
 # Mix: one first level of every game, already past the simplest ones; then waves, never the same game as just before.
 free = {i for i in rows if kind(i) in GAMES and own[i] > .06 and not (kind(i) in ('prism', 'tilt') and luck[i] < {'prism': 60, 'tilt': 150}[kind(i)])}; mix = []
 for n in range(1, 61):
-    want = .1 if n <= 7 else climb(n, [(8, .2), (16, .33), (60, .36)]) + WAVE[(n - 1) % 7] * .4; near = {kind(m) for m in mix[-6 if n <= 7 else -2:]}
+    want = .1 if n <= 7 else climb(n, [(8, .2), (16, .33), (60, .36)]) + WAVE[(n - 1) % 10] * .4; near = {kind(m) for m in mix[-6 if n <= 7 else -2:]}
     i = min((i for i in free if kind(i) not in near), key=lambda i: (abs(own[i] - want), i)); free.remove(i); mix.append(i)
 line = waves(sorted((i for i in free if own[i] > .3), key=lambda i: (own[i], i)), 60)
 while line:
@@ -50,4 +89,7 @@ while line:
     if not i: break
     line.remove(i); mix.append(i)
 for f, t in (('adventure.txt', road), ('mix.txt', mix)): open(A + f, 'w', encoding='utf8', newline='\n').write('\n'.join(t) + '\n')
+if 'trim' in sys.argv: # Teamwork levels that found no place on the road do not travel with the game.
+    for f, cut in ((A + 'levels.txt', '|'), ('content/team.txt', '|'), ('content/effort.txt', ' ')):
+        t = [l for l in open(f, encoding='utf8') if not l.startswith('team-') or l.split(cut)[0] in road]; open(f, 'w', encoding='utf8', newline='\n').write(''.join(t))
 check()

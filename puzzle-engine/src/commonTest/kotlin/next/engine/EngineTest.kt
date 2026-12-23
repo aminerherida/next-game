@@ -71,6 +71,18 @@ class EngineTest {
         assertNull(Team.apply(l, intArrayOf(4, 5, 3), Move(0, 3)), "a crate obeys too"); assertTrue(Team.wrongWay(l, s, Move(0, 3)))
     }
 
+    @Test fun cratesSlideOnIceAndPortalsCarryHeroes() {
+        // Huh, crate, ice, ice, floor, wall / Aha
+        val l = Level("t", Kind.TEAM, 1, "t", 6, 2, listOf(0, 0, 8, 8, 0, 1, 3, 1, 1, 1, 1, 2), listOf(0, 6, 1), emptyList())
+        assertEquals(listOf(1, 6, 4), Team.apply(l, Team.initial(l), Move(0, 1))!!.toList(), "the first square without ice stops it")
+        assertEquals(listOf(1, 4, 3), Team.apply(l, intArrayOf(0, 4, 1), Move(0, 1))!!.toList(), "somebody in the way stops it")
+        val hole = l.copy(grid = l.grid.mapIndexed { i, g -> if (i == 4) 7 else g }); assertEquals(listOf(1, 6, -1, 2), Team.apply(hole, Team.initial(hole), Move(0, 1))!!.toList())
+        // Huh, portal, wall, portal, floor / Aha
+        val p = Level("t", Kind.TEAM, 1, "t", 5, 2, listOf(0, 9, 1, 9, 2, 3, 1, 1, 1, 1), listOf(0, 5), emptyList())
+        assertEquals(3, Team.apply(p, Team.initial(p), Move(0, 1))!![0]); assertNull(Team.apply(p, intArrayOf(0, 3), Move(0, 1)), "the other end is taken")
+        val c = p.copy(grid = listOf(0, 0, 9, 9, 2, 3, 1, 1, 1, 1), extra = listOf(0, 5, 1)); assertNull(Team.apply(c, Team.initial(c), Move(0, 1)), "no crates in a portal")
+    }
+
     @Test fun aDoorNeedsAFriend() {
         // Huh, plate, door, home of Huh / Aha, home of Aha
         val l = Level("t", Kind.TWINS, 1, "t", 4, 2, listOf(0, 10, 20, 2, 0, 10, 0, 3), listOf(0, 4), emptyList())

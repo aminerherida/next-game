@@ -15,11 +15,18 @@ def step(w, h, g, s, who, d):
         X, Y = x + D[d][0], y + D[d][1]
         if not (0 <= X < w and 0 <= Y < h) or t in thin: return None
         u = Y * w + X
-        if u in box or u == o or 1 <= g[u] <= 5 or g[u] == 30 + (d + 2) % 4 or 20 <= g[u] < 30 and not opened(g[u] - 20, t): return None
+        if u in box or u == o or 1 <= g[u] <= 5 or g[u] == 9 or g[u] == 30 + (d + 2) % 4 or 20 <= g[u] < 30 and not opened(g[u] - 20, t): return None
+        while g[u] == 8:
+            X, Y = u % w + D[d][0], u // w + D[d][1]; v = Y * w + X
+            if not (0 <= X < w and 0 <= Y < h) or v in box or v in at or 1 <= g[v] <= 5 or g[v] == 9 or g[v] == 30 + (d + 2) % 4 or 20 <= g[v] < 30 and not opened(g[v] - 20, t): break
+            u = v
         box = box - {t}
         if u in hole: hole = hole - {u}
         else: box = box | {u}
     if a in thin: thin = thin - {a}; hole = hole | {a}
+    if g[t] == 9:
+        t = [c for c in range(w * h) if g[c] == 9 and c != t][0]
+        if t == o: return None
     return ((t, o) if who == 0 else (o, t), box, thin, hole)
 def start(w, h, g, x): return (x[0], x[1]), frozenset(x[2:]), frozenset(i for i, v in enumerate(g) if v == 6), frozenset(i for i, v in enumerate(g) if v == 7)
 def solve(w, h, g, s, most=3000000):
@@ -44,7 +51,7 @@ def draw(w, h, g, s):
     for y in range(h):
         r = ''
         for c in range(y * w, y * w + w):
-            v = g[c]; r += ' ' + ('?' if c == s[0][0] else '!' if c == s[0][1] else 'C' if c in s[1] else '#' if v == 1 else 'q' if v == 2 else 'e' if v == 3 else 'x' if v in (4, 5) else '~' if c in s[2] else 'O' if c in s[3] else 'abcd'[v - 10] if 10 <= v < 20 else '^>v<'[v - 30] if v >= 30 else 'ABCD'[v - 20] if v >= 20 else '.')
+            v = g[c]; r += ' ' + ('?' if c == s[0][0] else '!' if c == s[0][1] else 'C' if c in s[1] else '#' if v == 1 else 'q' if v == 2 else 'e' if v == 3 else 'x' if v in (4, 5) else '=' if v == 8 else '@' if v == 9 else '~' if c in s[2] else 'O' if c in s[3] else 'abcd'[v - 10] if 10 <= v < 20 else '^>v<'[v - 30] if v >= 30 else 'ABCD'[v - 20] if v >= 20 else '.')
         print(r)
 def one(q):
     way, _ = solve(*q[1:4], start(*q[1:])); return None if way and way != 'too big' else (q[0], way or 'none')
