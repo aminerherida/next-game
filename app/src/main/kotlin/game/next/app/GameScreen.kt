@@ -30,7 +30,7 @@ private fun almost(l: Level, s: IntArray): String? = when (l.kind) {
     Kind.THREAD -> if (s.last() == l.extra.last()) Thread.empty(l, s).size.let { tr(if (it == 1) "One square is still empty. The thread must cross them all." else "{0} squares are still empty. The thread must cross them all.", it) } else null
     // Water without any open end cannot go further: one of the wet pipes has to turn.
     Kind.FLOW -> { val dry = Flow.fed(l, s).count { !it }; val shut = Flow.leaks(l, s).isEmpty()
-        if (dry == 0) tr("Every pipe has water, but one still leaks. No end may stay open.") else if (shut && dry < s.size - 1) tr("{0} pipes are still dry, and the water has no way out. Turn one of the blue pipes.", dry) else null }
+        if (dry == 0) tr("Every pipe has water, but one still leaks. No end may stay open.") else if (shut && dry < s.size - 1) tr(if (dry == 1) "One pipe is still dry, and the water has no way out. Turn one of the blue pipes." else "{0} pipes are still dry, and the water has no way out. Turn one of the blue pipes.", dry) else null }
     else -> null
 }
 

@@ -163,7 +163,7 @@ open "$F --es route play/team-1-1/duo --ez auto true" 9; shot 56-fr-won
 ;;
 4)
 # The ball rolls: pictures taken one after the other while it travels.
-open "$F --es route play/tilt-1-1/solo" 9; adb shell "input swipe 540 1500 540 900 120; for i in 1 2 3 4; do screencap /sdcard/r\$i.png; done"; for i in 1 2 3 4; do adb pull /sdcard/r$i.png $O/58-roll-$i.png >/dev/null; done
+open "$F --es route play/tilt-1-1/solo" 9; quiet; sleep 2; adb shell "input swipe 540 1500 540 900 120; for i in 1 2 3 4; do screencap /sdcard/r\$i.png; done"; for i in 1 2 3 4; do adb pull /sdcard/r$i.png $O/58-roll-$i.png >/dev/null; done
 adb shell pm clear $P >/dev/null; open "$F --es route trip/mix/1 --ez teach true" 0; for i in 1 2 3 4 5; do shot 59-new-game-$i; done
 for n in 1 30 90 170 400; do open "$F --es route trip/thread/$n" 5; shot 97-fr-thread-$n; done; open "$F --es route threads" 5; shot 98-fr-threads
 open "$F --es route trip/thread/60 --ez auto true" 9; shot 99-fr-thread-won

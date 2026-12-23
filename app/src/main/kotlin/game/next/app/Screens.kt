@@ -281,7 +281,7 @@ private class Badge(val name: String, val how: String, val now: Int, val goal: I
     }
     // The next thing to win is always in sight.
     val coming = Parts.flatMap { p -> p.need.mapIndexed { i, n -> Triple(p, i, n) } }.filter { it.third > save.total }.minByOrNull { it.third }
-    coming?.let { (p, i, n) -> Panel { Small(tr("Next surprise in {0} stars: {1}", n - save.total, if (p.name == "Color") tr("Color {0}", i + 1) else tr(p.names[i])), Ink, size = 16, bold = true) } }
+    coming?.let { (p, i, n) -> Panel { Small(tr(if (n - save.total == 1) "Next surprise in one star: {1}" else "Next surprise in {0} stars: {1}", n - save.total, if (p.name == "Color") tr("Color {0}", i + 1) else tr(p.names[i])), Ink, size = 16, bold = true) } }
     FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Arrangement.spacedBy(8.dp)) { Parts.forEachIndexed { i, p -> KeyText(tr(p.name), if (tab == i) Ink else Paper, { tab = i; locked = null }, size = 13) } }
     val part = Parts[tab]; val need = part.need
     need.indices.sortedBy { need[it] }.chunked(4).forEach { row -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {

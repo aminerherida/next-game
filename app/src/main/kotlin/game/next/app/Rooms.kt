@@ -68,7 +68,7 @@ class Rooms(private val g: Game, private val c: Context, private val scope: Coro
     fun chatter(on: Boolean) { free = on; c.getSharedPreferences("rooms", Context.MODE_PRIVATE).edit().putBoolean("chat", on).apply() }
     private fun keep(mine: Boolean, t: String) { chat = (chat + (mine to t)).takeLast(60) }
     private fun hear(t: String) { keep(false, t); heard = t to heard.second + 1; if (BuildConfig.DEBUG) android.util.Log.i("NEXT", "HEARD $t") }
-    fun say(n: Int) { link?.say(n); keep(true, tr(Words8[n])) }
+    fun say(n: Int) { if (!view.linked) return; link?.say(n); keep(true, tr(Words8[n])) }
     fun write(t: String): Boolean = free && (link?.write(t) == true).also { if (it) keep(true, Chat.clean(t).orEmpty()) }
     var code by mutableStateOf<String?>(null); private set
     var near by mutableStateOf(emptyMap<String, Pair<String, Int>>()); private set
@@ -270,7 +270,7 @@ internal fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(lo
                 Hero(mine.hero, Skins[mine.color], Modifier.size(82.dp, 108.dp), if (talking) Offset(.8f, -.3f) else Offset(.2f, -1f), mood, mine, tappable = true, onTap = ::think)
                 Box(Modifier.weight(1f).padding(bottom = 22.dp)) {
                     val t = hears; val on = !v.solved && (t != null || talking)
-                    if (!on && !v.solved) Toy(Sun, { words = !words }, depth = 4.dp, radius = 16.dp, label = tr("Say something")) { Small(tr("Say something"), Ink, Modifier.padding(16.dp, 9.dp), 15, true) }
+                    if (!on && !v.solved && v.linked) Toy(Sun, { words = !words }, depth = 4.dp, radius = 16.dp, label = tr("Say something")) { Small(tr("Say something"), Ink, Modifier.padding(16.dp, 9.dp), 15, true) }
                     if (on) Small(t?.let { tr("{0}: {1}", friend, it) } ?: say, Ink, Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true).plate(if (t != null) Sun else Paper, 20.dp, 4.dp).clickable { talking = false; hears = null }.padding(15.dp, 11.dp), 15, t != null)
                 }
                 Hero(his.hero, Skins[his.color], Modifier.size(70.dp, 96.dp).graphicsLayer { alpha = if (v.linked) 1f else .4f }, Offset(-.6f, -.8f), mood, his, tappable = true)
@@ -281,10 +281,11 @@ internal fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(lo
                 IconKey(Glyph.HELP, Violet, tr("How to play"), { if (lessons(l).isEmpty()) tell(tr(ruleOf(l, true))) else school = lessons(l) }, on = !v.solved, size = 58.dp)
             }
         }
-        if (!v.linked && !v.solved) Box(Modifier.align(Alignment.TopCenter).systemBarsPadding().padding(22.dp, 84.dp)) { Panel(c = Sun) {
+        // Over the heroes and never over the board: the host may go on alone while the friend comes back.
+        if (!v.linked && !v.solved) Box(Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(18.dp, 80.dp)) { Panel(c = Sun) {
             Small(if (v.problem == Problem.LEFT) tr("{0} left the game.", friend) else tr("The line with {0} is cut. I keep trying, and nothing is lost.", friend), Ink, Modifier.fillMaxWidth(), 17, true, TextAlign.Center)
             if (v.problem == Problem.LEFT) KeyText(tr("Back"), Paper, leave, Modifier.fillMaxWidth(), 16) } }
-        if (words && !v.solved) Sheet({ words = false }) { Talking(g.rooms, friend) { words = false; tell(tr("You said: {0}", tr(it))) } }
+        if (words && !v.solved && v.linked) Sheet({ words = false }) { Talking(g.rooms, friend) { words = false; tell(tr("You said: {0}", tr(it))) } }
         if (asking && stars == 0) Sheet({ asking = false }) { Big(tr("Leave the game?"), 24, Ink, align = TextAlign.Center); Small(tr("{0} will be told. This level will not count.", friend), Ink, size = 17, align = TextAlign.Center); KeyText(tr("Keep playing"), Huh, { asking = false }, Modifier.fillMaxWidth(), 19); KeyText(tr("Leave"), Sand, leave, Modifier.fillMaxWidth(), 15) }
         var party by remember { mutableStateOf(shown) }; LaunchedEffect(stars) { if (stars > 0 && !party) { delay(1000); party = true } }
         AnimatedVisibility(party && stars > 0, enter = slideInVertically(spring(.72f, 260f)) { it } + fadeIn()) {

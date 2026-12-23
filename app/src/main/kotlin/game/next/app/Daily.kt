@@ -67,7 +67,7 @@ class Reminder : BroadcastReceiver() {
         if (done) { Stars(save.days[today] ?: 1, 30.dp); Small(tr("Done! The next one comes in {0}.", h), Ink, size = 16, bold = true, align = TextAlign.Center) } else Small(tr("Still open for {0}. Everybody gets the same one.", h), Ink, size = 16, align = TextAlign.Center)
         KeyText(tr(if (done) "Play again" else "Play"), if (done) Sand else Huh, { go("play/${l.id}/daily") }, Modifier.fillMaxWidth(), if (done) 16 else 24)
     }
-    Panel { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Big(if (run == 1) tr("1 day in a row") else tr("{0} days in a row", run), 20, Ink); Small(tr(if (done || run == 0) "The last five weeks" else "Play today to keep it going."), Ink, size = 15) }; Icon3("star", 44.dp) }
+    Panel { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Big(if (run == 0) tr("Start a streak") else if (run == 1) tr("1 day in a row") else tr("{0} days in a row", run), 20, Ink); Small(tr(if (done || run == 0) "The last five weeks" else "Play today to keep it going."), Ink, size = 15) }; Icon3("star", 44.dp) }
         // Five weeks, one row for each, Monday on the left; what is still to come stays empty.
         val end = today + 7 - LocalDate.ofEpochDay(today).dayOfWeek.value
         for (w in 4 downTo 0) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) { for (d in 6 downTo 0) { val day = end - w * 7 - d; val q = save.days[day]; val date = LocalDate.ofEpochDay(day)

@@ -743,3 +743,6 @@ Report|Signaler|Denunciar
 Block|Bloquer|Bloquear
 Remove from friends|Retirer de mes amis|Quitar de mis amigos
 Yes|Oui|Sí
+Next surprise in one star: {1}|Prochaine surprise dans une étoile : {1}|Próxima sorpresa en una estrella: {1}
+Start a streak|Commence une série|Empieza una racha
+One pipe is still dry, and the water has no way out. Turn one of the blue pipes.|Il reste un tuyau sec, et l'eau ne peut plus avancer. Tourne un des tuyaux bleu clair.|Queda un tubo seco y el agua no puede avanzar. Gira uno de los tubos celestes.
