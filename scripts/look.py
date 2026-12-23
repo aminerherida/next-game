@@ -25,7 +25,8 @@ def opened(text):
     """The picture, or None when it is not a plain JPEG of a decent size."""
     try:
         i = Image.open(io.BytesIO(base64.b64decode(text, validate=True)), formats=['JPEG'])
-        if i.format != 'JPEG' or max(i.size) > LARGEST or min(i.size) < 16: return None
+        # Square, because the detector only looks at the middle square: the sides of a wide picture would escape it.
+        if i.format != 'JPEG' or i.width != i.height or not 16 <= i.width <= LARGEST: return None
         return i.convert('RGB')
     except Exception: return None
 
