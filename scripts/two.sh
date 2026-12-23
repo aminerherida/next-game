@@ -12,7 +12,7 @@ shot() { quiet $1; adb -s $1 exec-out screencap -p > $O/$2.png; }
 start() { local d=$1; shift; adb -s $d shell am force-stop $P; adb -s $d shell "am start -W -n $P/.MainActivity $*" >/dev/null; }
 look() { quiet $1; mkdir -p out/ui; for t in 1 2 3 4 5 6; do adb -s $1 shell "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml" > ui-said.txt 2>&1; adb -s $1 exec-out cat /sdcard/ui.xml > ui-$1.xml 2>/dev/null; grep -q "<node" ui-$1.xml && grep -q "$P" ui-$1.xml && break; echo "$1 page not read: $(tr -d '\r\n' < ui-said.txt | cut -c1-200)" >> out/ui.log; sleep 1; done; PAGE=$((${PAGE:-0}+1)); cp ui-$1.xml out/ui/$PAGE-$1.xml; }
 # Waits until a page shows these words.
-page() { for t in $(seq 1 12); do look $1; grep -q "$2" ui-$1.xml && return; sleep 2; done; bad "$1 never showed: $2"; }
+page() { for t in $(seq 1 12); do look $1; grep -q "$2" ui-$1.xml && return; sleep 2; done; bad "$1 never showed: $2"; return 1; }
 where() { python3 - "$1" "$2" <<'PY'
 import re,sys
 t=open(f'ui-{sys.argv[1]}.xml',encoding='utf8',errors='ignore').read().replace('\u202f',' ').replace('\xa0',' ').replace('&#8239;',' ').replace('&#160;',' ')
@@ -79,7 +79,7 @@ shot $B 89-two-cut-guest; shot $A 89-two-cut-host
 adb -s $B shell cmd connectivity airplane-mode disable; wait_for 60 '[ "$(room $B | cut -d" " -f3)" = on ]' && say "BACK" || bad "never came back"; sleep 2
 [ "$(room $A)" = "$(room $B)" ] && [ "$(room $A | cut -d' ' -f4-)" = "$K" ] && say "SAME BOARD after the cut" || bad "after the cut $(room $A) / $(room $B)"
 play $L $((H+1)) $N; shot $A 89-two-fireworks-host; shot $B 89-two-fireworks-guest; sleep 6; shot $A 89-two-won-host; shot $B 89-two-won-guest
-for d in $A $B; do look $d; grep -q "Suivant" ui-$d.xml && say "WON on $d" || bad "not won on $d"; done
+for d in $A $B; do page $d "Suivant" && say "WON on $d"; done
 # Both press next together: one new level, the same for both.
 PB=$(where $B "Suivant ?!"); PA=$(where $A "Suivant ?!"); adb -s $B shell input tap $PB & adb -s $A shell input tap $PA; sleep 6; shot $A 89-two-next-host; shot $B 89-two-next-guest
 [ "$(room $A)" = "$(room $B)" ] && [ "$(room $A | cut -d' ' -f1)" = 1 ] && say "SAME NEW LEVEL: $(room $A)" || bad "next $(room $A) / $(room $B)"

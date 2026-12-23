@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.*
+import androidx.compose.foundation.text.input.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
@@ -68,13 +69,13 @@ private fun Card.title() = name.ifBlank { "NEXT?!" }
 @Composable fun TalkScreen(g: Game, id: String, go: (String) -> Unit, back: () -> Unit) {
     val r = g.rooms; val scope = rememberCoroutineScope(); val feel = LocalFeel.current; val pal = r.circle.pals.firstOrNull { it.id == id }; val name = pal?.card?.title() ?: tr("Your friend")
     DisposableEffect(Unit) { r.visit(true); onDispose { r.visit(false) } }
-    var notes by remember { mutableStateOf(emptyList<Note>()) }; var room by remember { mutableStateOf<Friends.Room?>(null) }; var text by rememberSaveable { mutableStateOf("") }; var busy by remember { mutableStateOf(false) }; var more by remember { mutableStateOf(false) }; var fault by remember { mutableStateOf<String?>(null) }
+    var notes by remember { mutableStateOf(emptyList<Note>()) }; var room by remember { mutableStateOf<Friends.Room?>(null) }; val text = rememberTextFieldState(); var busy by remember { mutableStateOf(false) }; var more by remember { mutableStateOf(false) }; var fault by remember { mutableStateOf<String?>(null) }
     // The conversation opens once the friend is known, and closes with the page.
     DisposableEffect(pal != null) { val x = if (pal == null) null else { var me: Friends.Room? = null; me = r.friends.Room(id) { scope.launch { me?.let { notes = it.notes } } }; me }; room = x; onDispose { x?.close(); room = null } }
     LaunchedEffect(pal?.at) { pal?.let { r.seen(it) } }
     val roll = rememberScrollState(); LaunchedEffect(notes.size) { delay(80); roll.animateScrollTo(roll.maxValue) }
     LaunchedEffect(notes.lastOrNull()?.id) { if (BuildConfig.DEBUG) notes.lastOrNull()?.let { android.util.Log.i("NEXT", "NOTE ${if (it.mine) "mine" else "theirs"} ${it.text}") } }
-    fun send() { val x = room ?: return; if (busy || Chat.clean(text) == null) return; busy = true; val t = text; scope.launch { val ok = withContext(Dispatchers.IO) { x.send(t) }; busy = false; if (ok) { if (text == t) text = ""; fault = null; feel.play("open") } else { fault = "This message did not leave. Try again."; feel.play("no") } } }
+    fun send() { val x = room ?: return; val t = text.text.toString(); if (busy || Chat.clean(t) == null) return; busy = true; scope.launch { val ok = withContext(Dispatchers.IO) { x.send(t) }; busy = false; if (ok) { if (text.text.toString() == t) text.clearText(); fault = null; feel.play("open") } else { fault = "This message did not leave. Try again."; feel.play("no") } } }
     fun play() { val x = room ?: return; if (busy) return; busy = true; scope.launch { val ok = r.callToPlay(x); busy = false; if (ok) go("room/host/-") else { r.leave(); fault = "I cannot reach the online rooms. Check your connection, or play on the same Wi-Fi."; feel.play("no") } } }
     BackHandler { if (more) more = false else back() }
     SkyBars("land_1")
@@ -93,9 +94,8 @@ private fun Card.title() = name.ifBlank { "NEXT?!" }
             fault?.let { Small(tr(it), Ink, Modifier.fillMaxWidth().plate(Sun, 16.dp, 3.dp).padding(12.dp), 16, true, TextAlign.Center) }
             if (pal != null) { KeyText(tr(if (busy) "One moment..." else "Invite to play"), Mint, ::play, Modifier.fillMaxWidth(), 19)
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                    BasicTextField(text, { text = it.replace("\n", " ").take(Chat.LONGEST) }, Modifier.weight(1f).plate(Color.White, 20.dp, 4.dp).padding(16.dp, 15.dp), maxLines = 4, keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, true, KeyboardType.Text, ImeAction.Send), keyboardActions = KeyboardActions { send() }, textStyle = TextStyle(Ink, 17.sp, FontWeight(600)), cursorBrush = SolidColor(Huh),
-                        decorationBox = { f -> Box(Modifier.fillMaxWidth()) { if (text.isEmpty()) Small(tr("Write a message"), Ink.copy(.6f), size = 17); f() } })
-                    IconKey(Glyph.PLAY, Huh, tr("Send"), ::send, on = text.isNotBlank() && !busy, size = 54.dp) } }
+                    Writing(text, ::send)
+                    IconKey(Glyph.PLAY, Huh, tr("Send"), ::send, on = text.text.isNotBlank() && !busy, size = 54.dp) } }
         }
         if (more && pal != null) Sheet({ more = false }) { var sure by remember { mutableStateOf("") }; var told by remember { mutableStateOf(false) }
             Big(name, 22, Ink, align = TextAlign.Center); Small(tr(when (sure) { "report" -> "Send your last messages with {0} to the makers of the game?"; "block" -> "{0} will never be able to write to you again, and your messages are erased."; "drop" -> "You will no longer be friends, and your messages are erased on both phones."; else -> if (told) "Sent. Thank you for telling us." else "Is something wrong with {0}?" }, name), Ink, size = 17, align = TextAlign.Center)

@@ -9,6 +9,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.*
+import androidx.compose.foundation.text.input.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
@@ -196,19 +197,22 @@ internal fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(lo
     Spacer(Modifier.height(20.dp))
 }
 
+/** A line to write to a friend. The keyboard works on [text] itself, so a slow or busy page never loses a letter. */
+@Composable internal fun RowScope.Writing(text: TextFieldState, send: () -> Unit) = BasicTextField(text, Modifier.weight(1f).plate(Color.White, 20.dp, 4.dp).padding(16.dp, 15.dp), inputTransformation = InputTransformation.maxLength(Chat.LONGEST),
+    textStyle = TextStyle(Ink, 17.sp, FontWeight(600)), keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, true, KeyboardType.Text, ImeAction.Send), onKeyboardAction = { send() }, lineLimits = TextFieldLineLimits.MultiLine(1, 3), cursorBrush = SolidColor(Huh),
+    decorator = { f -> Box(Modifier.fillMaxWidth()) { if (text.text.isEmpty()) Small(tr("Write a message"), Ink.copy(.6f), size = 17); f() } })
+
 /** What was said, a line to write, and the quick words. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun ColumnScope.Talking(rooms: Rooms, friend: String, said: (String) -> Unit) {
-    var text by rememberSaveable { mutableStateOf("") }; val typing = WindowInsets.isImeVisible; val roll = rememberScrollState(); val feel = LocalFeel.current
-    fun send() { if (rooms.write(text)) { text = ""; feel.play("open") } else feel.play("no") }
+    val text = rememberTextFieldState(); val typing = WindowInsets.isImeVisible; val roll = rememberScrollState(); val feel = LocalFeel.current
+    fun send() { if (rooms.write(text.text.toString())) { text.clearText(); feel.play("open") } else feel.play("no") }
     Big(tr("Say it to {0}", friend), 20, Ink, align = TextAlign.Center)
     if (rooms.chat.isNotEmpty()) { LaunchedEffect(rooms.chat.size, typing) { delay(60); roll.animateScrollTo(roll.maxValue) }
         Column(Modifier.fillMaxWidth().heightIn(max = 170.dp).verticalScroll(roll), Arrangement.spacedBy(6.dp)) { for ((mine, t) in rooms.chat) Box(Modifier.fillMaxWidth(), if (mine) Alignment.CenterEnd else Alignment.CenterStart) { Small(t, Ink, Modifier.widthIn(max = 260.dp).plate(if (mine) Sun else Color.White, 16.dp, 3.dp).padding(13.dp, 8.dp), 15, true) } } }
     if (rooms.free) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-        BasicTextField(text, { text = it.replace("\n", " ").take(Chat.LONGEST) }, Modifier.weight(1f).plate(Color.White, 20.dp, 3.dp).padding(16.dp, 15.dp), maxLines = 3,
-            keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, true, KeyboardType.Text, ImeAction.Send), keyboardActions = KeyboardActions { send() }, textStyle = TextStyle(Ink, 17.sp, FontWeight(600)), cursorBrush = SolidColor(Huh),
-            decorationBox = { f -> Box(Modifier.fillMaxWidth()) { if (text.isEmpty()) Small(tr("Write a message"), Ink.copy(.6f), size = 17); f() } })
-        IconKey(Glyph.PLAY, Huh, tr("Send"), ::send, on = text.isNotBlank(), size = 54.dp)
+        Writing(text, ::send)
+        IconKey(Glyph.PLAY, Huh, tr("Send"), ::send, on = text.text.isNotBlank(), size = 54.dp)
     }
     if (!typing) { Words8.chunked(2).forEachIndexed { r, two -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) { two.forEachIndexed { k, w -> Toy(if (r % 2 == 0) Sun else Paper, { rooms.say(r * 2 + k); said(w) }, Modifier.weight(1f).heightIn(min = 52.dp), label = tr(w)) { Small(tr(w), Ink, Modifier.padding(10.dp), 16, true, TextAlign.Center) } } } }
         Switch(tr("Written messages"), rooms.free) { rooms.chatter(it) } }
