@@ -15,6 +15,6 @@ jobs:
           sudo apt-get update -q; sudo apt-get install -yq libxkbcommon0 libsm6 libxi6 libxxf86vm1 libxfixes3 libgl1 libegl1 libxrender1 >/dev/null
           pip install -q bpy --extra-index-url https://download.blender.org/pypi/
           pip install -q fonttools skia-pathops; fonttools varLib.instancer unbounded.ttf wght=900 --remove-overlaps -o black.ttf
-          mkdir -p o; python art2.py ${{ matrix.style }} ${{ matrix.part }} 5 $PWD/o > o/log-${{ matrix.part }}.txt 2>&1 || true; grep -E "FAILED|Error|jobs" o/log-${{ matrix.part }}.txt; tail -3 o/log-${{ matrix.part }}.txt
+          mkdir -p o; python art4.py ${{ matrix.style }} ${{ matrix.part }} 5 $PWD/o > o/log-${{ matrix.part }}.txt 2>&1 || true; grep -E "FAILED|Error|jobs" o/log-${{ matrix.part }}.txt; tail -3 o/log-${{ matrix.part }}.txt
           cd o; git init -q; git add -A; git -c user.name=ci -c user.email=ci@localhost commit -qm art
           git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} HEAD:refs/heads/art-${{ matrix.style }}-${{ matrix.part }}
