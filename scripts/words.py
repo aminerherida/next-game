@@ -11,7 +11,7 @@ for f in glob.glob(A + '*.kt'):
     for m in re.finditer(r'val (?:Words8|Hats|Hairs|Clothes|Shoes|Eyes|Levels) = listOf\((.*?)\)\n', t): need |= set(re.findall(S, m[1]))
     for m in re.finditer(r'val Praise = listOf\((.*?)\)\n', t, re.S): need |= set(re.findall(S, m[1]))
     for m in re.finditer(r'Badge\(' + S + ', ' + S, t): need |= set(m.groups())
-    for m in re.finditer(r'Problem\.\w+ -> ' + S, t): need.add(m[1])
+    for m in re.finditer(r'(?:Problem\.\w+ ->|rooms\.\w+\)|else|(?:true|false) to) ' + S, t): need.update([m[1]] if ' ' in m[1] else [])
     for m in re.finditer(r'Triple\(' + S + ', ' + S, t): need |= set(m.groups())
     for m in re.finditer(r'Kind\.\w+ -> ' + S, t): need.add(m[1])
     for m in re.finditer(r'Lesson\("\w+", ' + S, t): need.add(m[1])

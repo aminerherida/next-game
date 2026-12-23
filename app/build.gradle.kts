@@ -3,6 +3,8 @@ android {
     namespace = "game.next.app"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig { applicationId = "game.next.app"; minSdk = 26; targetSdk = 36; versionCode = 17; versionName = "0.10.0" }
+    // The far rooms stay shut until the build is told where they are.
+    defaultConfig { for (n in listOf("CLOUD_KEY", "CLOUD_DB")) buildConfigField("String", n, "\"" + System.getenv(n).orEmpty() + "\"") }
     // Test key only, kept in the repository secrets. The store key will never be here.
     val key = System.getenv("TEST_KEY_FILE")?.takeIf { it.isNotBlank() }
     if (key != null) signingConfigs.create("test") { storeFile = file(key); storePassword = System.getenv("TEST_KEY_PASS"); keyAlias = "test"; keyPassword = System.getenv("TEST_KEY_PASS"); storeType = "PKCS12" }

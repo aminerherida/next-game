@@ -157,18 +157,20 @@ class MainActivity : ComponentActivity() {
         val theme = if (BuildConfig.DEBUG) intent.getStringExtra("theme") else null
         val teach = test == null || intent.getBooleanExtra("teach", false)
         val name = if (BuildConfig.DEBUG) intent.getStringExtra("name") else null
+        val look = if (BuildConfig.DEBUG) intent.getStringExtra("look") else null
+        if (BuildConfig.DEBUG) intent.getStringExtra("cloud")?.let { Rooms.pretend = it }
         val daily = savedInstanceState == null && intent.action == Reminder.DAILY
-        setContent { App(test, auto, lang, theme, teach, name, daily) }
+        setContent { App(test, auto, lang, theme, teach, name, daily, look) }
     }
 }
 
-@Composable fun App(test: String?, auto: Boolean, lang: String?, theme: String?, teach: Boolean, name: String?, daily: Boolean) {
+@Composable fun App(test: String?, auto: Boolean, lang: String?, theme: String?, teach: Boolean, name: String?, daily: Boolean, look: String?) {
     val g: Game = viewModel(); g.teach = teach; val save by g.save.collectAsState(); val context = LocalContext.current
     g.feel.haptic = LocalHapticFeedback.current
     // The music stops the moment one leaves the game or locks the phone.
     val awake by LocalLifecycleOwner.current.lifecycle.currentStateAsState(); LaunchedEffect(awake, save.ready) { val on = save.ready && awake.isAtLeast(Lifecycle.State.RESUMED); g.feel.music.here = on; if (!on) g.feel.voice.hush() }
     val still = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
-    LaunchedEffect(lang) { if (lang != null) g.speak(lang); if (theme != null) g.wear(theme); if (name != null) g.meet(name) }
+    LaunchedEffect(lang) { if (lang != null) g.speak(lang); if (theme != null) g.wear(theme); if (name != null) g.meet(name); if (look != null) g.dress(Outfit.of(look.split(",").map { it.toInt() })) }
     LaunchedEffect(save.ready) { if (save.ready) withContext(Dispatchers.IO) { Art.warm(Art.theme) } }
     // A language or a theme asked by a test is waited for once; after that the player may change it.
     var set by remember { mutableStateOf(false) }

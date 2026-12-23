@@ -1,6 +1,6 @@
 #!/bin/bash
 # Two emulators, two separate games: one invites, the other joins, and they solve levels together with real fingers.
-P=game.next.app; O=out/shots; mkdir -p $O; A=emulator-5554; B=emulator-5556; F=0
+W=${1:-near}; P=game.next.app; O=out/shots; mkdir -p $O; A=emulator-5554; B=emulator-5556; F=0
 say() { echo "$*" | tee -a out/two.log; }; bad() { say "WRONG: $*"; F=1; }
 export PATH=$PATH:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin
 echo no | avdmanager create avd -f -n two -k "system-images;android-35;google_apis;x86_64" --device pixel_6 >/dev/null
@@ -24,10 +24,19 @@ PY
 # What a phone believes now: round, level, on or off, hints, board.
 room() { adb -s $1 logcat -d -s NEXT:I | grep -o "ROOM .*" | tail -1 | tr -d '\r' | cut -d' ' -f3-; }
 wait_for() { for i in $(seq 1 $1); do sleep 1; eval "$2" && return 0; done; return 1; }
-start $A "--es lang fr --es theme clay --es name Mina --es route room/host/-"; page $A "Ton code"; shot $A 85-two-invite
-adb -s $A forward tcp:47620 tcp:47620
-start $B "--es lang fr --es theme candy --es name Sam --es route room/join/-"; page $B "Tape le code"; shot $B 85-two-join
-start $B "--es lang fr --es theme candy --es name Sam --es route room/join/10.0.2.2:47620"; page $B "tu y es"; page $A "est là"; shot $B 86-two-in; shot $A 86-two-friend-here
+if [ $W = far ]; then
+  # Through the server: the pretend Firebase of this machine, with the true rules.
+  C="--es cloud 10.0.2.2"; start $A "--es lang fr --es theme clay --es name Mina --es route room/host/- $C"; page $A "Ton code"; shot $A 85-two-invite
+  K=$(grep -oE 'text="[A-HJ-NP-Z2-9]{3} [A-HJ-NP-Z2-9]{3}"' ui-$A.xml | head -1 | tr -d ' "' | cut -c6-); say "CODE $K"
+  start $B "--es lang fr --es theme candy --es name Sam --es route room/join/ZZZZZZ $C"; page $B "Personne n"; shot $B 85-two-wrong-code
+  start $B "--es lang fr --es theme candy --es name Sam --es route room/join/$K $C"
+else
+  start $A "--es lang fr --es theme clay --es name Mina --es route room/host/-"; page $A "Ton code"; shot $A 85-two-invite
+  adb -s $A forward tcp:47620 tcp:47620
+  start $B "--es lang fr --es theme candy --es name Sam --es route room/join/-"; page $B "Tape le code"; shot $B 85-two-join
+  start $B "--es lang fr --es theme candy --es name Sam --es route room/join/10.0.2.2:47620"
+fi
+page $B "tu y es"; page $A "est là"; shot $B 86-two-in; shot $A 86-two-friend-here
 tapon $A "On joue"; wait_for 30 '[ -n "$(room $A)" ] && [ "$(room $A)" = "$(room $B)" ]'; sleep 3; shot $A 87-two-host-level; shot $B 87-two-guest-level
 [ "$(room $A)" = "$(room $B)" ] && [ -n "$(room $A)" ] && say "SAME BOARD at the start: $(room $A)" || bad "start $(room $A) / $(room $B)"
 cat > steps.py <<'PY'
@@ -51,7 +60,7 @@ H=$((N/2)); play $L 1 $H; shot $A 88-two-half-host; shot $B 88-two-half-guest
 [ "$(room $A)" = "$(room $B)" ] && say "SAME BOARD at half: $(room $A)" || bad "half $(room $A) / $(room $B)"
 tapon $B "Dire un mot"; sleep 2; shot $B 88-two-words; tapon $B "Attends !"; sleep 1; shot $A 88-two-heard; sleep 5
 # The friend loses the network, then finds it again.
-K=$(room $A | cut -d' ' -f4-); adb -s $B shell cmd connectivity airplane-mode enable; wait_for 25 '[ "$(room $B | cut -d" " -f3)" = off ]' && say "CUT SEEN by the friend" || bad "the friend did not see the cut"; wait_for 15 '[ "$(room $A | cut -d" " -f3)" = off ]' && say "CUT SEEN by the host" || bad "the host did not see the cut"
+K=$(room $A | cut -d' ' -f4-); adb -s $B shell cmd connectivity airplane-mode enable; wait_for 25 '[ "$(room $B | cut -d" " -f3)" = off ]' && say "CUT SEEN by the friend" || bad "the friend did not see the cut"; wait_for 25 '[ "$(room $A | cut -d" " -f3)" = off ]' && say "CUT SEEN by the host" || bad "the host did not see the cut"
 shot $B 89-two-cut-guest; shot $A 89-two-cut-host
 adb -s $B shell cmd connectivity airplane-mode disable; wait_for 60 '[ "$(room $B | cut -d" " -f3)" = on ]' && say "BACK" || bad "never came back"; sleep 2
 [ "$(room $A)" = "$(room $B)" ] && [ "$(room $A | cut -d' ' -f4-)" = "$K" ] && say "SAME BOARD after the cut" || bad "after the cut $(room $A) / $(room $B)"

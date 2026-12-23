@@ -31,6 +31,14 @@ val Words8 = listOf("Your turn!", "Wait!", "Come here!", "Stand on the plate!", 
 
 /** The game on two phones that is open now, if any. It belongs to the game and not to a screen, so turning the phone does not end it. */
 class Rooms(private val g: Game, private val c: Context, private val scope: CoroutineScope) {
+    private val site = pretend?.let { Site("test", "http://$it:9000", "http://$it:9099/", "demo-next-default-rtdb") } ?: Site(BuildConfig.CLOUD_KEY, BuildConfig.CLOUD_DB)
+    /** True when friends can play from far away; without it only the same Wi-Fi works. */
+    val open get() = site.open
+    private val cloud by lazy { val box = c.getSharedPreferences("rooms", Context.MODE_PRIVATE); Cloud(site, box.getString("me", null)) { box.edit().putString("me", it).apply() } }
+    var far by mutableStateOf(site.open); private set
+    /** The server did not answer when a far room was asked. */
+    var shut by mutableStateOf(false); private set
+    private var turn = 0
     var link by mutableStateOf<Link?>(null); private set
     var view by mutableStateOf(View()); private set
     /** The last words of the friend, and how many were heard: the same words twice still count. */
@@ -43,19 +51,29 @@ class Rooms(private val g: Game, private val c: Context, private val scope: Coro
     private fun news(l: () -> Link?) { scope.launch { val x = l(); if (x != null && x === link) view = x.view } }
     private fun words(n: Int) { scope.launch { heard = n to heard.second + 1 } }
 
-    fun invite() { if (link is Host) return; leave(); scope.launch {
+    fun invite(far: Boolean = this.far) { if (link is Host && far == this.far) return; leave(); this.far = far && open; shut = false; val t = ++turn; if (this.far) inviteFar(t) else inviteNear(t) }
+    private fun inviteFar(t: Int) { scope.launch {
+        var me: Host? = null; val door = withContext(Dispatchers.IO) { runCatching { CloudDoor(cloud) }.getOrNull() }
+        if (t != turn) { door?.close(); return@launch }; if (door == null) { shut = true; return@launch }
+        me = withContext(Dispatchers.Default) { Host(card(), pack, g.draw(), { g.draw() }, door, ::words) { news { me } } }; if (t != turn) { me.close(); return@launch }; link = me; view = me.view; code = door.code
+    } }
+    private fun inviteNear(t: Int) { scope.launch {
         var me: Host? = null
         me = withContext(Dispatchers.IO) { runCatching { Host(card(), pack, g.draw(), { g.draw() }, said = ::words) { news { me } } }.getOrNull() }
-        val h = me ?: return@launch; link = h; view = h.view; tellAround(h.port)
+        val h = me ?: return@launch; if (t != turn) { h.close(); return@launch }; link = h; view = h.view; tellAround(h.port)
         // The Wi-Fi may come later, or change: the code always follows the address of the phone.
         while (link === h) { val ip = withContext(Dispatchers.IO) { homes().firstOrNull() }; code = ip?.let { Code.of(it, h.port) }; delay(2000) }
     } }
-    fun join(address: String, port: Int) { leave(); lookAround(false); scope.launch {
+    fun join(address: String, port: Int) { leave(); lookAround(false); far = false; scope.launch {
         var me: Guest? = null
         me = Guest(card(), pack, address, port, { g.byId[it] }, said = ::words) { news { me } }; link = me; view = me.view
     } }
+    fun join(code: String): Boolean {
+        val f = if (open) FarCode.read(code) else null; if (f == null) { val a = Code.read(code) ?: return false; far = false; join(a.first, a.second); return true }
+        leave(); lookAround(false); far = true; scope.launch { var me: Guest? = null; me = Guest(card(), pack, { g.byId[it] }, CloudDial(cloud, f), said = ::words) { news { me } }; link = me; view = me.view }; return true
+    }
     fun begin() { (link as? Host)?.begin(); shown?.let { runCatching { nsd?.unregisterService(it) } }; shown = null }
-    fun leave() { link?.close(); link = null; view = View(); code = null; heard = -1 to 0; shown?.let { runCatching { nsd?.unregisterService(it) } }; shown = null }
+    fun leave() { turn++; link?.close(); link = null; view = View(); code = null; heard = -1 to 0; shown?.let { runCatching { nsd?.unregisterService(it) } }; shown = null }
 
     private fun tellAround(port: Int) {
         val l = object : NsdManager.RegistrationListener { override fun onServiceRegistered(i: NsdServiceInfo) {}; override fun onServiceUnregistered(i: NsdServiceInfo) {}; override fun onRegistrationFailed(i: NsdServiceInfo, e: Int) {}; override fun onUnregistrationFailed(i: NsdServiceInfo, e: Int) {} }
@@ -76,7 +94,7 @@ class Rooms(private val g: Game, private val c: Context, private val scope: Coro
         }
         if (runCatching { nsd?.discoverServices(TYPE, NsdManager.PROTOCOL_DNS_SD, l) }.isSuccess) search = l
     }
-    private companion object { const val TYPE = "_nextpuzzle._tcp" }
+    companion object { /** Only for test builds: the address of a pretend server. */ var pretend: String? = null; private const val TYPE = "_nextpuzzle._tcp" }
 }
 
 /** A player as the friend sees them: the hero is given by the role, the clothes are their own. */
@@ -85,7 +103,7 @@ private fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(loo
 /** One place for the whole game on two phones: first the meeting, then the levels. */
 @Composable fun RoomScreen(g: Game, save: Save, invite: Boolean, to: String, back: () -> Unit) {
     val rooms = g.rooms; val v = rooms.view; val leave = { rooms.leave(); rooms.lookAround(false); back() }; val screen = LocalView.current
-    LaunchedEffect(Unit) { if (invite) rooms.invite() else if (rooms.link == null) { if (":" in to) rooms.join(to.substringBefore(":"), to.substringAfter(":").toInt()) else rooms.lookAround(true) } }
+    LaunchedEffect(Unit) { if (invite) rooms.invite() else if (rooms.link == null) { if (":" in to) rooms.join(to.substringBefore(":"), to.substringAfter(":").toInt()) else if (to == "-" || !rooms.join(to)) rooms.lookAround(true) } }
     DisposableEffect(Unit) { screen.keepScreenOn = true; onDispose { screen.keepScreenOn = false; rooms.lookAround(false) } }
     BackHandler { leave() }
     val link = rooms.link; val l = v.level
@@ -108,14 +126,18 @@ private fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(loo
     if (v.linked) {
         Panel { Big(tr("{0} is here!", v.friend?.name.orEmpty().ifBlank { tr("Your friend") }), 24, Ink, Modifier.fillMaxWidth(), TextAlign.Center); Small(tr("You are the question mark, your friend is the exclamation mark. Each phone moves only its own hero."), Ink, Modifier.fillMaxWidth(), 17, align = TextAlign.Center) }
         KeyText(tr("Let's play"), Huh, { rooms.begin() }, Modifier.fillMaxWidth(), 24)
-    } else if (code == null) Panel { Big(tr("No Wi-Fi yet"), 21, Ink); Small(tr("Turn on the Wi-Fi, or share the connection of one phone with the other. The code will appear here."), Ink, size = 17) }
+    } else {
+      if (rooms.open) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) { for ((f, t) in listOf(true to "Far away", false to "Same Wi-Fi")) Toy(if (rooms.far == f) Sun else Paper, { rooms.invite(f) }, Modifier.weight(1f).heightIn(min = 58.dp), 5.dp, label = tr(t)) { Small(tr(t), Ink, Modifier.padding(10.dp), 17, true, TextAlign.Center) } }
+      if (code == null && rooms.far) { if (rooms.shut) { Panel { Big(tr("No internet?"), 21, Ink); Small(tr("I cannot reach the online rooms. Check your connection, or play on the same Wi-Fi."), Ink, size = 17) }; KeyText(tr("Try again"), Huh, { rooms.invite(true) }, Modifier.fillMaxWidth(), 20) } else Panel { Big(tr("Opening a room..."), 20, Ink, Modifier.fillMaxWidth(), TextAlign.Center) } }
+      else if (code == null) Panel { Big(tr("No Wi-Fi yet"), 21, Ink); Small(tr("Turn on the Wi-Fi, or share the connection of one phone with the other. The code will appear here."), Ink, size = 17) }
     else {
-        Panel { Small(tr("Your code"), Ink, Modifier.fillMaxWidth(), 16, true, TextAlign.Center); Big(code.chunked(4).joinToString(" "), if (code.length > 4) 38 else 58, Huh.shade(.12f), Modifier.fillMaxWidth(), TextAlign.Center, 1)
-            Small(tr("Your friend opens NEXT?! on the same Wi-Fi, taps For two, then Join a friend, and types this code."), Ink, Modifier.fillMaxWidth(), 17, align = TextAlign.Center) }
+        Panel { Small(tr("Your code"), Ink, Modifier.fillMaxWidth(), 16, true, TextAlign.Center); Big(code.chunked(if (code.length == 6) 3 else 4).joinToString(" "), if (code.length > 6) 38 else if (code.length > 4) 48 else 58, Huh.shade(.12f), Modifier.fillMaxWidth(), TextAlign.Center, 1)
+            Small(tr(if (rooms.far) "Your friend opens NEXT?! anywhere, taps For two, then Join a friend, and types this code." else "Your friend opens NEXT?! on the same Wi-Fi, taps For two, then Join a friend, and types this code."), Ink, Modifier.fillMaxWidth(), 17, align = TextAlign.Center) }
         KeyText(tr("Send the code"), Aha, {
-            val t = tr("I need your help with a puzzle! Open NEXT?! on the same Wi-Fi as me, tap For two, then Join a friend, and type {0}.", code)
+            val t = tr(if (rooms.far) "I need your help with a puzzle! Open NEXT?!, tap For two, then Join a friend, and type {0}." else "I need your help with a puzzle! Open NEXT?! on the same Wi-Fi as me, tap For two, then Join a friend, and type {0}.", code)
             c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), null)) }, Modifier.fillMaxWidth(), 20)
         Loud(tr("Waiting for your friend..."), 18, align = TextAlign.Center)
+      }
     }
     if (v.problem == Problem.LEFT) Panel { Small(tr("Your friend left. You can invite again."), Ink, size = 16, bold = true) }
     Spacer(Modifier.height(20.dp))
@@ -123,13 +145,13 @@ private fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(loo
 
 @Composable private fun Joining(rooms: Rooms, save: Save, v: View, back: () -> Unit) = Page("land_1") {
     var code by rememberSaveable { mutableStateOf("") }; var wrong by remember { mutableStateOf(false) }; val feel = LocalFeel.current; val trying = rooms.link != null && v.problem == null
-    fun go() { val a = Code.read(code); if (a == null) { wrong = true; feel.play("no") } else { wrong = false; rooms.join(a.first, a.second) } }
+    fun go() { wrong = !rooms.join(code); if (wrong) feel.play("no") }
     Head(tr("Join a friend"), back)
     Meeting(dressed(2, save.outfit.list), save.name.ifBlank { tr("Me") }, if (v.linked) v.friend else null, 1)
     if (v.linked) Panel { Big(tr("You are in!"), 24, Ink, Modifier.fillMaxWidth(), TextAlign.Center); Small(tr("{0} starts the game.", v.friend?.name.orEmpty().ifBlank { tr("Your friend") }), Ink, Modifier.fillMaxWidth(), 17, align = TextAlign.Center) }
     else if (trying) { Panel { Big(tr("Looking for your friend..."), 20, Ink, Modifier.fillMaxWidth(), TextAlign.Center) }; KeyText(tr("Stop"), Paper, { rooms.leave(); rooms.lookAround(true) }, Modifier.fillMaxWidth(), 16) }
     else {
-        v.problem?.let { p -> Panel(c = Sun) { Small(tr(when (p) { Problem.NOT_FOUND -> "Nobody answered. Check that both phones are on the same Wi-Fi and that your friend's code is still on the screen."; Problem.FULL -> "Two friends are already playing there."; Problem.OTHER_VERSION -> "Your two games are not the same version. Update both, then try again."; Problem.LEFT -> "Your friend left the game." }), Ink, size = 17, bold = true) } }
+        v.problem?.let { p -> Panel(c = Sun) { Small(tr(when (p) { Problem.NOT_FOUND -> if (rooms.far) "Nobody is waiting behind this code. Ask your friend for a new one." else "Nobody answered. Check that both phones are on the same Wi-Fi and that your friend's code is still on the screen."; Problem.FULL -> "Two friends are already playing there."; Problem.OTHER_VERSION -> "Your two games are not the same version. Update both, then try again."; Problem.LEFT -> "Your friend left the game."; Problem.OFFLINE -> "I cannot reach the online rooms. Check your connection, or play on the same Wi-Fi." }), Ink, size = 17, bold = true) } }
         for ((name, at) in rooms.near) Toy(Sun, { rooms.join(at.first, at.second) }, Modifier.fillMaxWidth().height(82.dp), 9.dp, 26.dp, label = name) { Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Big(name, 21, Ink, lines = 1); Small(tr("is inviting right now"), Ink, size = 15, bold = true) }; Canvas(Modifier.size(34.dp)) { glyph(Glyph.PLAY, Ink) } } }
         Panel { Small(tr("Type the code shown on your friend's phone."), Ink, Modifier.fillMaxWidth(), 17, align = TextAlign.Center)
             BasicTextField(code, { t -> code = t.uppercase().filter { it.isLetterOrDigit() }.take(8); wrong = false }, Modifier.fillMaxWidth().plate(Sand, 22.dp).padding(18.dp), singleLine = true,
@@ -138,7 +160,7 @@ private fun dressed(role: Int, look: List<Int>?): Outfit { val o = Outfit.of(loo
                 decorationBox = { f -> Box(Modifier.fillMaxWidth(), Alignment.Center) { if (code.isEmpty()) Small(tr("Code"), Ink.copy(.5f), size = 20, bold = true); f() } })
             if (wrong) Small(tr("This code is not complete, or one letter is wrong."), Ruby.shade(.15f), Modifier.fillMaxWidth(), 16, true, TextAlign.Center) }
         KeyText(tr("Join"), Huh, ::go, Modifier.fillMaxWidth(), 24)
-        Small(tr("Both phones on the same Wi-Fi, or one phone shares its connection."), Color.White, Modifier.fillMaxWidth().plate(Ink, 18.dp, 3.dp).padding(12.dp), 15, true, TextAlign.Center)
+        Small(tr(if (rooms.open) "Six letters for a friend far away, four or eight on the same Wi-Fi." else "Both phones on the same Wi-Fi, or one phone shares its connection."), Color.White, Modifier.fillMaxWidth().plate(Ink, 18.dp, 3.dp).padding(12.dp), 15, true, TextAlign.Center)
     }
     Spacer(Modifier.height(20.dp))
 }

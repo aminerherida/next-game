@@ -238,7 +238,7 @@ val Worlds = listOf(Kind.TEAM, Kind.MAZE, Kind.TWINS) + (Kind.entries - Kind.TEA
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
         Toy(Mint, { go("room/host/-") }, Modifier.weight(1f).height(86.dp), 9.dp, 26.dp, label = tr("Invite a friend")) { Loud(tr("Invite a friend"), 18, Modifier.padding(horizontal = 8.dp), align = TextAlign.Center, lines = 2) }
         Toy(Aha, { go("room/join/-") }, Modifier.weight(1f).height(86.dp), 9.dp, 26.dp, label = tr("Join a friend")) { Loud(tr("Join a friend"), 18, Modifier.padding(horizontal = 8.dp), align = TextAlign.Center, lines = 2) } }
-    Panel { Small(tr("Each of you on your own phone, on the same Wi-Fi. No account. Playing from far away needs our online rooms, which are not open yet."), Ink, size = 15) }
+    Panel { Small(tr(if (g.rooms.open) "Each of you on your own phone, on the same Wi-Fi or far away. No account." else "Each of you on your own phone, on the same Wi-Fi. No account. Playing from far away needs our online rooms, which are not open yet."), Ink, size = 15) }
     Spacer(Modifier.height(20.dp))
 }
 

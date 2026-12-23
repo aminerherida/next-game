@@ -679,3 +679,14 @@ Still open for {0}. Everybody gets the same one.|Encore ouvert pendant {0}. Tout
 {0} days in a row|{0} jours de suite|{0} días seguidos
 The last five weeks|Les cinq dernières semaines|Las últimas cinco semanas
 Play today to keep it going.|Joue aujourd'hui pour continuer la série.|Juega hoy para no romper la racha.
+Far away|De loin|A distancia
+Same Wi-Fi|Même Wi-Fi|Misma Wi-Fi
+No internet?|Pas d'internet ?|¿Sin internet?
+I cannot reach the online rooms. Check your connection, or play on the same Wi-Fi.|Je n'arrive pas à joindre les salles en ligne. Vérifie ta connexion, ou jouez sur le même Wi-Fi.|No consigo llegar a las salas en línea. Comprueba tu conexión, o jugad en la misma Wi-Fi.
+Try again|Réessayer|Reintentar
+Opening a room...|J'ouvre une salle...|Abriendo una sala...
+Your friend opens NEXT?! anywhere, taps For two, then Join a friend, and types this code.|Ton ami ouvre NEXT?! où il veut, touche À deux, puis Rejoindre un ami, et tape ce code.|Tu amigo abre NEXT?! donde quiera, toca Para dos, luego Unirme a un amigo, y escribe este código.
+I need your help with a puzzle! Open NEXT?!, tap For two, then Join a friend, and type {0}.|J'ai besoin de toi pour un casse-tête ! Ouvre NEXT?!, touche À deux, puis Rejoindre un ami, et tape {0}.|¡Necesito tu ayuda con un rompecabezas! Abre NEXT?!, toca Para dos, luego Unirme a un amigo, y escribe {0}.
+Nobody is waiting behind this code. Ask your friend for a new one.|Personne n'attend derrière ce code. Demande un nouveau code à ton ami.|Nadie espera detrás de este código. Pídele uno nuevo a tu amigo.
+Six letters for a friend far away, four or eight on the same Wi-Fi.|Six lettres pour un ami qui est loin, quatre ou huit sur le même Wi-Fi.|Seis letras para un amigo que está lejos, cuatro u ocho en la misma Wi-Fi.
+Each of you on your own phone, on the same Wi-Fi or far away. No account.|Chacun sur son téléphone, sur le même Wi-Fi ou de loin. Sans compte.|Cada uno en su móvil, en la misma Wi-Fi o a distancia. Sin cuenta.

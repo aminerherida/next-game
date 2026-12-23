@@ -49,7 +49,8 @@ class Cloud(private val site: Site, saved: String? = null, private val keep: (St
         val r = refresh; var m: Map<*, *>? = null
         if (r != null) try { m = Json.read(ask("${site.auth}securetoken.googleapis.com/v1/token?key=${site.key}", "POST", "grant_type=refresh_token&refresh_token=${URLEncoder.encode(r, "UTF-8")}", "application/x-www-form-urlencoded")) as? Map<*, *> } catch (e: Denied) { refresh = null }
         if (m == null) m = Json.read(ask("${site.auth}identitytoolkit.googleapis.com/v1/accounts:signUp?key=${site.key}", "POST", "{\"returnSecureToken\":true}")) as? Map<*, *>
-        token = (m?.get("id_token") ?: m?.get("idToken")) as? String ?: throw IOException("no token"); uid = (m["user_id"] ?: m["localId"]) as? String ?: throw IOException("no number")
+        if (m == null) throw IOException("no answer")
+        token = (m["id_token"] ?: m["idToken"]) as? String ?: throw IOException("no token"); uid = (m["user_id"] ?: m["localId"]) as? String ?: throw IOException("no number")
         ((m["refresh_token"] ?: m["refreshToken"]) as? String)?.let { if (it != refresh) { refresh = it; keep(it) } }
         until = System.nanoTime() + 50 * 60_000_000_000L; token
     }
